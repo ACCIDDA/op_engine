@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import itertools
 import json
 import math
@@ -52,7 +53,6 @@ from op_engine.core_solver import (
     scaled_error_norm,
 )
 from op_engine.firing import FiringRecorder
-from op_engine.impulses import StateImpulse
 from op_engine.model_core import ModelCore, ModelCoreOptions
 from op_engine.stochastic_solver import (
     DirectSSAConfig,
@@ -102,6 +102,7 @@ if TYPE_CHECKING:
 
     from op_engine._typing import Scalar
     from op_engine.core_solver import CoreOperators, RunConfig, StageOperatorFactory
+    from op_engine.impulses import StateImpulse
     from op_engine.nonlinear_solver import NonlinearSolver
     from op_engine.stochastic_solver import PoissonSampler, SSASampler
     from op_engine.thinning_ssa import RateBoundFunction, ThinningSampler
@@ -3191,6 +3192,18 @@ def _split_numpy_seeds(seed: int | None) -> tuple[int | None, int | None]:
     return poisson_seed, ssa_seed
 
 
+def _state_impulse_type() -> type[StateImpulse]:
+    """Resolve the optional core state-map API or report its absence."""
+    try:
+        module = importlib.import_module("op_engine.impulses")
+    except ModuleNotFoundError as error:
+        if error.name != "op_engine.impulses":
+            raise
+        msg = "State impulses require an op-engine core with state-map support."
+        raise ValueError(msg) from error
+    return cast("type[StateImpulse]", module.StateImpulse)
+
+
 def _system_impulse_records(
     system: SystemABC, config: OpEngineEngineConfig, *, prepared: bool = False
 ) -> tuple[object, ...]:
@@ -3236,6 +3249,7 @@ def _system_impulse_records(
     if config.adaptive and not config.schedule_tag:
         msg = "Adaptive impulses require schedule_tag identifying RHS and map semantics"
         raise ValueError(msg)
+    _state_impulse_type()
     return records
 
 
@@ -3267,7 +3281,7 @@ def _bind_system_impulse(
             raise ValueError(msg)
         return cast("Array", xp.reshape(result, state.shape))
 
-    return StateImpulse(
+    return _state_impulse_type()(
         cast("float", getattr(record, "time", None)),
         update,
         getattr(record, "name", None),

@@ -33,6 +33,10 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Fixed
 
+- Allow ordinary provider imports and runs with the declared published
+  `op-engine==0.9.1`; explicitly reject state-map execution when that core lacks
+  the newer state-map API.
+
 - Honor explicit provider fixed-loop controls on ordinary and prepared flat,
   PyTree and block solves, retaining omitted-setting defaults. Separate general
   scan rematerialization from existing DOPRI5 step/chunk checkpoint policies,

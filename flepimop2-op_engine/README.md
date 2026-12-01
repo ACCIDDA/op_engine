@@ -31,6 +31,11 @@ The development environment also supplies optional `op_system` integration.
 This does not publish a provider release or change the older published
 provider's dependency contract.
 
+The published `op-engine==0.9.1` core supports ordinary provider execution but
+does not contain the newer fixed-time state-map API. State-map requests require a
+core build containing that API and fail explicitly with an older core. A future
+provider release must pin the corresponding published core version.
+
 For systems supplied by `flepimop2-op_system`, the provider consumes the
 compiled `state_names`, `initial_state`, and `axis_labels` options to assemble
 the flat solver state. Scalar seeds may be shared by multiple state cells, and
