@@ -15,6 +15,29 @@ permissions:
   contents: 'read'
 
 jobs:
+  published-core-provider:
+    name: 'Published core provider compatibility (3.12)'
+    runs-on: 'ubuntu-latest'
+    steps:
+      - uses: 'actions/checkout@v6'
+        with:
+          persist-credentials: false
+      - uses: 'astral-sh/setup-uv@v7.2.0'
+        with:
+          python-version: '3.12'
+      - name: 'Install the published core and provider development dependencies'
+        run: |
+          uv venv --python 3.12
+          uv pip install --no-sources 'op-engine==0.9.1' pytest \
+            'flepimop2 @ git+https://github.com/ACCIDDA/flepimop2@4b75ac5130f5942360cd668250d80e5b33182576' \
+            'op-system @ git+https://github.com/ACCIDDA/op_system@f5905e4fdb8260bef08f500ca9408609a9c1a26d' \
+            'flepimop2-op-system @ git+https://github.com/ACCIDDA/op_system@f5905e4fdb8260bef08f500ca9408609a9c1a26d#subdirectory=flepimop2-op_system'
+          uv pip install --no-deps -e ./flepimop2-op_engine
+      - name: 'Verify the installed wheel and provider compatibility'
+        run: |
+          .venv/bin/python -c 'import importlib.metadata as m, importlib.util; assert m.version("op-engine") == "0.9.1"; assert importlib.util.find_spec("op_engine.impulses") is None; import flepimop2.engine.op_engine'
+          .venv/bin/python -m pytest flepimop2-op_engine/tests/test_engine.py::test_provider_imports_without_core_state_map_module flepimop2-op_engine/tests/test_engine.py::test_provider_impulses_reject_core_without_state_maps flepimop2-op_engine/tests/test_replicate_provider.py
+          .venv/bin/python -m pytest flepimop2-op_engine/tests/test_config.py flepimop2-op_engine/tests/test_engine.py -k 'not impulse'
   independent-block-schedules:
     name: 'Independent block schedules (${{ matrix.contract }}, CPU, 3.12)'
     runs-on: 'ubuntu-latest'

@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import functools
 import math
+import subprocess  # noqa: S404
+import sys
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -1380,6 +1382,32 @@ def test_provider_flat_impulses_and_replay(*, adaptive: bool) -> None:
             adaptive_schedule=engine.last_adaptive_schedule,
         )
         np.testing.assert_allclose(replay, result, rtol=2e-8)
+
+
+def test_provider_impulses_reject_core_without_state_maps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An older supported core fails visibly before a producer map is omitted."""
+    monkeypatch.setitem(sys.modules, "op_engine.impulses", None)
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW, config=OpEngineEngineConfig(method="rk4")
+    )
+    system = _ImpulseSystem()
+    issues = engine.validate_system(system) or []
+    assert any("core with state-map support" in issue.msg for issue in issues)
+    initial, model_state = _initial_state(1.0)
+    with pytest.raises(ValueError, match="core with state-map support"):
+        engine.run(system, np.asarray([0.0, 1.0]), initial, {}, model_state=model_state)
+
+
+def test_provider_imports_without_core_state_map_module() -> None:
+    """Ordinary provider imports do not require the optional newer core API."""
+    code = (
+        "import op_engine, sys; "
+        "sys.modules['op_engine.impulses'] = None; "
+        "import flepimop2.engine.op_engine"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603
 
 
 @pytest.mark.parametrize(
