@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import itertools
 import json
 import math
@@ -52,7 +53,6 @@ from op_engine.core_solver import (
     scaled_error_norm,
 )
 from op_engine.firing import FiringRecorder
-from op_engine.impulses import StateImpulse
 from op_engine.model_core import ModelCore, ModelCoreOptions
 from op_engine.stochastic_solver import (
     DirectSSAConfig,
@@ -102,6 +102,7 @@ if TYPE_CHECKING:
 
     from op_engine._typing import Scalar
     from op_engine.core_solver import CoreOperators, RunConfig, StageOperatorFactory
+    from op_engine.impulses import StateImpulse
     from op_engine.nonlinear_solver import NonlinearSolver
     from op_engine.stochastic_solver import PoissonSampler, SSASampler
     from op_engine.thinning_ssa import RateBoundFunction, ThinningSampler
@@ -3191,6 +3192,18 @@ def _split_numpy_seeds(seed: int | None) -> tuple[int | None, int | None]:
     return poisson_seed, ssa_seed
 
 
+def _state_impulse_type() -> type[StateImpulse]:
+    """Resolve the optional core state-map API or report its absence."""
+    try:
+        module = importlib.import_module("op_engine.impulses")
+    except ModuleNotFoundError as error:
+        if error.name != "op_engine.impulses":
+            raise
+        msg = "State impulses require an op-engine core with state-map support."
+        raise ValueError(msg) from error
+    return cast("type[StateImpulse]", module.StateImpulse)
+
+
 def _system_impulse_records(
     system: SystemABC, config: OpEngineEngineConfig, *, prepared: bool = False
 ) -> tuple[object, ...]:
@@ -3236,6 +3249,7 @@ def _system_impulse_records(
     if config.adaptive and not config.schedule_tag:
         msg = "Adaptive impulses require schedule_tag identifying RHS and map semantics"
         raise ValueError(msg)
+    _state_impulse_type()
     return records
 
 
@@ -3267,7 +3281,7 @@ def _bind_system_impulse(
             raise ValueError(msg)
         return cast("Array", xp.reshape(result, state.shape))
 
-    return StateImpulse(
+    return _state_impulse_type()(
         cast("float", getattr(record, "time", None)),
         update,
         getattr(record, "name", None),
@@ -3409,6 +3423,7 @@ def _run_stochastic_core(
         "Array",
         xp.asarray(network.stoichiometry, dtype=state.dtype),
     )
+    recorder_kwargs = {} if recorder is None else {"recorder": recorder}
     if config.stochastic_method is StochasticMethod.TAU_LEAPING:
         if poisson_sampler is None:
             msg = "Tau-leaping sampler resolution is inconsistent."
@@ -3422,6 +3437,7 @@ def _run_stochastic_core(
                 max_steps=config.stochastic_max_steps,
                 forcing_breakpoints=config.forcing_breakpoints,
             ),
+            **recorder_kwargs,
         )
         return
 
@@ -3471,6 +3487,7 @@ def _run_stochastic_core(
                 max_retries=config.tau_max_retries,
                 forcing_breakpoints=config.forcing_breakpoints,
             ),
+            **recorder_kwargs,
         )
         return
 
@@ -3704,6 +3721,12 @@ class _HybridIntervalFiringRecorder(FiringRecorder):
             msg = "Hybrid firing recorder received an invalid subproblem interval."
             raise ValueError(msg)
         self.recorder.record(self.interval, flat_event_index)
+
+    def record_counts(self, interval: int, firings: Array) -> None:
+        if interval != 0:
+            msg = "Hybrid firing recorder received an invalid subproblem interval."
+            raise ValueError(msg)
+        self.recorder.record_counts(self.interval, firings)
 
 
 def _run_hybrid(
@@ -4469,16 +4492,34 @@ class OpEngineFlepimop2Engine(EngineABC):
         stochastic_config = config
         if kwargs.get("firing_recorder") is not None and not (
             (
-                mode is ExecutionMode.STOCHASTIC
+                mode in {ExecutionMode.STOCHASTIC, ExecutionMode.HYBRID}
                 and config.stochastic_method
-                in {StochasticMethod.DIRECT_SSA, StochasticMethod.REPLICATE_DIRECT_SSA}
+                in {
+                    StochasticMethod.DIRECT_SSA,
+                    StochasticMethod.TAU_LEAPING,
+                    StochasticMethod.ADAPTIVE_TAU_LEAPING,
+                }
             )
             or (
-                mode is ExecutionMode.HYBRID
-                and config.stochastic_method is StochasticMethod.DIRECT_SSA
+                mode is ExecutionMode.STOCHASTIC
+                and config.stochastic_method is StochasticMethod.REPLICATE_DIRECT_SSA
             )
         ):
-            msg = "firing_recorder requires direct SSA or pure replicate-direct SSA"
+            msg = (
+                "firing_recorder requires direct SSA, tau-leaping, "
+                "or pure replicate-direct SSA"
+            )
+            raise ValueError(msg)
+        if (
+            kwargs.get("firing_recorder") is not None
+            and config.stochastic_method
+            in {StochasticMethod.TAU_LEAPING, StochasticMethod.ADAPTIVE_TAU_LEAPING}
+            and not callable(getattr(FiringRecorder, "record_counts", None))
+        ):
+            msg = (
+                "Tau firing recording requires an op-engine core with "
+                "bulk firing-count support."
+            )
             raise ValueError(msg)
         if config.stochastic_method is not StochasticMethod.THINNING_SSA and (
             "rate_bound" in kwargs or "thinning_sampler" in kwargs

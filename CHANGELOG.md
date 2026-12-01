@@ -7,6 +7,10 @@ versioning while the project remains pre-1.0.
 
 ### Added
 
+- Record accepted fixed and adaptive tau-leaping firings by selected channel
+  and output interval, including critical and exact-fallback events, without
+  counting rejected proposals or consuming random draws.
+
 - Add native-array state maps at fixed times for eager explicit fixed/adaptive
   integration and frozen replay. Split at each event, reset cached stages,
   store post-map outputs, validate map results, and require semantic model

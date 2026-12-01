@@ -34,6 +34,7 @@ from flepimop2.typing import ArrayBackend, StateChangeEnum
 from op_engine import FiringRecorder, SSASample
 from op_engine.matrix_ops import build_advection_matrix, build_diffusion_matrix
 
+import flepimop2.engine.op_engine as provider
 from flepimop2.engine.op_engine import (
     ExecutionMode,
     OpEngineEngineConfig,
@@ -1967,27 +1968,110 @@ def test_hybrid_direct_ssa_records_jumps_not_residual_flow() -> None:
 @pytest.mark.parametrize(
     "method", [StochasticMethod.TAU_LEAPING, StochasticMethod.ADAPTIVE_TAU_LEAPING]
 )
-def test_hybrid_firing_recorder_rejects_unsupported_methods(
+@pytest.mark.parametrize("mode", [ExecutionMode.STOCHASTIC, ExecutionMode.HYBRID])
+@pytest.mark.parametrize("backend", [ArrayBackend.NUMPY, ArrayBackend.JAX])
+def test_provider_tau_records_accepted_firings(
     method: StochasticMethod,
+    mode: ExecutionMode,
+    backend: ArrayBackend,
 ) -> None:
-    """Leap methods cannot silently return incomplete firing counts."""
-    system = _single_reaction_system()
+    """Both modes and leap methods record accepted firings without changing paths."""
+    xp = pytest.importorskip("jax.numpy") if backend is ArrayBackend.JAX else np
+    system = _single_reaction_system(complete_reactants=True)
     engine = OpEngineFlepimop2Engine(
         state_change=StateChangeEnum.FLOW,
         config=OpEngineEngineConfig(
-            mode=ExecutionMode.HYBRID,
+            mode=mode,
+            method=SolverMethod.EULER,
             stochastic_method=method,
-            stochastic_reactions=("infect",),
+            stochastic_reactions=("infect",) if mode is ExecutionMode.HYBRID else (),
+            tau_critical_threshold=0,
+            tau_exact_fallback_multiplier=0.0,
+        ),
+    )
+    initial = _named_initial_state(system, (xp.asarray(10.0), xp.asarray(0.0)))
+    times = np.asarray([0.0, 0.5, 1.0])
+    params = {"beta": _scalar(0.1)}
+    recorder = FiringRecorder()
+    recorded = engine.run(
+        system,
+        times,
+        initial,
+        params,
+        firing_recorder=recorder,
+        poisson_sampler=_UnitPoissonSampler(),
+        ssa_sampler=_ConstantSSASampler(1.0),
+    )
+    unrecorded = engine.run(
+        system,
+        times,
+        initial,
+        params,
+        poisson_sampler=_UnitPoissonSampler(),
+        ssa_sampler=_ConstantSSASampler(1.0),
+    )
+    np.testing.assert_array_equal(np.asarray(recorded), np.asarray(unrecorded))
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [1, 1])
+    np.testing.assert_array_equal(
+        recorder.cumulative[:, 0, 0], 10.0 - np.asarray(recorded[:, 1])
+    )
+
+
+@pytest.mark.parametrize(
+    "method", [StochasticMethod.TAU_LEAPING, StochasticMethod.ADAPTIVE_TAU_LEAPING]
+)
+@pytest.mark.parametrize("mode", [ExecutionMode.STOCHASTIC, ExecutionMode.HYBRID])
+def test_provider_tau_preserves_legacy_core_without_recorder(
+    monkeypatch: pytest.MonkeyPatch, method: StochasticMethod, mode: ExecutionMode
+) -> None:
+    """Existing tau runs do not pass a new keyword to older core solvers."""
+    solver_class = (
+        provider.TauLeapingSolver
+        if method is StochasticMethod.TAU_LEAPING
+        else provider.AdaptiveTauLeapingSolver
+    )
+    original_run = solver_class.run
+
+    def legacy_run(self: object, *args: object, **kwargs: object) -> None:
+        assert "recorder" not in kwargs
+        original_run(self, *args, **kwargs)
+
+    monkeypatch.setattr(solver_class, "run", legacy_run)
+    monkeypatch.delattr(FiringRecorder, "record_counts", raising=False)
+    system = _single_reaction_system(complete_reactants=True)
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=mode,
+            method=SolverMethod.EULER,
+            stochastic_method=method,
+            stochastic_reactions=("infect",) if mode is ExecutionMode.HYBRID else (),
+            tau_critical_threshold=0,
+            tau_exact_fallback_multiplier=0.0,
         ),
     )
     initial = _named_initial_state(system, (np.asarray(10.0), np.asarray(0.0)))
-    with pytest.raises(ValueError, match="firing_recorder requires direct SSA"):
+    times = np.asarray([0.0, 0.5])
+    params = {"beta": _scalar(0.1)}
+    engine.run(
+        system,
+        times,
+        initial,
+        params,
+        poisson_sampler=_UnitPoissonSampler(),
+        ssa_sampler=_ConstantSSASampler(1.0),
+    )
+    with pytest.raises(
+        ValueError, match="requires an op-engine core with bulk firing-count support"
+    ):
         engine.run(
             system,
-            np.asarray([0.0, 1.0]),
+            times,
             initial,
-            {"beta": _scalar(0.1)},
+            params,
             firing_recorder=FiringRecorder(),
+            poisson_sampler=_UnitPoissonSampler(),
+            ssa_sampler=_ConstantSSASampler(1.0),
         )
 
 

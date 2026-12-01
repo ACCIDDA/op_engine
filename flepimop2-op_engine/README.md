@@ -740,10 +740,14 @@ schedules use `replicate_breakpoints` in current bank order. Runtime
 Flattened `ssa_sampler`/`poisson_sampler` injection is rejected for this mode.
 
 Pass `firing_recorder=op_engine.FiringRecorder(...)` to `engine.run()` for a count
-sidecar, without changing its trajectory return contract. This is also supported
-by ordinary pure `direct-ssa` and hybrid `direct-ssa`; other methods reject the
-option. Channel indices refer to local channels in replicate mode, with the
-replicate dimension separate.
+sidecar, without changing its trajectory return contract. Pure and hybrid
+`direct-ssa`, `tau-leaping`, and `adaptive-tau-leaping` support the sidecar;
+unsupported methods reject it. Tau counts are firings of the approximate leap
+process, not exact continuous-time event counts. Channel indices refer to local
+channels in replicate mode, with the replicate dimension separate.
+Tau recording requires a core build containing bulk firing-count support;
+published `op-engine 0.9.1` does not provide it. With an older core, ordinary
+unrecorded tau runs remain available, and requesting tau recording fails early.
 See the core [independent-bank guide](../docs/guides/replicate-ssa.md) for exactness,
 stream/version boundaries, shapes, tests and standalone measurements.
 
@@ -855,14 +859,15 @@ engine:
     tau_max_step: 0.05
 ```
 
-For hybrid `direct-ssa`, an optional `FiringRecorder` records accepted jumps
+For hybrid `direct-ssa`, `tau-leaping`, or `adaptive-tau-leaping`, an optional
+`FiringRecorder` records accepted jumps
 from the selected reaction partition in each requested output interval. Its
 counts have shape `(n_times - 1, n_selected_channels, 1)` and its cumulative
 array includes the initial zero. Indices refer to the expanded selected network,
 not the complete system; deterministic residual flows are not counted. The
 recorder uses host-side NumPy counters, does not consume random draws, and is
-reset on each run. Leap methods do not yet support this recorder. Recording
-does not make the deterministic/stochastic splitting an exact continuous-time
+reset on each run. Recording does not make the deterministic/stochastic
+splitting or tau-leaping an exact continuous-time
 simulation.
 
 Reaction selection is by the typed artifact's parent name and includes all of

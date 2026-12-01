@@ -12,6 +12,7 @@ from op_engine import (
     AdaptiveTauLeapingSolver,
     Array,
     DirectSSASolver,
+    FiringRecorder,
     ModelCore,
     NumpyPoissonSampler,
     NumpySSASampler,
@@ -213,6 +214,7 @@ def test_adaptive_mixed_critical_tie_respects_boundary_precedence(
     core.set_initial_state(np.asarray([[1.0]]))
     poisson = _RecordingPoissonSampler()
     exact = _RecordingSSASampler(_sample(0.5, 1))
+    recorder = FiringRecorder()
 
     def propensity(time: float, _state: Array) -> Array:
         return cast("Array", np.asarray([[1.0], [1.0 if time < 0.5 else 0.0]]))
@@ -222,11 +224,91 @@ def test_adaptive_mixed_critical_tie_respects_boundary_precedence(
         poisson,
         exact,
         config=AdaptiveTauLeapingConfig(forcing_breakpoints=boundary),
+        recorder=recorder,
     )
     expected = [1, 1, 1] if boundary else [1, 0, 0]
     np.testing.assert_array_equal(np.asarray(core.state_array).ravel(), expected)
     assert exact.draw_indices == [0]
     assert poisson.draw_indices == [0, 1]
+    assert recorder.counts[:, 1, 0].sum() == (0 if boundary else 1)
+
+
+def test_adaptive_records_only_accepted_retry_counts() -> None:
+    """Rejected negative proposals are not added to the firing sidecar."""
+    core = _make_core(2, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0], [0.0]]))
+    poisson = _RecordingPoissonSampler(np.asarray([[2]]), np.asarray([[1]]))
+    recorder = FiringRecorder()
+    AdaptiveTauLeapingSolver(core, np.asarray([[-1], [1]]), np.asarray([[1], [0]])).run(
+        lambda _time, state: cast("Array", np.asarray(state[:1])),
+        poisson,
+        _RecordingSSASampler(),
+        config=AdaptiveTauLeapingConfig(
+            critical_threshold=0, exact_fallback_multiplier=0.0
+        ),
+        recorder=recorder,
+    )
+    assert poisson.draw_indices == [0, 1]
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [1])
+    np.testing.assert_array_equal(core.get_current_state(), [[0.0], [1.0]])
+
+
+def test_adaptive_records_exact_fallback_events() -> None:
+    """Exact fallback firings are attributed to the output interval where accepted."""
+    core = _make_core(1, 1, np.asarray([0.0, 0.5, 1.0]))
+    core.set_initial_state(np.asarray([[2.0]]))
+    recorder = FiringRecorder()
+    AdaptiveTauLeapingSolver(core, np.asarray([[-1]]), np.asarray([[1]])).run(
+        lambda _time, state: state,
+        _RecordingPoissonSampler(),
+        _RecordingSSASampler(_sample(0.25, 0), _sample(0.25, 0)),
+        recorder=recorder,
+    )
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [2, 0])
+    np.testing.assert_array_equal(core.get_current_state(), [[0.0]])
+
+
+def test_adaptive_records_noncritical_and_critical_events() -> None:
+    """An accepted leap records both Poisson firings and its critical event."""
+    core = _make_core(1, 1, np.asarray([0.0, 0.25]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    recorder = FiringRecorder()
+    AdaptiveTauLeapingSolver(core, np.asarray([[1, -1]]), np.asarray([[0, 1]])).run(
+        lambda _time, _state: cast("Array", np.asarray([[1.0], [1.0]])),
+        _RecordingPoissonSampler(np.asarray([[2], [0]])),
+        _RecordingSSASampler(_sample(0.25, 1)),
+        config=AdaptiveTauLeapingConfig(exact_fallback_multiplier=0.0),
+        recorder=recorder,
+    )
+    np.testing.assert_array_equal(recorder.counts[0, :, 0], [2, 1])
+    np.testing.assert_array_equal(core.get_current_state(), [[2.0]])
+
+
+def test_adaptive_recording_preserves_seeded_path_and_mass_balance() -> None:
+    """Accepted counts reconstruct a two-channel trajectory at every output time."""
+    times = np.asarray([0.0, 0.4, 1.0, 2.0])
+    stoichiometry = np.asarray([[-1, 1], [1, -1]])
+    reactants = np.asarray([[1, 0], [0, 1]])
+    initial = np.asarray([[100.0], [0.0]])
+    recorder = FiringRecorder()
+    histories = []
+    for selected in (None, recorder):
+        core = _make_core(2, 1, times)
+        core.set_initial_state(initial)
+        AdaptiveTauLeapingSolver(core, stoichiometry, reactants).run(
+            lambda _time, state: cast(
+                "Array", np.asarray([0.4 * state[0], 0.15 * state[1]])
+            ),
+            rng=np.random.default_rng(42),
+            recorder=selected,
+        )
+        histories.append(np.asarray(core.state_array).copy())
+    np.testing.assert_array_equal(histories[0], histories[1])
+    reconstructed = initial[None, :, :] + np.einsum(
+        "sr,trb->tsb", stoichiometry, recorder.cumulative
+    )
+    np.testing.assert_array_equal(histories[1], reconstructed)
+    np.testing.assert_array_equal(histories[1].sum(axis=1), 100.0)
 
 
 def test_adaptive_forcing_does_not_reset_interval_step_limit() -> None:

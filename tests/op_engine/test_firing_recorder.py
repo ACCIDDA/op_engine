@@ -14,6 +14,8 @@ from op_engine import (
     FiringRecorder,
     ModelCore,
     SSASample,
+    TauLeapingConfig,
+    TauLeapingSolver,
 )
 
 
@@ -107,3 +109,105 @@ def test_out_of_range_selection_and_unstarted_access() -> None:
         _ = recorder.counts
     with pytest.raises(ValueError, match="outside"):
         recorder.start(1, (2, 1), 0)
+
+
+def test_record_counts_preserves_channel_order_and_batch_coordinates() -> None:
+    """Bulk accepted counts use the same selected-channel and batch layout."""
+    recorder = FiringRecorder((2, 0))
+    recorder.start(2, (2, 3, 2), 1)
+    counts = np.arange(12, dtype=np.int64).reshape(2, 3, 2)
+    recorder.record_counts(0, cast("Array", counts))
+    recorder.record_counts(0, cast("Array", counts))
+    np.testing.assert_array_equal(recorder.counts[0, 0], 2 * counts[:, 2, :])
+    np.testing.assert_array_equal(recorder.counts[0, 1], 2 * counts[:, 0, :])
+    np.testing.assert_array_equal(recorder.counts[1], 0)
+
+
+def test_record_counts_rejects_invalid_values_and_overflow() -> None:
+    """Invalid or overflowing batches cannot partially mutate a record."""
+    recorder = FiringRecorder()
+    recorder.start(1, (2, 1), 0)
+    with pytest.raises(ValueError, match="finite non-negative integers"):
+        recorder.record_counts(0, cast("Array", np.array([[2.0], [-1.0]])))
+    np.testing.assert_array_equal(recorder.counts, 0)
+    recorder.record_counts(
+        0, cast("Array", np.array([[np.iinfo(np.int64).max], [0]], dtype=np.int64))
+    )
+    with pytest.raises(RuntimeError, match="int64 capacity"):
+        recorder.record_counts(0, cast("Array", np.ones((2, 1), dtype=np.int64)))
+    np.testing.assert_array_equal(recorder.counts[0, :, 0], [np.iinfo(np.int64).max, 0])
+
+
+def test_cumulative_counts_reject_overflow_across_intervals() -> None:
+    """Cumulative results fail visibly instead of wrapping across intervals."""
+    recorder = FiringRecorder()
+    recorder.start(2, (1, 1), 0)
+    recorder.record_counts(
+        0, cast("Array", np.full((1, 1), np.iinfo(np.int64).max, dtype=np.int64))
+    )
+    recorder.record_counts(1, cast("Array", np.ones((1, 1), dtype=np.int64)))
+    with pytest.raises(RuntimeError, match="Cumulative firing count exceeds int64"):
+        _ = recorder.cumulative
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), 0.5, -1.0])
+def test_record_counts_rejects_nonfinite_negative_or_fractional(value: float) -> None:
+    """Malformed selected counts cannot enter the sidecar."""
+    recorder = FiringRecorder()
+    recorder.start(1, (1, 1), 0)
+    with pytest.raises(ValueError, match="finite non-negative integers"):
+        recorder.record_counts(0, cast("Array", np.asarray([[value]])))
+    np.testing.assert_array_equal(recorder.counts, 0)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
+def test_record_counts_accepts_eager_native_arrays(backend: str) -> None:
+    """Host-side diagnostics accept eager arrays from supported CPU namespaces."""
+    if backend == "jax":
+        xp = pytest.importorskip("jax.numpy")
+        values = xp.asarray([[2.0], [3.0]])
+    elif backend == "torch":
+        xp = pytest.importorskip("torch")
+        values = xp.tensor([[2.0], [3.0]])
+    else:
+        values = np.asarray([[2.0], [3.0]])
+    recorder = FiringRecorder((1,))
+    recorder.start(1, (2, 1), 0)
+    recorder.record_counts(0, cast("Array", values))
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [3])
+
+
+def test_fixed_tau_records_accepted_firings_without_changing_trajectory() -> None:
+    """Accepted leap counts reproduce source-only population changes per interval."""
+    times = np.asarray([0.0, 0.5, 2.0])
+    recorder = FiringRecorder()
+    results = []
+    for selected in (None, recorder):
+        core = ModelCore(1, 1, times)
+        core.set_initial_state(cast("Array", np.zeros((1, 1))))
+        TauLeapingSolver(core, cast("Array", np.ones((1, 1)))).run(
+            lambda _time, _state: cast("Array", np.full((1, 1), 5.0)),
+            rng=np.random.default_rng(42),
+            config=TauLeapingConfig(max_step=0.25),
+            recorder=selected,
+        )
+        results.append(np.asarray(core.state_array).copy())
+    np.testing.assert_array_equal(results[0], results[1])
+    np.testing.assert_array_equal(
+        recorder.counts[:, 0, 0], np.diff(results[1][:, 0, 0])
+    )
+    assert recorder.counts.sum() > 0
+
+
+def test_fixed_tau_does_not_record_rejected_negative_leap() -> None:
+    """A leap rejected for negative population must not enter the sidecar."""
+    core = ModelCore(2, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(cast("Array", np.asarray([[1.0], [0.0]])))
+    recorder = FiringRecorder()
+    with pytest.raises(RuntimeError, match="negative population"):
+        TauLeapingSolver(core, cast("Array", np.asarray([[-1], [1]]))).run(
+            lambda _time, _state: cast("Array", np.ones((1, 1))),
+            lambda _mean, _index: cast("Array", np.full((1, 1), 10.0)),
+            recorder=recorder,
+        )
+    np.testing.assert_array_equal(recorder.counts, 0)

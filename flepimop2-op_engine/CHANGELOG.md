@@ -17,6 +17,9 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Added
 
+- Expose accepted-firing counts for fixed and adaptive tau-leaping in pure and
+  hybrid execution through the existing optional recorder sidecar.
+
 - Support optional accepted-firing counts for hybrid direct SSA across output
   intervals, without changing the trajectory or random stream.
 

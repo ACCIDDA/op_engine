@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from numbers import Integral
-from typing import TYPE_CHECKING
+import math
+from numbers import Integral, Real
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+
+    from ._typing import Array
 
 
 class FiringRecorder:
@@ -73,10 +76,18 @@ class FiringRecorder:
 
     @property
     def cumulative(self) -> NDArray[np.int64]:
-        """Return cumulative counts at output times, including an initial zero."""
+        """Return cumulative counts at output times, including an initial zero.
+
+        Raises:
+            RuntimeError: Recording has not started or cumulative counts overflow.
+        """
         counts = self.counts
         zero = np.zeros((1, *counts.shape[1:]), dtype=np.int64)
-        return np.concatenate((zero, np.cumsum(counts, axis=0)), axis=0)
+        cumulative = np.cumsum(counts, axis=0)
+        if np.any(cumulative < 0):
+            msg = "Cumulative firing count exceeds int64 capacity"
+            raise RuntimeError(msg)
+        return np.concatenate((zero, cumulative), axis=0)
 
     def start(
         self, n_intervals: int, reaction_shape: tuple[int, ...], reaction_axis: int
@@ -125,3 +136,45 @@ class FiringRecorder:
             msg = "Accepted firing count exceeds int64 capacity"
             raise RuntimeError(msg)
         self._counts[index] += 1
+
+    def record_counts(self, interval: int, firings: Array) -> None:
+        """Add an accepted firing-count array to one output interval.
+
+        The input uses the reaction layout supplied to :meth:`start`. Only
+        selected channels are copied to the host; no random draws are made.
+
+        Raises:
+            RuntimeError: Recording has not started or a count overflows int64.
+            ValueError: The interval, shape, or selected counts are invalid.
+        """
+        if self._counts is None:
+            msg = "FiringRecorder has not started a run"
+            raise RuntimeError(msg)
+        if interval < 0 or interval >= self._counts.shape[0]:
+            msg = "Firing interval is outside the output grid"
+            raise ValueError(msg)
+        if firings.shape != self._reaction_shape:
+            msg = "Firing counts do not match the reaction layout"
+            raise ValueError(msg)
+        increment = np.zeros_like(self._counts[interval])
+        max_count = int(np.iinfo(np.int64).max)
+        for selected_index in np.ndindex(increment.shape):
+            row, *batch = selected_index
+            source_index = list(batch)
+            source_index.insert(self._reaction_axis, self.channel_indices[row])
+            value = cast("Any", firings)[tuple(source_index)].item()
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, Real)
+                or not math.isfinite(value)
+                or value < 0
+                or value != int(cast("Any", value))
+            ):
+                msg = "Accepted firing counts must be finite non-negative integers"
+                raise ValueError(msg)
+            count = int(cast("Any", value))
+            if count > max_count - int(self._counts[interval, *selected_index]):
+                msg = "Accepted firing count exceeds int64 capacity"
+                raise RuntimeError(msg)
+            increment[selected_index] = count
+        self._counts[interval] += increment
