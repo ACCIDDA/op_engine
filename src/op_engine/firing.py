@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import math
-from numbers import Integral, Real
-from typing import TYPE_CHECKING, Any, cast
+from numbers import Integral
+from typing import TYPE_CHECKING
 
 import numpy as np
+from array_api_compat import device as _device
+
+from ._array import array_namespace as _namespace_of
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -146,6 +148,7 @@ class FiringRecorder:
         Raises:
             RuntimeError: Recording has not started or a count overflows int64.
             ValueError: The interval, shape, or selected counts are invalid.
+            TypeError: Firing counts cannot be transferred to the host eagerly.
         """
         if self._counts is None:
             msg = "FiringRecorder has not started a run"
@@ -156,25 +159,43 @@ class FiringRecorder:
         if firings.shape != self._reaction_shape:
             msg = "Firing counts do not match the reaction layout"
             raise ValueError(msg)
-        increment = np.zeros_like(self._counts[interval])
-        max_count = int(np.iinfo(np.int64).max)
-        for selected_index in np.ndindex(increment.shape):
-            row, *batch = selected_index
-            source_index = list(batch)
-            source_index.insert(self._reaction_axis, self.channel_indices[row])
-            value = cast("Any", firings)[tuple(source_index)].item()
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, Real)
-                or not math.isfinite(value)
-                or value < 0
-                or value != int(cast("Any", value))
-            ):
-                msg = "Accepted firing counts must be finite non-negative integers"
-                raise ValueError(msg)
-            count = int(cast("Any", value))
-            if count > max_count - int(self._counts[interval, *selected_index]):
-                msg = "Accepted firing count exceeds int64 capacity"
-                raise RuntimeError(msg)
-            increment[selected_index] = count
+        xp = _namespace_of(firings)
+        indices = xp.asarray(
+            self.channel_indices, dtype=xp.int32, device=_device(firings)
+        )
+        selected = xp.take(firings, indices, axis=self._reaction_axis)
+        axis_order = (
+            self._reaction_axis,
+            *(
+                axis
+                for axis in range(len(self._reaction_shape))
+                if axis != self._reaction_axis
+            ),
+        )
+        selected = xp.permute_dims(selected, axis_order)
+        try:
+            host = np.asarray(selected)
+        except (TypeError, ValueError, RuntimeError) as error:
+            to_host = getattr(selected, "get", None) or getattr(selected, "cpu", None)
+            if not callable(to_host):
+                msg = "FiringRecorder requires eager host-convertible firing counts"
+                raise TypeError(msg) from error
+            host = np.asarray(to_host())
+        if (
+            host.dtype.kind not in "iuf"
+            or not np.isfinite(host).all()
+            or np.any(host < 0)
+            or np.any(host != np.floor(host))
+        ):
+            msg = "Accepted firing counts must be finite non-negative integers"
+            raise ValueError(msg)
+        if (host.dtype.kind == "f" and np.any(host >= float(2**63))) or (
+            host.dtype.kind == "u" and np.any(host > np.uint64(np.iinfo(np.int64).max))
+        ):
+            msg = "Accepted firing count exceeds int64 capacity"
+            raise RuntimeError(msg)
+        increment = host.astype(np.int64, copy=False)
+        if np.any(increment > np.iinfo(np.int64).max - self._counts[interval]):
+            msg = "Accepted firing count exceeds int64 capacity"
+            raise RuntimeError(msg)
         self._counts[interval] += increment

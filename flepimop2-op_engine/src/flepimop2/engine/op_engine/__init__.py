@@ -25,7 +25,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, is_dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, cast
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, TypedDict, cast
 
 import numpy as np
 from flepimop2.engine.abc import EngineABC
@@ -3407,6 +3407,12 @@ class _MonotonicSSASampler:
         return self._sampler(total_rate, probabilities, draw_index)
 
 
+class _RecorderKwargs(TypedDict, total=False):
+    """Optional keyword passed only when firing recording is requested."""
+
+    recorder: FiringRecorder
+
+
 def _run_stochastic_core(
     core: ModelCore,
     network: CompiledReactionNetwork,
@@ -3423,7 +3429,9 @@ def _run_stochastic_core(
         "Array",
         xp.asarray(network.stoichiometry, dtype=state.dtype),
     )
-    recorder_kwargs = {} if recorder is None else {"recorder": recorder}
+    recorder_kwargs: _RecorderKwargs = {}
+    if recorder is not None:
+        recorder_kwargs["recorder"] = recorder
     if config.stochastic_method is StochasticMethod.TAU_LEAPING:
         if poisson_sampler is None:
             msg = "Tau-leaping sampler resolution is inconsistent."
