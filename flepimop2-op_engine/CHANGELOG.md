@@ -17,6 +17,9 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Added
 
+- Support optional accepted-firing counts for hybrid direct SSA across output
+  intervals, without changing the trajectory or random stream.
+
 - Consume compiler state-map records in ordinary flat eager explicit fixed,
   adaptive and replayed execution, with explicit post-event output semantics.
   Require adaptive map identity and reject unsupported prepared, structured,

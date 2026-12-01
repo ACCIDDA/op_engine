@@ -31,7 +31,7 @@ from flepimop2.parameter.sparse_table import SparseTableParameter
 from flepimop2.simulator import Simulator
 from flepimop2.system.op_system import OpSystemSystem
 from flepimop2.typing import ArrayBackend, StateChangeEnum
-from op_engine import SSASample
+from op_engine import FiringRecorder, SSASample
 from op_engine.matrix_ops import build_advection_matrix, build_diffusion_matrix
 
 from flepimop2.engine.op_engine import (
@@ -1806,6 +1806,211 @@ def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None
     )
 
     assert sampler.indices == [0, 1]
+
+
+def test_hybrid_direct_ssa_records_firings_without_changing_trajectory() -> None:
+    """Record actual selected-channel jumps across all hybrid output intervals."""
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            method=SolverMethod.EULER,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+            random_seed=42,
+        ),
+    )
+    times = np.asarray([0.0, 0.5, 1.3, 2.0])
+    initial = _named_initial_state(system, (np.asarray(10.0), np.asarray(0.0)))
+    params = {"beta": _scalar(0.8)}
+    recorder = FiringRecorder()
+
+    recorded = engine.run(system, times, initial, params, firing_recorder=recorder)
+    unrecorded = engine.run(system, times, initial, params)
+
+    np.testing.assert_array_equal(recorded, unrecorded)
+    np.testing.assert_array_equal(recorder.cumulative[:, 0, 0], recorded[:, 2])
+    assert recorder.counts.shape == (len(times) - 1, 1, 1)
+    assert recorder.counts.sum() > 0
+
+
+def test_hybrid_direct_ssa_records_eager_jax_firings() -> None:
+    """Host-side counts preserve the state namespace in eager JAX execution."""
+    jnp = pytest.importorskip("jax.numpy")
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            method=SolverMethod.EULER,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+        ),
+    )
+    times = np.asarray([0.0, 0.5, 1.0])
+    initial = _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0)))
+    recorder = FiringRecorder()
+    result = engine.run(
+        system,
+        times,
+        initial,
+        {"beta": _scalar(0.8)},
+        firing_recorder=recorder,
+        ssa_sampler=_ConstantSSASampler(0.25),
+    )
+    assert result.__array_namespace__() is jnp
+    np.testing.assert_array_equal(
+        recorder.cumulative[:, 0, 0], np.asarray(result[:, 2])
+    )
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [2, 2])
+
+
+def test_hybrid_direct_ssa_recorder_selects_channels_and_resets() -> None:
+    """Selected cell channels stay aligned and reused recorders start fresh."""
+    system = OpSystemSystem(
+        spec={
+            "kind": "transitions",
+            "axes": [{"name": "group", "coords": ["g0", "g1"]}],
+            "state": ["S[group]", "I[group]"],
+            "transitions": [
+                {"name": "infect", "from": "S[group]", "to": "I[group]", "rate": "beta"}
+            ],
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            method=SolverMethod.EULER,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+            random_seed=42,
+        ),
+    )
+    initial = _named_initial_state(
+        system, (np.asarray(10.0), np.asarray(10.0), np.asarray(0.0), np.asarray(0.0))
+    )
+    params = {"beta": _scalar(0.8)}
+    recorder = FiringRecorder((1,))
+    for times in (
+        np.asarray([0.0, 0.5, 1.3, 2.0]),
+        np.asarray([0.0, 1.0]),
+        np.asarray([0.0]),
+    ):
+        result = engine.run(system, times, initial, params, firing_recorder=recorder)
+        assert recorder.channel_indices == (1,)
+        assert recorder.counts.shape == (len(times) - 1, 1, 1)
+        np.testing.assert_array_equal(recorder.cumulative[:, 0, 0], result[:, 4])
+    with pytest.raises(ValueError, match="outside the reaction layout"):
+        engine.run(system, times, initial, params, firing_recorder=FiringRecorder((2,)))
+
+
+def test_hybrid_direct_ssa_records_jumps_not_residual_flow() -> None:
+    """Recorded jump counts exclude deterministic recovery and preserve RNG indices."""
+    system = OpSystemSystem(
+        spec={
+            "kind": "transitions",
+            "axes": [{"name": "group", "coords": ["g0"]}],
+            "state": ["S[group]", "I[group]", "R[group]"],
+            "transitions": [
+                {
+                    "name": "infect",
+                    "from": "S[group]",
+                    "to": "I[group]",
+                    "rate": "beta",
+                },
+                {
+                    "name": "recover",
+                    "from": "I[group]",
+                    "to": "R[group]",
+                    "rate": "gamma",
+                },
+            ],
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            method=SolverMethod.EULER,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+        ),
+    )
+    times = np.asarray([0.0, 1.0, 2.0])
+    initial = _named_initial_state(
+        system, (np.asarray(10.0), np.asarray(2.0), np.asarray(0.0))
+    )
+    params = {"beta": _scalar(0.5), "gamma": _scalar(0.1)}
+    recorder = FiringRecorder()
+    recorded_sampler = _ConstantSSASampler(0.25)
+    unrecorded_sampler = _ConstantSSASampler(0.25)
+    recorded = engine.run(
+        system,
+        times,
+        initial,
+        params,
+        firing_recorder=recorder,
+        ssa_sampler=recorded_sampler,
+    )
+    unrecorded = engine.run(
+        system, times, initial, params, ssa_sampler=unrecorded_sampler
+    )
+    np.testing.assert_array_equal(recorded, unrecorded)
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [4, 4])
+    np.testing.assert_array_equal(recorder.cumulative[:, 0, 0], 10.0 - recorded[:, 1])
+    assert recorded[-1, 3] > 0.0
+    assert recorded_sampler.indices == unrecorded_sampler.indices
+
+
+@pytest.mark.parametrize(
+    "method", [StochasticMethod.TAU_LEAPING, StochasticMethod.ADAPTIVE_TAU_LEAPING]
+)
+def test_hybrid_firing_recorder_rejects_unsupported_methods(
+    method: StochasticMethod,
+) -> None:
+    """Leap methods cannot silently return incomplete firing counts."""
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_method=method,
+            stochastic_reactions=("infect",),
+        ),
+    )
+    initial = _named_initial_state(system, (np.asarray(10.0), np.asarray(0.0)))
+    with pytest.raises(ValueError, match="firing_recorder requires direct SSA"):
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            initial,
+            {"beta": _scalar(0.1)},
+            firing_recorder=FiringRecorder(),
+        )
+
+
+def test_hybrid_direct_ssa_rejects_invalid_recorder() -> None:
+    """Hybrid recording accepts the existing recorder contract only."""
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+        ),
+    )
+    initial = _named_initial_state(system, (np.asarray(10.0), np.asarray(0.0)))
+    with pytest.raises(TypeError, match="firing_recorder must be a FiringRecorder"):
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            initial,
+            {"beta": _scalar(0.1)},
+            firing_recorder=object(),
+        )
 
 
 def test_flat_pytree_and_block_layouts_agree_and_block_is_differentiable() -> (  # noqa: PLR0914
