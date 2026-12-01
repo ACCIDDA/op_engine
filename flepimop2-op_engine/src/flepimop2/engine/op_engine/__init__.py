@@ -3677,6 +3677,35 @@ def _run_pure_stochastic(
     return _extract_states_2d(core, n_state=network.n_state)
 
 
+class _HybridIntervalFiringRecorder(FiringRecorder):
+    """Forward subproblem firings into their full hybrid output interval."""
+
+    def __init__(
+        self, recorder: FiringRecorder, reaction_shape: tuple[int, ...]
+    ) -> None:
+        super().__init__()
+        self.recorder = recorder
+        self.reaction_shape = reaction_shape
+        self.interval = 0
+
+    def start(
+        self, n_intervals: int, reaction_shape: tuple[int, ...], reaction_axis: int
+    ) -> None:
+        if (
+            n_intervals != 1
+            or reaction_axis != 0
+            or reaction_shape != self.reaction_shape
+        ):
+            msg = "Hybrid firing recorder received an incompatible reaction layout."
+            raise ValueError(msg)
+
+    def record(self, interval: int, flat_event_index: int) -> None:
+        if interval != 0:
+            msg = "Hybrid firing recorder received an invalid subproblem interval."
+            raise ValueError(msg)
+        self.recorder.record(self.interval, flat_event_index)
+
+
 def _run_hybrid(
     times: np.ndarray,
     y0: Array,
@@ -3700,6 +3729,15 @@ def _run_hybrid(
         None if poisson_sampler is None else _MonotonicPoissonSampler(poisson_sampler)
     )
     indexed_ssa = None if ssa_sampler is None else _MonotonicSSASampler(ssa_sampler)
+    recorder = kwargs.get("firing_recorder")
+    if recorder is not None and not isinstance(recorder, FiringRecorder):
+        msg = "firing_recorder must be a FiringRecorder"
+        raise TypeError(msg)
+    interval_recorder = None
+    if recorder is not None:
+        reaction_shape = (network.n_channels, 1)
+        recorder.start(len(times) - 1, reaction_shape, 0)
+        interval_recorder = _HybridIntervalFiringRecorder(recorder, reaction_shape)
 
     def residual_rhs(time: float, state: Array) -> Array:
         xp = _namespace_of(state)
@@ -3711,7 +3749,7 @@ def _run_hybrid(
     n_state = network.n_state
     state = y0
     history = [state]
-    for start, stop in itertools.pairwise(times):
+    for interval_index, (start, stop) in enumerate(itertools.pairwise(times)):
         interval = np.asarray([start, stop], dtype=np.float64)
         deterministic_core = _make_core(interval, state)
         deterministic_solver = CoreSolver(
@@ -3723,12 +3761,15 @@ def _run_hybrid(
         state = _last_state(deterministic_core, n_state=n_state)
 
         stochastic_core = _make_core(interval, state)
+        if interval_recorder is not None:
+            interval_recorder.interval = interval_index
         _run_stochastic_core(
             stochastic_core,
             network,
             config,
             poisson_sampler=indexed_poisson,
             ssa_sampler=indexed_ssa,
+            recorder=interval_recorder,
         )
         state = _last_state(stochastic_core, n_state=n_state)
         history.append(state)
@@ -4426,12 +4467,18 @@ class OpEngineFlepimop2Engine(EngineABC):
         impulse_records = _system_impulse_records(system, config)
         mode = config.mode
         stochastic_config = config
-        if kwargs.get("firing_recorder") is not None and (
-            mode is not ExecutionMode.STOCHASTIC
-            or config.stochastic_method
-            not in {StochasticMethod.DIRECT_SSA, StochasticMethod.REPLICATE_DIRECT_SSA}
+        if kwargs.get("firing_recorder") is not None and not (
+            (
+                mode is ExecutionMode.STOCHASTIC
+                and config.stochastic_method
+                in {StochasticMethod.DIRECT_SSA, StochasticMethod.REPLICATE_DIRECT_SSA}
+            )
+            or (
+                mode is ExecutionMode.HYBRID
+                and config.stochastic_method is StochasticMethod.DIRECT_SSA
+            )
         ):
-            msg = "firing_recorder requires pure direct or replicate-direct SSA"
+            msg = "firing_recorder requires direct SSA or pure replicate-direct SSA"
             raise ValueError(msg)
         if config.stochastic_method is not StochasticMethod.THINNING_SSA and (
             "rate_bound" in kwargs or "thinning_sampler" in kwargs

@@ -741,8 +741,9 @@ Flattened `ssa_sampler`/`poisson_sampler` injection is rejected for this mode.
 
 Pass `firing_recorder=op_engine.FiringRecorder(...)` to `engine.run()` for a count
 sidecar, without changing its trajectory return contract. This is also supported
-by ordinary pure `direct-ssa`; other methods reject the option. Channel indices
-refer to local channels in replicate mode, with the replicate dimension separate.
+by ordinary pure `direct-ssa` and hybrid `direct-ssa`; other methods reject the
+option. Channel indices refer to local channels in replicate mode, with the
+replicate dimension separate.
 See the core [independent-bank guide](../docs/guides/replicate-ssa.md) for exactness,
 stream/version boundaries, shapes, tests and standalone measurements.
 
@@ -853,6 +854,16 @@ engine:
     stochastic_reactions: [expose, import_case]
     tau_max_step: 0.05
 ```
+
+For hybrid `direct-ssa`, an optional `FiringRecorder` records accepted jumps
+from the selected reaction partition in each requested output interval. Its
+counts have shape `(n_times - 1, n_selected_channels, 1)` and its cumulative
+array includes the initial zero. Indices refer to the expanded selected network,
+not the complete system; deterministic residual flows are not counted. The
+recorder uses host-side NumPy counters, does not consume random draws, and is
+reset on each run. Leap methods do not yet support this recorder. Recording
+does not make the deterministic/stochastic splitting an exact continuous-time
+simulation.
 
 Reaction selection is by the typed artifact's parent name and includes all of
 its expanded axis cells. Unknown or duplicate names fail validation. Methods
