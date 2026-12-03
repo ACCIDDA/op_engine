@@ -294,8 +294,9 @@ steps land at each jump, with incoming/outgoing stage evaluations on the
 appropriate side in the active precision. Output rows stay on `eval_times`.
 The policy also applies to fixed/adaptive, flat/structured, prepared and frozen
 replay execution. Replay records the union and rejects changes or crossing
-meshes. Other deterministic methods and hybrid mode reject nonempty declarations;
-earlier deterministic paths ignored producer metadata. See the core
+meshes. Other deterministic methods reject nonempty declarations; hybrid
+fixed-tau support is described below. Earlier deterministic paths ignored
+producer metadata. See the core
 [forcing guide](../docs/guides/solver-methods.md#known-deterministic-forcing-jumps)
 for cache, precision, functional-driver and differentiation limits.
 
@@ -480,16 +481,18 @@ boundaries while the state is unchanged for direct SSA and adaptive exact
 fallback. Output times observe exact paths and also cap tau-leaps, so changing
 the output grid may change a tau-leaping approximation.
 
-Nonempty engine-config forcing schedules require `mode: stochastic`.
+Nonempty engine-config forcing schedules require `mode: stochastic` or
+`mode: hybrid` with fixed tau-leaping and a fixed explicit residual method.
 Forcing times must be finite real values in
 strictly increasing order. JSON/YAML lists become immutable tuples; global
 schedules may include times outside the run. An empty engine schedule adds no
 extra boundaries. Forcing changes share the
 whole-interval `stochastic_max_steps` guard for fixed and adaptive tau-leaping.
 
-Pure stochastic runs automatically consume `system.option('forcing_breakpoints')`
-when a producer publishes it. The engine validates that schedule and takes its
-sorted union with explicit engine boundaries, removing overlaps. The combined
+Pure stochastic runs and supported hybrid fixed-tau runs automatically consume
+`system.option('forcing_breakpoints')` when a producer publishes it. The engine
+validates that schedule and takes its sorted union with explicit engine
+boundaries, removing overlaps. The combined
 schedule is local to each run; the engine configuration stays unchanged when
 the same engine is reused with another system. A producer without this option
 retains the existing execution path. Observation times do not supply forcing
@@ -520,10 +523,16 @@ The development dependency pins include this producer change. Hold-table
 support requires a producer containing it; the published minimum dependency
 continues to support older producers for other execution paths.
 
-Hybrid execution rejects nonempty producer schedules during validation and
-execution because its split deterministic/stochastic steps do not yet support
-forcing boundaries. Deterministic execution evaluates the producer's table
-using the ordinary deterministic method and step controls.
+Hybrid fixed-tau execution with a fixed explicit residual method unions producer and
+configured forcing boundaries, then splits both phases at each boundary. Output
+times remain unchanged and the fixed-tau step limit applies across all segments
+of each output interval. Other hybrid methods reject nonempty schedules.
+The provider resolves output and forcing times in the state precision, rejects
+coordinates that collapse or lack a representable value between them, and
+evaluates jumps on the outgoing side of a forcing change. Adaptive residual
+methods are not supported with hybrid forcing.
+Deterministic execution evaluates the producer's table using the ordinary
+deterministic method and step controls.
 
 `op_system` still defaults to linear interpolation. Linear tables publish no
 forcing changes, and their time coordinates do not become engine boundaries.
@@ -864,8 +873,10 @@ Set `hybrid_split_order: jump-first` to apply the selected stochastic channels
 before the deterministic residual on each output interval. Both orders are
 first-order split approximations: changing order or output intervals can change
 the trajectory and random path. `tau_max_step` substeps only the stochastic
-phase; it does not introduce additional residual/jump split boundaries. The
-order is hybrid-only and the default `drift-first` preserves prior behavior.
+phase; it does not introduce additional residual/jump split boundaries. In
+supported hybrid fixed-tau runs, declared forcing changes introduce split
+boundaries, with one-sided residual stages at the discontinuity. The order is
+hybrid-only and the default `drift-first` preserves prior behavior.
 
 For hybrid `direct-ssa`, an optional `FiringRecorder` records accepted jumps
 from the selected reaction partition in each requested output interval. Its

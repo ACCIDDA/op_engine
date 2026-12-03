@@ -567,6 +567,13 @@ def test_engine_config_rejects_invalid_forcing_breakpoints(points: object) -> No
         {"mode": "deterministic", "method": "bdf2"},
         {
             "mode": "hybrid",
+            "method": "imex-euler",
+            "stochastic_method": "tau-leaping",
+            "stochastic_reactions": ["infect"],
+        },
+        {
+            "mode": "hybrid",
+            "adaptive": True,
             "stochastic_method": "tau-leaping",
             "stochastic_reactions": ["infect"],
         },

@@ -17,6 +17,9 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Added
 
+- Honor producer and configured forcing boundaries in hybrid fixed-tau runs
+  with explicit residual methods, preserving output cadence and leap budgets.
+
 - Add an explicit jump-first hybrid Lie-splitting order while preserving the
   existing drift-first default, stochastic sampler indices and SSA recording.
 
