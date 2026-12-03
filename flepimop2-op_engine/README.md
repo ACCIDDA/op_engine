@@ -520,10 +520,12 @@ The development dependency pins include this producer change. Hold-table
 support requires a producer containing it; the published minimum dependency
 continues to support older producers for other execution paths.
 
-Hybrid execution rejects nonempty producer schedules during validation and
-execution because its split deterministic/stochastic steps do not yet support
-forcing boundaries. Deterministic execution evaluates the producer's table
-using the ordinary deterministic method and step controls.
+Hybrid fixed-tau execution with an explicit residual method unions producer and
+configured forcing boundaries, then splits both phases at each boundary. Output
+times remain unchanged and the fixed-tau step limit applies across all segments
+of each output interval. Other hybrid methods reject nonempty schedules.
+Deterministic execution evaluates the producer's table using the ordinary
+deterministic method and step controls.
 
 `op_system` still defaults to linear interpolation. Linear tables publish no
 forcing changes, and their time coordinates do not become engine boundaries.
@@ -864,8 +866,10 @@ Set `hybrid_split_order: jump-first` to apply the selected stochastic channels
 before the deterministic residual on each output interval. Both orders are
 first-order split approximations: changing order or output intervals can change
 the trajectory and random path. `tau_max_step` substeps only the stochastic
-phase; it does not introduce additional residual/jump split boundaries. The
-order is hybrid-only and the default `drift-first` preserves prior behavior.
+phase; it does not introduce additional residual/jump split boundaries. In
+supported hybrid fixed-tau runs, declared forcing changes introduce split
+boundaries, with one-sided residual stages at the discontinuity. The order is
+hybrid-only and the default `drift-first` preserves prior behavior.
 
 For hybrid `direct-ssa`, an optional `FiringRecorder` records accepted jumps
 from the selected reaction partition in each requested output interval. Its

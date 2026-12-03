@@ -3298,7 +3298,7 @@ def _stochastic_forcing_config(
         A run-local configuration with the validated union of forcing times.
 
     Raises:
-        ValueError: If producer metadata is invalid or requires hybrid forcing.
+        ValueError: If producer metadata or its execution mode is invalid.
     """
     try:
         points = DirectSSAConfig(
@@ -3311,12 +3311,6 @@ def _stochastic_forcing_config(
         raise ValueError(msg) from error
     if not points:
         return config
-    if config.mode is ExecutionMode.HYBRID:
-        msg = (
-            "Producer forcing_breakpoints require mode='stochastic'; "
-            "hybrid forcing is unsupported."
-        )
-        raise ValueError(msg)
     combined = tuple(sorted(set(points) | set(config.forcing_breakpoints)))
     return OpEngineEngineConfig.model_validate(
         config.model_dump() | {"forcing_breakpoints": combined}
@@ -3385,6 +3379,22 @@ class _MonotonicPoissonSampler:
         draw_index = self._draw_index
         self._draw_index += 1
         return self._sampler(mean, draw_index)
+
+
+class _IntervalPoissonSampler:
+    """Apply one output-interval leap budget across forcing segments."""
+
+    def __init__(self, sampler: PoissonSampler, max_steps: int) -> None:
+        self._sampler = sampler
+        self._max_steps = max_steps
+        self._count = 0
+
+    def __call__(self, mean: Array, index: int, /) -> Array:
+        if self._count >= self._max_steps:
+            msg = "Exceeded max_steps while advancing to an output time"
+            raise RuntimeError(msg)
+        self._count += 1
+        return self._sampler(mean, index)
 
 
 class _MonotonicSSASampler:
@@ -3772,34 +3782,43 @@ def _run_hybrid(
     n_state = network.n_state
     state = y0
     history = [state]
+    forcing = _ForcingSchedule(config.forcing_breakpoints)
     for interval_index, (start, stop) in enumerate(itertools.pairwise(times)):
-        interval = np.asarray([start, stop], dtype=np.float64)
-        order = (
-            ("jump", "drift")
-            if config.hybrid_split_order == "jump-first"
-            else ("drift", "jump")
+        boundaries = forcing.segments(float(start), float(stop))
+        interval_poisson = (
+            _IntervalPoissonSampler(indexed_poisson, config.stochastic_max_steps)
+            if indexed_poisson is not None
+            and config.stochastic_method is StochasticMethod.TAU_LEAPING
+            else indexed_poisson
         )
-        for phase in order:
-            phase_core = _make_core(interval, state)
-            if phase == "drift":
-                deterministic_solver = CoreSolver(
-                    phase_core,
-                    operators=operators,
-                    operator_axis=operator_axis,
-                )
-                deterministic_solver.run(residual_rhs, config=run_config)
-            else:
-                if interval_recorder is not None:
-                    interval_recorder.interval = interval_index
-                _run_stochastic_core(
-                    phase_core,
-                    network,
-                    config,
-                    poisson_sampler=indexed_poisson,
-                    ssa_sampler=indexed_ssa,
-                    recorder=interval_recorder,
-                )
-            state = _last_state(phase_core, n_state=n_state)
+        for segment_start, segment_stop in itertools.pairwise(boundaries):
+            interval = np.asarray([segment_start, segment_stop], dtype=np.float64)
+            order = (
+                ("jump", "drift")
+                if config.hybrid_split_order == "jump-first"
+                else ("drift", "jump")
+            )
+            for phase in order:
+                phase_core = _make_core(interval, state)
+                if phase == "drift":
+                    deterministic_solver = CoreSolver(
+                        phase_core,
+                        operators=operators,
+                        operator_axis=operator_axis,
+                    )
+                    deterministic_solver.run(residual_rhs, config=run_config)
+                else:
+                    if interval_recorder is not None:
+                        interval_recorder.interval = interval_index
+                    _run_stochastic_core(
+                        phase_core,
+                        network,
+                        config,
+                        poisson_sampler=interval_poisson,
+                        ssa_sampler=indexed_ssa,
+                        recorder=interval_recorder,
+                    )
+                state = _last_state(phase_core, n_state=n_state)
         history.append(state)
 
     xp = _namespace_of(y0)
