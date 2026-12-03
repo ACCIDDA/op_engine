@@ -3014,24 +3014,24 @@ output times only observe the path and never cause an event to be resampled.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/op_engine/stochastic_solver.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">739</span>
-<span class="normal">740</span>
-<span class="normal">741</span>
-<span class="normal">742</span>
-<span class="normal">743</span>
-<span class="normal">744</span>
-<span class="normal">745</span>
-<span class="normal">746</span>
-<span class="normal">747</span>
-<span class="normal">748</span>
-<span class="normal">749</span>
-<span class="normal">750</span>
-<span class="normal">751</span>
-<span class="normal">752</span>
-<span class="normal">753</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">753</span>
 <span class="normal">754</span>
 <span class="normal">755</span>
-<span class="normal">756</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal">756</span>
+<span class="normal">757</span>
+<span class="normal">758</span>
+<span class="normal">759</span>
+<span class="normal">760</span>
+<span class="normal">761</span>
+<span class="normal">762</span>
+<span class="normal">763</span>
+<span class="normal">764</span>
+<span class="normal">765</span>
+<span class="normal">766</span>
+<span class="normal">767</span>
+<span class="normal">768</span>
+<span class="normal">769</span>
+<span class="normal">770</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">core</span><span class="p">:</span> <span class="n">ModelCore</span><span class="p">,</span>
     <span class="n">stoichiometry</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span>
@@ -3255,21 +3255,7 @@ produces a negative population.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/stochastic_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">782</span>
-<span class="normal">783</span>
-<span class="normal">784</span>
-<span class="normal">785</span>
-<span class="normal">786</span>
-<span class="normal">787</span>
-<span class="normal">788</span>
-<span class="normal">789</span>
-<span class="normal">790</span>
-<span class="normal">791</span>
-<span class="normal">792</span>
-<span class="normal">793</span>
-<span class="normal">794</span>
-<span class="normal">795</span>
-<span class="normal">796</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">796</span>
 <span class="normal">797</span>
 <span class="normal">798</span>
 <span class="normal">799</span>
@@ -3360,7 +3346,21 @@ produces a negative population.</p>
 <span class="normal">884</span>
 <span class="normal">885</span>
 <span class="normal">886</span>
-<span class="normal">887</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>  <span class="c1"># noqa: C901 - pending events and optional recording share one event loop</span>
+<span class="normal">887</span>
+<span class="normal">888</span>
+<span class="normal">889</span>
+<span class="normal">890</span>
+<span class="normal">891</span>
+<span class="normal">892</span>
+<span class="normal">893</span>
+<span class="normal">894</span>
+<span class="normal">895</span>
+<span class="normal">896</span>
+<span class="normal">897</span>
+<span class="normal">898</span>
+<span class="normal">899</span>
+<span class="normal">900</span>
+<span class="normal">901</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>  <span class="c1"># noqa: C901 - pending events and optional recording share one event loop</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">propensity_func</span><span class="p">:</span> <span class="n">PropensityFunction</span><span class="p">,</span>
     <span class="n">ssa_sampler</span><span class="p">:</span> <span class="n">SSASampler</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -4794,7 +4794,7 @@ function returns the same batched shape with <code>n_reactions</code> replacing
 
 
 <h4 id="op_engine.stochastic_solver.TauLeapingSolver.run" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">run</span><span class="p">(</span><span class="n">propensity_func</span><span class="p">,</span> <span class="n">poisson_sampler</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">run</span><span class="p">(</span><span class="n">propensity_func</span><span class="p">,</span> <span class="n">poisson_sampler</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">recorder</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#op_engine.stochastic_solver.TauLeapingSolver.run" class="headerlink" title="Permanent link">&para;</a></h4>
 
@@ -4887,6 +4887,22 @@ function returns the same batched shape with <code>n_reactions</code> replacing
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>recorder</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="FiringRecorder(channels=None) (op_engine.firing.FiringRecorder)" href="../firing/#op_engine.firing.FiringRecorder">FiringRecorder</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional accepted-firing diagnostics, reset for this run.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -4937,11 +4953,7 @@ produces a negative population.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/stochastic_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">657</span>
-<span class="normal">658</span>
-<span class="normal">659</span>
-<span class="normal">660</span>
-<span class="normal">661</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">661</span>
 <span class="normal">662</span>
 <span class="normal">663</span>
 <span class="normal">664</span>
@@ -5006,13 +5018,28 @@ produces a negative population.</p>
 <span class="normal">723</span>
 <span class="normal">724</span>
 <span class="normal">725</span>
-<span class="normal">726</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
+<span class="normal">726</span>
+<span class="normal">727</span>
+<span class="normal">728</span>
+<span class="normal">729</span>
+<span class="normal">730</span>
+<span class="normal">731</span>
+<span class="normal">732</span>
+<span class="normal">733</span>
+<span class="normal">734</span>
+<span class="normal">735</span>
+<span class="normal">736</span>
+<span class="normal">737</span>
+<span class="normal">738</span>
+<span class="normal">739</span>
+<span class="normal">740</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">propensity_func</span><span class="p">:</span> <span class="n">PropensityFunction</span><span class="p">,</span>
     <span class="n">poisson_sampler</span><span class="p">:</span> <span class="n">PoissonSampler</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">config</span><span class="p">:</span> <span class="n">TauLeapingConfig</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">rng</span><span class="p">:</span> <span class="n">RandomStream</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">recorder</span><span class="p">:</span> <span class="n">FiringRecorder</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Advance the reaction network through the core output grid.</span>
 
@@ -5021,6 +5048,7 @@ produces a negative population.</p>
 <span class="sd">        poisson_sampler: Backend-specific Poisson sampler.</span>
 <span class="sd">        config: Optional fixed-tau controls and forcing schedule.</span>
 <span class="sd">        rng: Explicit NumPy stream; supply instead of poisson_sampler.</span>
+<span class="sd">        recorder: Optional accepted-firing diagnostics, reset for this run.</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ValueError: If a sampler/stream is absent or both are supplied.</span>
@@ -5041,6 +5069,12 @@ produces a negative population.</p>
         <span class="n">state</span><span class="p">,</span>
         <span class="n">message</span><span class="o">=</span><span class="s2">"Initial state is invalid"</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="k">if</span> <span class="n">recorder</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">recorder</span><span class="o">.</span><span class="n">start</span><span class="p">(</span>
+            <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">core</span><span class="o">.</span><span class="n">n_timesteps</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_network</span><span class="o">.</span><span class="n">reaction_shape</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_network</span><span class="o">.</span><span class="n">reaction_axis</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="n">clip_sources</span> <span class="o">=</span> <span class="p">(</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fractional_clip_sources</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">cfg</span><span class="o">.</span><span class="n">negative_policy</span> <span class="o">==</span> <span class="s2">"fractional_clip"</span>
@@ -5070,6 +5104,8 @@ produces a negative population.</p>
                 <span class="n">dt</span><span class="o">=</span><span class="n">dt</span><span class="p">,</span>
                 <span class="n">state</span><span class="o">=</span><span class="n">state</span><span class="p">,</span>
                 <span class="n">step_index</span><span class="o">=</span><span class="n">step_index</span><span class="p">,</span>
+                <span class="n">recorder</span><span class="o">=</span><span class="n">recorder</span><span class="p">,</span>
+                <span class="n">output_index</span><span class="o">=</span><span class="n">output_index</span><span class="p">,</span>
                 <span class="n">clip_sources</span><span class="o">=</span><span class="n">clip_sources</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">t</span> <span class="o">=</span> <span class="n">limit</span> <span class="k">if</span> <span class="n">dt</span> <span class="o">==</span> <span class="n">remaining</span> <span class="k">else</span> <span class="n">t</span> <span class="o">+</span> <span class="n">dt</span>
