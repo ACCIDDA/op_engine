@@ -17,6 +17,10 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Added
 
+- Expose the opt-in `fractional_clip` fixed-tau policy in hybrid mode when the
+  installed core supports it; preserve strict rejection and fail explicitly
+  when the selected policy is unavailable.
+
 - Support optional accepted-firing counts for hybrid direct SSA across output
   intervals, without changing the trajectory or random stream.
 

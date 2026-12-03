@@ -879,6 +879,16 @@ explicit or IMEX deterministic method. Exact-SSA waits are resampled at each
 split boundary because the deterministic residual has just changed the state
 and therefore the hazards.
 
+For fractional hybrid states, `tau_negative_policy: fractional_clip` explicitly
+caps fixed-tau departures at their available source. It requires a core build
+with the corresponding policy and rejects competing, multi-unit or multisource
+channels. Source-only reactions are unaffected. Clipping changes the firing
+distribution, can create fractional departures and is not an exact stochastic
+process; qualify the numerical and scientific implications for the application.
+The default `raise` policy preserves strict negative-population failure.
+Published cores without the new option continue to support the strict default;
+opting into clipping against one fails with an explicit compatibility error.
+
 The deterministic residual remains compatible with the ordinary JAX
 differentiation path. A trajectory containing sampled Poisson or categorical
 events is eager and discrete, however, and does not have ordinary pathwise

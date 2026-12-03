@@ -3428,14 +3428,23 @@ def _run_stochastic_core(
             msg = "Tau-leaping sampler resolution is inconsistent."
             raise RuntimeError(msg)
         solver = TauLeapingSolver(core, stoichiometry)
+        tau_config = TauLeapingConfig(
+            max_step=config.tau_max_step,
+            max_steps=config.stochastic_max_steps,
+            forcing_breakpoints=config.forcing_breakpoints,
+        )
+        if config.tau_negative_policy != "raise":
+            if not any(field.name == "negative_policy" for field in fields(tau_config)):
+                msg = (
+                    "fractional_clip requires an op_engine core with bounded "
+                    "tau support"
+                )
+                raise RuntimeError(msg)
+            tau_config = replace(tau_config, negative_policy=config.tau_negative_policy)
         solver.run(
             network.propensity,
             poisson_sampler,
-            config=TauLeapingConfig(
-                max_step=config.tau_max_step,
-                max_steps=config.stochastic_max_steps,
-                forcing_breakpoints=config.forcing_breakpoints,
-            ),
+            config=tau_config,
         )
         return
 

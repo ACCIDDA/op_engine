@@ -177,6 +177,7 @@ class OpEngineEngineConfig(BaseModel):
     replicate_axis: str | None = Field(default=None, min_length=1)
     replicate_breakpoints: tuple[tuple[float, ...], ...] = ()
     tau_max_step: float | None = Field(default=None, gt=0.0)
+    tau_negative_policy: Literal["raise", "fractional_clip"] = "raise"
     stochastic_max_steps: int = Field(default=1_000_000, ge=1)
     tau_leap_tolerance: float = Field(
         default=0.03,
@@ -355,6 +356,16 @@ class OpEngineEngineConfig(BaseModel):
                 "tau_max_step applies to fixed tau-leaping only; adaptive "
                 "tau-leaping selects its own bounded step."
             )
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _validate_tau_negative_policy(self) -> OpEngineEngineConfig:
+        if self.tau_negative_policy != "raise" and (
+            self.mode is not ExecutionMode.HYBRID
+            or self.stochastic_method is not StochasticMethod.TAU_LEAPING
+        ):
+            msg = "fractional_clip requires hybrid mode with fixed tau-leaping."
             raise ValueError(msg)
         return self
 
