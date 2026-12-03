@@ -93,7 +93,7 @@ from .replicates import run_replicate_bank
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-    from typing import TypeVar
+    from typing import SupportsFloat, TypeVar
 
     from flepimop2.parameter.abc import ModelStateSpecification
     from flepimop2.system.abc import SystemABC, SystemProtocol
@@ -3785,7 +3785,6 @@ def _run_hybrid(
     history = [state]
     forcing = _ForcingSchedule(config.forcing_breakpoints)
     stochastic_config = config
-    jump_propensity = None
     split_times = times
     if config.forcing_breakpoints:
         dtype = np.dtype(str(y0.dtype).removeprefix("torch."))
@@ -3821,15 +3820,6 @@ def _run_hybrid(
         )
         run_config = replace(run_config, forcing_breakpoints=native_points)
 
-        def jump_propensity(time: float, jump_state: Array) -> Array:
-            if time in native_points:
-                time = float(
-                    np.nextafter(
-                        np.asarray(time, dtype=dtype), np.asarray(np.inf, dtype=dtype)
-                    )
-                )
-            return network.propensity(time, jump_state)
-
     for interval_index, (start, stop) in enumerate(itertools.pairwise(split_times)):
         boundaries = forcing.segments(float(start), float(stop))
         interval_poisson = (
@@ -3840,6 +3830,17 @@ def _run_hybrid(
         )
         for segment_start, segment_stop in itertools.pairwise(boundaries):
             interval = np.asarray([segment_start, segment_stop], dtype=np.float64)
+            jump_propensity = (
+                forcing.rhs_for_step(
+                    lambda time, jump_state: network.propensity(
+                        float(cast("SupportsFloat", time)), jump_state
+                    ),
+                    segment_start,
+                    state,
+                )
+                if config.forcing_breakpoints
+                else None
+            )
             order = (
                 ("jump", "drift")
                 if config.hybrid_split_order == "jump-first"

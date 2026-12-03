@@ -34,6 +34,7 @@ from flepimop2.typing import ArrayBackend, StateChangeEnum
 from op_engine import FiringRecorder, SSASample
 from op_engine.matrix_ops import build_advection_matrix, build_diffusion_matrix
 
+import flepimop2.engine.op_engine as provider
 from flepimop2.engine.op_engine import (
     ExecutionMode,
     OpEngineEngineConfig,
@@ -1470,6 +1471,37 @@ def test_hybrid_rejects_declared_producer_forcing(method: StochasticMethod) -> N
         )
 
 
+def test_hybrid_rejects_producer_forcing_with_adaptive_residual() -> None:
+    """Adaptive residual forcing is rejected before stochastic sampling."""
+    system = _time_table_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_reactions=("transfer",),
+            adaptive=True,
+        ),
+    )
+    issues = engine.validate_system(system)
+    assert issues is not None
+    assert [issue.kind for issue in issues] == ["invalid_forcing"]
+
+    sampler = _RecordingZeroPoissonSampler()
+    with pytest.raises(ValueError, match="forcing_breakpoints require"):
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            _named_initial_state(system, (np.asarray(2.0), np.asarray(0.0))),
+            {
+                "rate": ParameterValue(
+                    np.asarray([0.0, 1.0, 0.0]), ResolvedShape(("day",), (3,))
+                )
+            },
+            poisson_sampler=sampler,
+        )
+    assert sampler.indices == []
+
+
 @pytest.mark.parametrize("order", ["drift-first", "jump-first"])
 @pytest.mark.parametrize("backend", ["numpy", "jax"])
 def test_hybrid_splits_at_producer_forcing_boundaries(order: str, backend: str) -> None:
@@ -1707,6 +1739,104 @@ def test_hybrid_float32_forcing_uses_outgoing_jump_rate(order: str) -> None:
     )
     assert sampler.indices == [0, 1]
     np.testing.assert_allclose(sampler.means, [0.0, 0.6], rtol=1e-6)
+
+
+def test_hybrid_float32_substeps_stay_on_outgoing_side() -> None:
+    """Substeps near a rounded boundary do not return to the old regime."""
+    jnp = pytest.importorskip("jax.numpy")
+    system = OpSystemSystem(
+        spec={
+            "kind": "transitions",
+            "time_axis": "day",
+            "time_interpolation": "previous",
+            "axes": [
+                {"name": "group", "coords": ["g0"]},
+                {
+                    "name": "day",
+                    "type": "continuous",
+                    "coords": [999999.8, 1000000.02, 1000000.2],
+                },
+            ],
+            "state": ["A[group]", "B[group]"],
+            "transitions": [
+                {
+                    "name": "transfer",
+                    "from": "A[group]",
+                    "to": "B[group]",
+                    "rate": "rate[day]",
+                }
+            ],
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_reactions=("transfer",),
+            tau_max_step=0.01,
+        ),
+    )
+    sampler = _RecordingZeroPoissonSampler()
+    engine.run(
+        system,
+        np.asarray([999999.8, 1000000.2]),
+        _named_initial_state(system, (jnp.asarray(2.0), jnp.asarray(0.0))),
+        {
+            "rate": ParameterValue(
+                jnp.asarray([0.0, 1.0, 1.0]), ResolvedShape(("day",), (3,))
+            )
+        },
+        poisson_sampler=sampler,
+    )
+    first_positive = next(
+        index for index, value in enumerate(sampler.means) if value > 0
+    )
+    assert all(value > 0 for value in sampler.means[first_positive:])
+
+
+def test_hybrid_float32_substeps_keep_callback_on_outgoing_side() -> None:
+    """Python-time callbacks remain on the selected side of a rounded jump."""
+    jnp = pytest.importorskip("jax.numpy")
+
+    class Network:
+        """Minimal source-only network with a Python-time forcing callback."""
+
+        n_state = 1
+        n_channels = 1
+        stoichiometry = np.asarray([[1]])
+
+        @staticmethod
+        def propensity(time: float, state: Array) -> Array:
+            """Return the active step's source rate."""
+            return cast("Array", jnp.full_like(state, float(time >= 1000000.02)))
+
+        def mean_drift(self, time: float, state: Array) -> Array:
+            """Return the selected reaction's mean drift."""
+            return self.propensity(time, state)
+
+    network = Network()
+    config = OpEngineEngineConfig(
+        mode=ExecutionMode.HYBRID,
+        stochastic_reactions=("seed",),
+        forcing_breakpoints=(1000000.02,),
+        tau_max_step=0.01,
+    )
+    sampler = _RecordingZeroPoissonSampler()
+    provider._run_hybrid(  # noqa: SLF001
+        np.asarray([999999.8, 1000000.2]),
+        jnp.asarray([0.0]),
+        network=network,
+        config=config,
+        kwargs={"poisson_sampler": sampler},  # type: ignore[arg-type]
+        rhs=network.mean_drift,
+        run_config=config.to_run_config(),
+        operators=None,
+        operator_axis="state",
+    )
+    first_positive = next(
+        index for index, value in enumerate(sampler.means) if value > 0
+    )
+    assert all(value > 0 for value in sampler.means[first_positive:])
 
 
 def test_hybrid_forcing_resets_step_limit_at_output_boundaries() -> None:

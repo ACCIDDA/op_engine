@@ -481,16 +481,18 @@ boundaries while the state is unchanged for direct SSA and adaptive exact
 fallback. Output times observe exact paths and also cap tau-leaps, so changing
 the output grid may change a tau-leaping approximation.
 
-Nonempty engine-config forcing schedules require `mode: stochastic`.
+Nonempty engine-config forcing schedules require `mode: stochastic` or
+`mode: hybrid` with fixed tau-leaping and a fixed explicit residual method.
 Forcing times must be finite real values in
 strictly increasing order. JSON/YAML lists become immutable tuples; global
 schedules may include times outside the run. An empty engine schedule adds no
 extra boundaries. Forcing changes share the
 whole-interval `stochastic_max_steps` guard for fixed and adaptive tau-leaping.
 
-Pure stochastic runs automatically consume `system.option('forcing_breakpoints')`
-when a producer publishes it. The engine validates that schedule and takes its
-sorted union with explicit engine boundaries, removing overlaps. The combined
+Pure stochastic runs and supported hybrid fixed-tau runs automatically consume
+`system.option('forcing_breakpoints')` when a producer publishes it. The engine
+validates that schedule and takes its sorted union with explicit engine
+boundaries, removing overlaps. The combined
 schedule is local to each run; the engine configuration stays unchanged when
 the same engine is reused with another system. A producer without this option
 retains the existing execution path. Observation times do not supply forcing
