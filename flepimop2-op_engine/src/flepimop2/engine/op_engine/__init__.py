@@ -93,7 +93,7 @@ from .replicates import run_replicate_bank
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-    from typing import TypeVar
+    from typing import SupportsFloat, TypeVar
 
     from flepimop2.parameter.abc import ModelStateSpecification
     from flepimop2.system.abc import SystemABC, SystemProtocol
@@ -3298,7 +3298,7 @@ def _stochastic_forcing_config(
         A run-local configuration with the validated union of forcing times.
 
     Raises:
-        ValueError: If producer metadata is invalid or requires hybrid forcing.
+        ValueError: If producer metadata or its execution mode is invalid.
     """
     try:
         points = DirectSSAConfig(
@@ -3311,12 +3311,6 @@ def _stochastic_forcing_config(
         raise ValueError(msg) from error
     if not points:
         return config
-    if config.mode is ExecutionMode.HYBRID:
-        msg = (
-            "Producer forcing_breakpoints require mode='stochastic'; "
-            "hybrid forcing is unsupported."
-        )
-        raise ValueError(msg)
     combined = tuple(sorted(set(points) | set(config.forcing_breakpoints)))
     return OpEngineEngineConfig.model_validate(
         config.model_dump() | {"forcing_breakpoints": combined}
@@ -3387,6 +3381,22 @@ class _MonotonicPoissonSampler:
         return self._sampler(mean, draw_index)
 
 
+class _IntervalPoissonSampler:
+    """Apply one output-interval leap budget across forcing segments."""
+
+    def __init__(self, sampler: PoissonSampler, max_steps: int) -> None:
+        self._sampler = sampler
+        self._max_steps = max_steps
+        self._count = 0
+
+    def __call__(self, mean: Array, index: int, /) -> Array:
+        if self._count >= self._max_steps:
+            msg = "Exceeded max_steps while advancing to an output time"
+            raise RuntimeError(msg)
+        self._count += 1
+        return self._sampler(mean, index)
+
+
 class _MonotonicSSASampler:
     """Keep exact-event sampler indices monotonic across hybrid subproblems."""
 
@@ -3421,6 +3431,7 @@ def _run_stochastic_core(
     poisson_sampler: PoissonSampler | None,
     ssa_sampler: SSASampler | None,
     recorder: FiringRecorder | None = None,
+    propensity: Callable[[float, Array], Array] | None = None,
 ) -> None:
     """Run the configured discrete method on one prepared core."""
     state = core.get_current_state()
@@ -3437,14 +3448,23 @@ def _run_stochastic_core(
             msg = "Tau-leaping sampler resolution is inconsistent."
             raise RuntimeError(msg)
         solver = TauLeapingSolver(core, stoichiometry)
+        tau_config = TauLeapingConfig(
+            max_step=config.tau_max_step,
+            max_steps=config.stochastic_max_steps,
+            forcing_breakpoints=config.forcing_breakpoints,
+        )
+        if config.tau_negative_policy != "raise":
+            if not any(field.name == "negative_policy" for field in fields(tau_config)):
+                msg = (
+                    "fractional_clip requires an op_engine core with bounded "
+                    "tau support"
+                )
+                raise RuntimeError(msg)
+            tau_config = replace(tau_config, negative_policy=config.tau_negative_policy)
         solver.run(
-            network.propensity,
+            network.propensity if propensity is None else propensity,
             poisson_sampler,
-            config=TauLeapingConfig(
-                max_step=config.tau_max_step,
-                max_steps=config.stochastic_max_steps,
-                forcing_breakpoints=config.forcing_breakpoints,
-            ),
+            config=tau_config,
             **recorder_kwargs,
         )
         return
@@ -3749,11 +3769,11 @@ def _run_hybrid(
     operators: CoreOperators | StageOperatorFactory | None,
     operator_axis: str | int,
 ) -> Array:
-    """Run deterministic residual then selected jump channels per interval.
+    """Run the selected residual/jump split order per output interval.
 
     Returns:
-        Flat state history from first-order deterministic-then-stochastic Lie
-        splitting on the requested output intervals.
+        Flat state history from first-order Lie splitting on the requested
+        output intervals.
     """
     poisson_sampler, ssa_sampler = _resolve_samplers(y0, config, kwargs)
     indexed_poisson = (
@@ -3780,29 +3800,91 @@ def _run_hybrid(
     n_state = network.n_state
     state = y0
     history = [state]
-    for interval_index, (start, stop) in enumerate(itertools.pairwise(times)):
-        interval = np.asarray([start, stop], dtype=np.float64)
-        deterministic_core = _make_core(interval, state)
-        deterministic_solver = CoreSolver(
-            deterministic_core,
-            operators=operators,
-            operator_axis=operator_axis,
+    forcing = _ForcingSchedule(config.forcing_breakpoints)
+    stochastic_config = config
+    split_times = times
+    if config.forcing_breakpoints:
+        dtype = np.dtype(str(y0.dtype).removeprefix("torch."))
+        mesh = np.unique(
+            np.concatenate((times, np.asarray(config.forcing_breakpoints)))
         )
-        deterministic_solver.run(residual_rhs, config=run_config)
-        state = _last_state(deterministic_core, n_state=n_state)
+        with np.errstate(over="ignore"):
+            native_mesh = np.asarray(mesh, dtype=dtype).astype(np.float64)
+            native_points = tuple(
+                float(value)
+                for value in np.asarray(config.forcing_breakpoints, dtype=dtype)
+            )
+            split_times = np.asarray(times, dtype=dtype).astype(np.float64)
+        if not np.all(np.isfinite(native_mesh)) or np.any(np.diff(native_mesh) <= 0):
+            msg = (
+                "forcing and output times must remain finite and distinct "
+                "in state precision"
+            )
+            raise ValueError(msg)
+        native_values = np.asarray(native_mesh, dtype=dtype)
+        if np.any(
+            np.nextafter(native_values[:-1], np.asarray(np.inf, dtype=dtype))
+            >= native_values[1:]
+        ):
+            msg = (
+                "forcing and output times require a representable value "
+                "between coordinates"
+            )
+            raise ValueError(msg)
+        forcing = _ForcingSchedule(native_points)
+        stochastic_config = config.model_copy(
+            update={"forcing_breakpoints": native_points}
+        )
+        run_config = replace(run_config, forcing_breakpoints=native_points)
 
-        stochastic_core = _make_core(interval, state)
-        if interval_recorder is not None:
-            interval_recorder.interval = interval_index
-        _run_stochastic_core(
-            stochastic_core,
-            network,
-            config,
-            poisson_sampler=indexed_poisson,
-            ssa_sampler=indexed_ssa,
-            recorder=interval_recorder,
+    for interval_index, (start, stop) in enumerate(itertools.pairwise(split_times)):
+        boundaries = forcing.segments(float(start), float(stop))
+        interval_poisson = (
+            _IntervalPoissonSampler(indexed_poisson, config.stochastic_max_steps)
+            if indexed_poisson is not None
+            and config.stochastic_method is StochasticMethod.TAU_LEAPING
+            else indexed_poisson
         )
-        state = _last_state(stochastic_core, n_state=n_state)
+        for segment_start, segment_stop in itertools.pairwise(boundaries):
+            interval = np.asarray([segment_start, segment_stop], dtype=np.float64)
+            jump_propensity = (
+                forcing.rhs_for_step(
+                    lambda time, jump_state: network.propensity(
+                        float(cast("SupportsFloat", time)), jump_state
+                    ),
+                    segment_start,
+                    state,
+                )
+                if config.forcing_breakpoints
+                else None
+            )
+            order = (
+                ("jump", "drift")
+                if config.hybrid_split_order == "jump-first"
+                else ("drift", "jump")
+            )
+            for phase in order:
+                phase_core = _make_core(interval, state)
+                if phase == "drift":
+                    deterministic_solver = CoreSolver(
+                        phase_core,
+                        operators=operators,
+                        operator_axis=operator_axis,
+                    )
+                    deterministic_solver.run(residual_rhs, config=run_config)
+                else:
+                    if interval_recorder is not None:
+                        interval_recorder.interval = interval_index
+                    _run_stochastic_core(
+                        phase_core,
+                        network,
+                        stochastic_config,
+                        poisson_sampler=interval_poisson,
+                        ssa_sampler=indexed_ssa,
+                        recorder=interval_recorder,
+                        propensity=jump_propensity,
+                    )
+                state = _last_state(phase_core, n_state=n_state)
         history.append(state)
 
     xp = _namespace_of(y0)

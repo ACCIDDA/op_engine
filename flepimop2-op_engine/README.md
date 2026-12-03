@@ -294,8 +294,9 @@ steps land at each jump, with incoming/outgoing stage evaluations on the
 appropriate side in the active precision. Output rows stay on `eval_times`.
 The policy also applies to fixed/adaptive, flat/structured, prepared and frozen
 replay execution. Replay records the union and rejects changes or crossing
-meshes. Other deterministic methods and hybrid mode reject nonempty declarations;
-earlier deterministic paths ignored producer metadata. See the core
+meshes. Other deterministic methods reject nonempty declarations; hybrid
+fixed-tau support is described below. Earlier deterministic paths ignored
+producer metadata. See the core
 [forcing guide](../docs/guides/solver-methods.md#known-deterministic-forcing-jumps)
 for cache, precision, functional-driver and differentiation limits.
 
@@ -480,16 +481,18 @@ boundaries while the state is unchanged for direct SSA and adaptive exact
 fallback. Output times observe exact paths and also cap tau-leaps, so changing
 the output grid may change a tau-leaping approximation.
 
-Nonempty engine-config forcing schedules require `mode: stochastic`.
+Nonempty engine-config forcing schedules require `mode: stochastic` or
+`mode: hybrid` with fixed tau-leaping and a fixed explicit residual method.
 Forcing times must be finite real values in
 strictly increasing order. JSON/YAML lists become immutable tuples; global
 schedules may include times outside the run. An empty engine schedule adds no
 extra boundaries. Forcing changes share the
 whole-interval `stochastic_max_steps` guard for fixed and adaptive tau-leaping.
 
-Pure stochastic runs automatically consume `system.option('forcing_breakpoints')`
-when a producer publishes it. The engine validates that schedule and takes its
-sorted union with explicit engine boundaries, removing overlaps. The combined
+Pure stochastic runs and supported hybrid fixed-tau runs automatically consume
+`system.option('forcing_breakpoints')` when a producer publishes it. The engine
+validates that schedule and takes its sorted union with explicit engine
+boundaries, removing overlaps. The combined
 schedule is local to each run; the engine configuration stays unchanged when
 the same engine is reused with another system. A producer without this option
 retains the existing execution path. Observation times do not supply forcing
@@ -520,10 +523,16 @@ The development dependency pins include this producer change. Hold-table
 support requires a producer containing it; the published minimum dependency
 continues to support older producers for other execution paths.
 
-Hybrid execution rejects nonempty producer schedules during validation and
-execution because its split deterministic/stochastic steps do not yet support
-forcing boundaries. Deterministic execution evaluates the producer's table
-using the ordinary deterministic method and step controls.
+Hybrid fixed-tau execution with a fixed explicit residual method unions producer and
+configured forcing boundaries, then splits both phases at each boundary. Output
+times remain unchanged and the fixed-tau step limit applies across all segments
+of each output interval. Other hybrid methods reject nonempty schedules.
+The provider resolves output and forcing times in the state precision, rejects
+coordinates that collapse or lack a representable value between them, and
+evaluates jumps on the outgoing side of a forcing change. Adaptive residual
+methods are not supported with hybrid forcing.
+Deterministic execution evaluates the producer's table using the ordinary
+deterministic method and step controls.
 
 `op_system` still defaults to linear interpolation. Linear tables publish no
 forcing changes, and their time coordinates do not become engine boundaries.
@@ -850,7 +859,7 @@ Set `mode: hybrid` and list `stochastic_reactions` to execute those complete
 named reaction families as jumps. The provider subtracts their compiled mean
 drift from the bound op_system RHS, leaves every unselected contribution in
 `CoreSolver`, and applies deterministic-then-stochastic first-order Lie
-splitting on each requested output interval:
+splitting on each requested output interval by default:
 
 ```yaml
 engine:
@@ -863,6 +872,15 @@ engine:
     stochastic_reactions: [expose, import_case]
     tau_max_step: 0.05
 ```
+
+Set `hybrid_split_order: jump-first` to apply the selected stochastic channels
+before the deterministic residual on each output interval. Both orders are
+first-order split approximations: changing order or output intervals can change
+the trajectory and random path. `tau_max_step` substeps only the stochastic
+phase; it does not introduce additional residual/jump split boundaries. In
+supported hybrid fixed-tau runs, declared forcing changes introduce split
+boundaries, with one-sided residual stages at the discontinuity. The order is
+hybrid-only and the default `drift-first` preserves prior behavior.
 
 For hybrid `direct-ssa`, `tau-leaping`, or `adaptive-tau-leaping`, an optional
 `FiringRecorder` records accepted jumps
@@ -883,6 +901,16 @@ publish the selected propensity derivatives needed to correct it. Use an
 explicit or IMEX deterministic method. Exact-SSA waits are resampled at each
 split boundary because the deterministic residual has just changed the state
 and therefore the hazards.
+
+For fractional hybrid states, `tau_negative_policy: fractional_clip` explicitly
+caps fixed-tau departures at their available source. It requires a core build
+with the corresponding policy and rejects competing, multi-unit or multisource
+channels. Source-only reactions are unaffected. Clipping changes the firing
+distribution, can create fractional departures and is not an exact stochastic
+process; qualify the numerical and scientific implications for the application.
+The default `raise` policy preserves strict negative-population failure.
+Published cores without the new option continue to support the strict default;
+opting into clipping against one fails with an explicit compatibility error.
 
 The deterministic residual remains compatible with the ordinary JAX
 differentiation path. A trajectory containing sampled Poisson or categorical

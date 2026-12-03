@@ -123,6 +123,82 @@ def test_engine_config_round_trips_fixed_max_step() -> None:
     assert run.fixed_max_step == pytest.approx(0.125)
 
 
+def test_hybrid_tau_negative_policy_round_trips() -> None:
+    """The opt-in policy is explicit and survives config serialization."""
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+        tau_negative_policy="fractional_clip",
+    )
+    assert (
+        OpEngineEngineConfig.model_validate_json(
+            config.model_dump_json()
+        ).tau_negative_policy
+        == "fractional_clip"
+    )
+    assert OpEngineEngineConfig().tau_negative_policy == "raise"
+
+
+def test_hybrid_split_order_round_trips_and_defaults() -> None:
+    """The split order is explicit and the existing drift-first default remains."""
+    config = OpEngineEngineConfig(
+        mode="hybrid", stochastic_reactions=("infect",), hybrid_split_order="jump-first"
+    )
+    assert (
+        OpEngineEngineConfig.model_validate_json(
+            config.model_dump_json()
+        ).hybrid_split_order
+        == "jump-first"
+    )
+    assert OpEngineEngineConfig().hybrid_split_order == "drift-first"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"hybrid_split_order": "jump-first"},
+        {"mode": "stochastic", "hybrid_split_order": "jump-first"},
+        {
+            "mode": "hybrid",
+            "stochastic_reactions": ("infect",),
+            "hybrid_split_order": "unknown",
+        },
+    ],
+)
+def test_hybrid_split_order_rejects_invalid_combinations(
+    options: dict[str, object],
+) -> None:
+    """A split order outside its supported mode cannot be silently ignored."""
+    with pytest.raises(ValidationError):
+        OpEngineEngineConfig(**options)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"tau_negative_policy": "fractional_clip"},
+        {"mode": "stochastic", "tau_negative_policy": "fractional_clip"},
+        {
+            "mode": "hybrid",
+            "stochastic_reactions": ("infect",),
+            "stochastic_method": "direct-ssa",
+            "tau_negative_policy": "fractional_clip",
+        },
+        {
+            "mode": "hybrid",
+            "stochastic_reactions": ("infect",),
+            "tau_negative_policy": "unknown",
+        },
+    ],
+)
+def test_hybrid_tau_negative_policy_rejects_invalid_combinations(
+    options: dict[str, object],
+) -> None:
+    """An unsupported or misspelled policy is never silently ignored."""
+    with pytest.raises(ValidationError):
+        OpEngineEngineConfig(**options)  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -491,6 +567,13 @@ def test_engine_config_rejects_invalid_forcing_breakpoints(points: object) -> No
         {"mode": "deterministic", "method": "bdf2"},
         {
             "mode": "hybrid",
+            "method": "imex-euler",
+            "stochastic_method": "tau-leaping",
+            "stochastic_reactions": ["infect"],
+        },
+        {
+            "mode": "hybrid",
+            "adaptive": True,
             "stochastic_method": "tau-leaping",
             "stochastic_reactions": ["infect"],
         },

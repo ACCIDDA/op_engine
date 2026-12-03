@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 import pytest
 from flepimop2.axis import ResolvedShape
@@ -25,6 +27,7 @@ from flepimop2.parameter.abc import ParameterValue
 from flepimop2.system.op_system import OpSystemSystem
 from flepimop2.typing import StateChangeEnum
 
+import flepimop2.engine.op_engine as provider
 from flepimop2.engine.op_engine import OpEngineEngineConfig, OpEngineFlepimop2Engine
 
 AGE = {"name": "age", "coords": ["c", "a"]}
@@ -117,6 +120,101 @@ def test_hybrid_mode_still_integrates_uncovered_transitions() -> None:
     # A gentle rate keeps the default deterministic step from overshooting.
     history = _run(system, config, _SIR_VALUES, gamma=0.5)
     assert history[-1, 5:].sum() > 0
+
+
+def test_hybrid_jump_first_applies_jumps_before_residual_flow() -> None:
+    """The selected order changes both propensity timing and residual evolution."""
+    system = _sir(recovery_named=False)
+    initial = {
+        str(name): ParameterValue(np.asarray(value), ResolvedShape())
+        for name, value in zip(system.option("state_names"), _SIR_VALUES, strict=True)
+    }
+    params = {
+        "beta": ParameterValue(np.asarray(0.01), ResolvedShape()),
+        "gamma": ParameterValue(np.asarray(0.5), ResolvedShape()),
+    }
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        method="euler",
+        stochastic_reactions=("infect",),
+        hybrid_split_order="jump-first",
+    )
+    means = []
+
+    def sampler(mean: np.ndarray, _index: int) -> np.ndarray:
+        means.append(np.asarray(mean).copy())
+        return np.ones_like(mean)
+
+    engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=config)
+    history = np.asarray(
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            initial,
+            params,
+            poisson_sampler=sampler,
+        )
+    )
+    np.testing.assert_allclose(means[0][:, 0], [2.5, 2.5])
+    np.testing.assert_allclose(history[-1, 1:], [49.0, 49.0, 3.0, 3.0, 3.0, 3.0])
+
+
+def test_hybrid_fractional_clip_bounds_overshooting_departures() -> None:
+    """The selected hybrid policy is passed to the fixed-tau core solver."""
+    system = _sir(recovery_named=False)
+    initial = {
+        str(name): ParameterValue(np.asarray(value), ResolvedShape())
+        for name, value in zip(
+            system.option("state_names"), [0.5, 0.5, 5.0, 5.0, 0.0, 0.0], strict=True
+        )
+    }
+    params = {
+        "beta": ParameterValue(np.asarray(0.01), ResolvedShape()),
+        "gamma": ParameterValue(np.asarray(0.0), ResolvedShape()),
+    }
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+        tau_negative_policy="fractional_clip",
+    )
+    engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=config)
+    history = np.asarray(
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            initial,
+            params,
+            poisson_sampler=lambda mean, _index: np.ones_like(mean),
+        )
+    )
+    np.testing.assert_allclose(history[-1, 1:], [0.0, 0.0, 5.5, 5.5, 0.0, 0.0])
+
+
+def test_hybrid_fractional_clip_refuses_older_core(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A provider paired with an older released core fails visibly on opt-in."""
+
+    @dataclass
+    class LegacyTauConfig:
+        max_step: float | None = None
+        max_steps: int = 1_000_000
+        forcing_breakpoints: tuple[float, ...] = ()
+
+    monkeypatch.setattr(provider, "TauLeapingConfig", LegacyTauConfig)
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+        tau_negative_policy="fractional_clip",
+        random_seed=42,
+    )
+    with pytest.raises(RuntimeError, match="requires an op_engine core"):
+        _run(
+            _sir(recovery_named=False),
+            config,
+            [0.5, 0.5, 5.0, 5.0, 0.0, 0.0],
+            gamma=0.0,
+        )
 
 
 def test_producers_without_coverage_records_are_not_checked() -> None:

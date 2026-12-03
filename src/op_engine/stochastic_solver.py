@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from numbers import Integral
-from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, TypeAlias, cast
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, TypeAlias, cast
 
 import numpy as np
 
@@ -110,11 +110,16 @@ class TauLeapingConfig:
         max_steps: Maximum number of internal leaps per output interval.
         forcing_breakpoints: Strictly increasing finite forcing-change times.
             Leaps end at these boundaries and reevaluate right-continuous rates.
+        negative_policy: ``raise`` rejects a negative proposal. The opt-in
+            ``fractional_clip`` caps each sampled departure at its available
+            source, including fractional values. It supports only independent
+            single-unit source channels and may bias the Poisson distribution.
     """
 
     max_step: float | None = None
     max_steps: int = 1_000_000
     forcing_breakpoints: tuple[float, ...] = ()
+    negative_policy: Literal["raise", "fractional_clip"] = "raise"
 
     def __post_init__(self) -> None:
         """Validate fixed tau controls.
@@ -133,6 +138,12 @@ class TauLeapingConfig:
             or self.max_steps < 1
         ):
             msg = "max_steps must be a positive integer"
+            raise ValueError(msg)
+        if not isinstance(self.negative_policy, str) or self.negative_policy not in {
+            "raise",
+            "fractional_clip",
+        }:
+            msg = "negative_policy must be 'raise' or 'fractional_clip'"
             raise ValueError(msg)
         schedule = _ForcingSchedule(self.forcing_breakpoints)
         object.__setattr__(self, "forcing_breakpoints", schedule.breakpoints)
@@ -550,6 +561,33 @@ class TauLeapingSolver:
         """Return the number of reaction channels."""
         return self._network.n_reactions
 
+    def _fractional_clip_sources(self, state: Array) -> tuple[Array, Array]:
+        """Validate disjoint unit sources and return their channel indices.
+
+        Returns:
+            Source indices and a source-present mask for the active namespace.
+
+        Raises:
+            ValueError: If channels have shared, multiple, or non-unit sources.
+        """
+        xp = _namespace_of(state)
+        stoichiometry = xp.asarray(self._network.stoichiometry, dtype=state.dtype)
+        negative = xp.less(stoichiometry, 0)
+        count = xp.asarray(negative, dtype=xp.int32)
+        if (
+            _array_any(cast("Array", xp.less(stoichiometry, -1)))
+            or _array_any(cast("Array", xp.greater(xp.sum(count, axis=0), 1)))
+            or _array_any(cast("Array", xp.greater(xp.sum(count, axis=1), 1)))
+        ):
+            msg = (
+                "fractional_clip requires at most one unit source per channel "
+                "and no shared sources"
+            )
+            raise ValueError(msg)
+        return cast("Array", xp.argmax(count, axis=0)), cast(
+            "Array", xp.any(negative, axis=0)
+        )
+
     def _step(  # noqa: PLR0913
         self,
         propensity_func: PropensityFunction,
@@ -561,6 +599,7 @@ class TauLeapingSolver:
         step_index: int,
         recorder: FiringRecorder | None,
         output_index: int,
+        clip_sources: tuple[Array, Array] | None = None,
     ) -> Array:
         """Take one explicit Poisson leap.
 
@@ -593,6 +632,19 @@ class TauLeapingSolver:
             raise ValueError(msg)
         firings = cast("Array", xp.asarray(firings, dtype=state.dtype))
         self._network.validate_counts(firings)
+
+        if clip_sources is not None:
+            indices, has_source = clip_sources
+            axis = self._network.reaction_axis
+            available = xp.take(state, indices, axis=axis)
+            mask_shape = tuple(
+                self.n_reactions if dim == axis else 1
+                for dim in range(len(state.shape))
+            )
+            mask = xp.reshape(has_source, mask_shape)
+            firings = cast(
+                "Array", xp.where(mask, xp.minimum(firings, available), firings)
+            )
 
         proposed = self._network.apply_firings(firings, state)
         try:
@@ -649,6 +701,11 @@ class TauLeapingSolver:
                 self._network.reaction_shape,
                 self._network.reaction_axis,
             )
+        clip_sources = (
+            self._fractional_clip_sources(state)
+            if cfg.negative_policy == "fractional_clip"
+            else None
+        )
 
         time_grid = np.asarray(self.core.time_grid, dtype=float)
         step_index = 0
@@ -675,6 +732,7 @@ class TauLeapingSolver:
                     step_index=step_index,
                     recorder=recorder,
                     output_index=output_index,
+                    clip_sources=clip_sources,
                 )
                 t = limit if dt == remaining else t + dt
                 step_index += 1

@@ -20,6 +20,16 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 - Expose accepted-firing counts for fixed and adaptive tau-leaping in pure and
   hybrid execution through the existing optional recorder sidecar.
 
+- Honor producer and configured forcing boundaries in hybrid fixed-tau runs
+  with explicit residual methods, preserving output cadence and leap budgets.
+
+- Add an explicit jump-first hybrid Lie-splitting order while preserving the
+  existing drift-first default, stochastic sampler indices and SSA recording.
+
+- Expose the opt-in `fractional_clip` fixed-tau policy in hybrid mode when the
+  installed core supports it; preserve strict rejection and fail explicitly
+  when the selected policy is unavailable.
+
 - Support optional accepted-firing counts for hybrid direct SSA across output
   intervals, without changing the trajectory or random stream.
 
