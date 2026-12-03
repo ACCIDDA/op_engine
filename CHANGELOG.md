@@ -7,6 +7,14 @@ versioning while the project remains pre-1.0.
 
 ### Added
 
+- Qualify the hybrid tau-leaping partition's conservation invariant,
+  random-stream reproducibility, and non-negativity policies for fractional
+  source states. Explicit tests confirm that firings at their Poisson
+  expectation reproduce the deterministic population bookkeeping, that the
+  `fractional_clip` policy preserves the total population count, and that
+  the strict default rejects fractional-source departures that exceed the
+  available source population.
+
 - Record accepted fixed and adaptive tau-leaping firings by selected channel
   and output interval, including critical and exact-fallback events, without
   counting rejected proposals or consuming random draws.
