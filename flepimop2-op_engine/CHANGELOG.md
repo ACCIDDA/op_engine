@@ -10,10 +10,8 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Changed
 
-- Align the development provider's exact core dependency with `op-engine==0.9.1`
-  and qualify compiler state-map integration at immutable compiler revision
-  `f5905e4fdb8260bef08f500ca9408609a9c1a26d`. Package versions and the published
-  provider's older dependency contract are unchanged.
+- Align the development provider's exact core dependency with `op-engine==0.10.0`.
+  Package versions and the published provider's older dependency contract are unchanged.
 
 ### Added
 

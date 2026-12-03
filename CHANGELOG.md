@@ -5,6 +5,8 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-03
+
 ### Added
 
 - Qualify the hybrid tau-leaping partition's conservation invariant,

@@ -18,9 +18,9 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | How does splitting affect a spatial numerical result? | [Chemostat comparison](https://accidda.github.io/op_engine/latest/guides/chemostat-pde/) | Reproduce the stated model, mesh and error reference. |
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
-Core `op-engine` is `0.9.1`. The published provider version `0.8.0` requires
+Core `op-engine` is `0.10.0`. The published provider version `0.8.0` requires
 `op-engine==0.8.0`; development source remains `0.9.0.dev0` and requires
-`op-engine==0.9.1`. To work on this compatible source combination, run from
+`op-engine==0.10.0`. To work on this compatible source combination, run from
 the repository root:
 
 ```bash
@@ -31,10 +31,9 @@ The development environment also supplies optional `op_system` integration.
 This does not publish a provider release or change the older published
 provider's dependency contract.
 
-The published `op-engine==0.9.1` core supports ordinary provider execution but
-does not contain the newer fixed-time state-map API. State-map requests require a
-core build containing that API and fail explicitly with an older core. A future
-provider release must pin the corresponding published core version.
+Core `op-engine==0.10.0` contains all provider development features including
+fixed-time state maps, tau-leaping firing recording, and hybrid fractional-clip
+support. A future provider release must pin this exact core version.
 
 For systems supplied by `flepimop2-op_system`, the provider consumes the
 compiled `state_names`, `initial_state`, and `axis_labels` options to assemble
