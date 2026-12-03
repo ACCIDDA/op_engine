@@ -426,7 +426,8 @@ fractional population, `TauLeapingConfig(negative_policy="fractional_clip")`
 explicitly caps each sampled departure at the source available at the start of
 the leap. Source-only reactions are unchanged. This option supports only
 single-unit source channels with no shared sources; other networks are rejected
-before drawing random values. A clipped departure can be fractional and its
+before drawing random values. Bounds are applied independently to each batch
+cell. A clipped departure can be fractional and its
 distribution is no longer Poisson. It is not an exact jump process or a
 general-purpose competing-risk method, and requires model-specific numerical and
 scientific qualification. Strict rejection remains the default.
