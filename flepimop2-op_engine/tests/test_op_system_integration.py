@@ -1727,7 +1727,13 @@ def test_adaptive_tau_runs_same_typed_network_with_numpy_and_eager_jax() -> None
     assert jax_result.__array_namespace__() is jnp
 
 
-def test_hybrid_selected_channels_jump_and_residual_stays_deterministic() -> None:
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [("drift-first", [9.0, 1.5, 0.5]), ("jump-first", [9.0, 1.0, 1.0])],
+)
+def test_hybrid_selected_channels_jump_and_residual_stays_deterministic(
+    order: str, expected: list[float]
+) -> None:
     """Hybrid Lie splitting removes selected mean drift before sampling it."""
     system = OpSystemSystem(
         spec={
@@ -1757,6 +1763,7 @@ def test_hybrid_selected_channels_jump_and_residual_stays_deterministic() -> Non
             method=SolverMethod.EULER,
             stochastic_method=StochasticMethod.TAU_LEAPING,
             stochastic_reactions=("infect",),
+            hybrid_split_order=order,  # type: ignore[arg-type]
         ),
     )
     sampler = _UnitPoissonSampler()
@@ -1774,14 +1781,31 @@ def test_hybrid_selected_channels_jump_and_residual_stays_deterministic() -> Non
 
     np.testing.assert_allclose(
         result,
-        np.asarray([[0.0, 10.0, 1.0, 0.0], [1.0, 9.0, 1.5, 0.5]]),
+        np.asarray([[0.0, 10.0, 1.0, 0.0], [1.0, *expected]]),
         rtol=0.0,
         atol=0.0,
     )
     assert sampler.indices == [0]
+    np.testing.assert_allclose(np.asarray(result)[:, 1:].sum(axis=1), 11.0)
+    if order == "drift-first":
+        deterministic = OpEngineFlepimop2Engine(
+            state_change=StateChangeEnum.FLOW,
+            config=OpEngineEngineConfig(method=SolverMethod.EULER),
+        ).run(
+            system,
+            np.asarray([0.0, 1.0]),
+            _named_initial_state(
+                system, (np.asarray(10.0), np.asarray(1.0), np.asarray(0.0))
+            ),
+            {"beta": _scalar(0.1), "gamma": _scalar(0.5)},
+        )
+        np.testing.assert_array_equal(result, deterministic)
 
 
-def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None:
+@pytest.mark.parametrize("order", ["drift-first", "jump-first"])
+def test_hybrid_sampler_indices_do_not_restart_between_split_intervals(
+    order: str,
+) -> None:
     """Hybrid subproblem solvers expose one monotonic sampler index stream."""
     system = _single_reaction_system()
     engine = OpEngineFlepimop2Engine(
@@ -1790,6 +1814,7 @@ def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None
             mode=ExecutionMode.HYBRID,
             method=SolverMethod.EULER,
             stochastic_reactions=("infect",),
+            hybrid_split_order=order,  # type: ignore[arg-type]
         ),
     )
     sampler = _UnitPoissonSampler()
@@ -1808,7 +1833,10 @@ def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None
     assert sampler.indices == [0, 1]
 
 
-def test_hybrid_direct_ssa_records_firings_without_changing_trajectory() -> None:
+@pytest.mark.parametrize("order", ["drift-first", "jump-first"])
+def test_hybrid_direct_ssa_records_firings_without_changing_trajectory(
+    order: str,
+) -> None:
     """Record actual selected-channel jumps across all hybrid output intervals."""
     system = _single_reaction_system()
     engine = OpEngineFlepimop2Engine(
@@ -1819,6 +1847,7 @@ def test_hybrid_direct_ssa_records_firings_without_changing_trajectory() -> None
             stochastic_method=StochasticMethod.DIRECT_SSA,
             stochastic_reactions=("infect",),
             random_seed=42,
+            hybrid_split_order=order,  # type: ignore[arg-type]
         ),
     )
     times = np.asarray([0.0, 0.5, 1.3, 2.0])
@@ -1833,6 +1862,67 @@ def test_hybrid_direct_ssa_records_firings_without_changing_trajectory() -> None
     np.testing.assert_array_equal(recorder.cumulative[:, 0, 0], recorded[:, 2])
     assert recorder.counts.shape == (len(times) - 1, 1, 1)
     assert recorder.counts.sum() > 0
+
+
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [
+        ("drift-first", [[10.0, 1.0, 0.0], [9.0, 1.5, 0.5], [8.0, 1.75, 1.25]]),
+        ("jump-first", [[10.0, 1.0, 0.0], [9.0, 1.0, 1.0], [8.0, 1.0, 2.0]]),
+    ],
+)
+def test_hybrid_direct_ssa_order_with_noncommuting_residual(
+    order: str, expected: list[list[float]]
+) -> None:
+    """Record actual jumps and discarded waits across noncommuting split phases."""
+    system = OpSystemSystem(
+        spec={
+            "kind": "transitions",
+            "axes": [{"name": "group", "coords": ["g0"]}],
+            "state": ["S[group]", "I[group]", "R[group]"],
+            "transitions": [
+                {
+                    "name": "infect",
+                    "from": "S[group]",
+                    "to": "I[group]",
+                    "rate": "beta",
+                },
+                {
+                    "name": "recover",
+                    "from": "I[group]",
+                    "to": "R[group]",
+                    "rate": "gamma",
+                },
+            ],
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            method=SolverMethod.EULER,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+            hybrid_split_order=order,  # type: ignore[arg-type]
+        ),
+    )
+    sampler = _ConstantSSASampler(0.6)
+    recorder = FiringRecorder()
+    result = engine.run(
+        system,
+        np.asarray([0.0, 1.0, 2.0]),
+        _named_initial_state(
+            system, (np.asarray(10.0), np.asarray(1.0), np.asarray(0.0))
+        ),
+        {"beta": _scalar(0.1), "gamma": _scalar(0.5)},
+        ssa_sampler=sampler,
+        firing_recorder=recorder,
+    )
+    np.testing.assert_allclose(np.asarray(result)[:, 1:], expected)
+    np.testing.assert_allclose(np.asarray(result)[:, 1:].sum(axis=1), 11.0)
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [1, 1])
+    np.testing.assert_array_equal(recorder.cumulative[:, 0, 0], [0, 1, 2])
+    assert sampler.indices == [0, 1, 2, 3]
 
 
 def test_hybrid_direct_ssa_records_eager_jax_firings() -> None:

@@ -139,6 +139,40 @@ def test_hybrid_tau_negative_policy_round_trips() -> None:
     assert OpEngineEngineConfig().tau_negative_policy == "raise"
 
 
+def test_hybrid_split_order_round_trips_and_defaults() -> None:
+    """The split order is explicit and the existing drift-first default remains."""
+    config = OpEngineEngineConfig(
+        mode="hybrid", stochastic_reactions=("infect",), hybrid_split_order="jump-first"
+    )
+    assert (
+        OpEngineEngineConfig.model_validate_json(
+            config.model_dump_json()
+        ).hybrid_split_order
+        == "jump-first"
+    )
+    assert OpEngineEngineConfig().hybrid_split_order == "drift-first"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"hybrid_split_order": "jump-first"},
+        {"mode": "stochastic", "hybrid_split_order": "jump-first"},
+        {
+            "mode": "hybrid",
+            "stochastic_reactions": ("infect",),
+            "hybrid_split_order": "unknown",
+        },
+    ],
+)
+def test_hybrid_split_order_rejects_invalid_combinations(
+    options: dict[str, object],
+) -> None:
+    """A split order outside its supported mode cannot be silently ignored."""
+    with pytest.raises(ValidationError):
+        OpEngineEngineConfig(**options)  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize(
     "options",
     [
