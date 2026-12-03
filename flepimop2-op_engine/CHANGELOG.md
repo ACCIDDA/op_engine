@@ -22,6 +22,9 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
   policy and fractional initial states, and strict-rejection behavior for
   fractional source state departures exceeding source capacity.
 
+- Expose accepted-firing counts for fixed and adaptive tau-leaping in pure and
+  hybrid execution through the existing optional recorder sidecar.
+
 - Honor producer and configured forcing boundaries in hybrid fixed-tau runs
   with explicit residual methods, preserving output cadence and leap budgets.
 

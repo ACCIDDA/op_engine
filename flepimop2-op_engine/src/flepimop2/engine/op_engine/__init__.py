@@ -25,7 +25,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, is_dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, cast
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, TypedDict, cast
 
 import numpy as np
 from flepimop2.engine.abc import EngineABC
@@ -3417,6 +3417,12 @@ class _MonotonicSSASampler:
         return self._sampler(total_rate, probabilities, draw_index)
 
 
+class _RecorderKwargs(TypedDict, total=False):
+    """Optional keyword passed only when firing recording is requested."""
+
+    recorder: FiringRecorder
+
+
 def _run_stochastic_core(
     core: ModelCore,
     network: CompiledReactionNetwork,
@@ -3434,6 +3440,9 @@ def _run_stochastic_core(
         "Array",
         xp.asarray(network.stoichiometry, dtype=state.dtype),
     )
+    recorder_kwargs: _RecorderKwargs = {}
+    if recorder is not None:
+        recorder_kwargs["recorder"] = recorder
     if config.stochastic_method is StochasticMethod.TAU_LEAPING:
         if poisson_sampler is None:
             msg = "Tau-leaping sampler resolution is inconsistent."
@@ -3456,6 +3465,7 @@ def _run_stochastic_core(
             network.propensity if propensity is None else propensity,
             poisson_sampler,
             config=tau_config,
+            **recorder_kwargs,
         )
         return
 
@@ -3505,6 +3515,7 @@ def _run_stochastic_core(
                 max_retries=config.tau_max_retries,
                 forcing_breakpoints=config.forcing_breakpoints,
             ),
+            **recorder_kwargs,
         )
         return
 
@@ -3738,6 +3749,12 @@ class _HybridIntervalFiringRecorder(FiringRecorder):
             msg = "Hybrid firing recorder received an invalid subproblem interval."
             raise ValueError(msg)
         self.recorder.record(self.interval, flat_event_index)
+
+    def record_counts(self, interval: int, firings: Array) -> None:
+        if interval != 0:
+            msg = "Hybrid firing recorder received an invalid subproblem interval."
+            raise ValueError(msg)
+        self.recorder.record_counts(self.interval, firings)
 
 
 def _run_hybrid(
@@ -4565,16 +4582,34 @@ class OpEngineFlepimop2Engine(EngineABC):
         stochastic_config = config
         if kwargs.get("firing_recorder") is not None and not (
             (
-                mode is ExecutionMode.STOCHASTIC
+                mode in {ExecutionMode.STOCHASTIC, ExecutionMode.HYBRID}
                 and config.stochastic_method
-                in {StochasticMethod.DIRECT_SSA, StochasticMethod.REPLICATE_DIRECT_SSA}
+                in {
+                    StochasticMethod.DIRECT_SSA,
+                    StochasticMethod.TAU_LEAPING,
+                    StochasticMethod.ADAPTIVE_TAU_LEAPING,
+                }
             )
             or (
-                mode is ExecutionMode.HYBRID
-                and config.stochastic_method is StochasticMethod.DIRECT_SSA
+                mode is ExecutionMode.STOCHASTIC
+                and config.stochastic_method is StochasticMethod.REPLICATE_DIRECT_SSA
             )
         ):
-            msg = "firing_recorder requires direct SSA or pure replicate-direct SSA"
+            msg = (
+                "firing_recorder requires direct SSA, tau-leaping, "
+                "or pure replicate-direct SSA"
+            )
+            raise ValueError(msg)
+        if (
+            kwargs.get("firing_recorder") is not None
+            and config.stochastic_method
+            in {StochasticMethod.TAU_LEAPING, StochasticMethod.ADAPTIVE_TAU_LEAPING}
+            and not callable(getattr(FiringRecorder, "record_counts", None))
+        ):
+            msg = (
+                "Tau firing recording requires an op-engine core with "
+                "bulk firing-count support."
+            )
             raise ValueError(msg)
         if config.stochastic_method is not StochasticMethod.THINNING_SSA and (
             "rate_bound" in kwargs or "thinning_sampler" in kwargs
