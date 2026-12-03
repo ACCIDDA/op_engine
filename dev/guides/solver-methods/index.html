@@ -2941,11 +2941,20 @@ can use an explicit key and the stable leap index:</p>
 def poisson(mean, step_index):
     return jax.random.poisson(jax.random.fold_in(key, step_index), mean)
 </code></pre>
-<p>This first implementation deliberately rejects a leap that produces a
-negative population. It neither clips counts nor changes the process
-silently. Reduce <code>max_step</code> for a better fixed-tau approximation, or use
+<p>By default a leap that produces a negative population is rejected. Reduce
+<code>max_step</code> for a better fixed-tau approximation, or use
 <code>AdaptiveTauLeapingSolver</code> when automatic leap selection and critical-event
 handling are required.</p>
+<p>For compatibility with hybrid models whose deterministic state may contain
+fractional population, <code>TauLeapingConfig(negative_policy="fractional_clip")</code>
+explicitly caps each sampled departure at the source available at the start of
+the leap. Source-only reactions are unchanged. This option supports only
+single-unit source channels with no shared sources; other networks are rejected
+before drawing random values. Bounds are applied independently to each batch
+cell. A clipped departure can be fractional and its
+distribution is no longer Poisson. It is not an exact jump process or a
+general-purpose competing-risk method, and requires model-specific numerical and
+scientific qualification. Strict rejection remains the default.</p>
 <p>Tau-leaping is currently an eager execution path: validation reads sampled
 counts and proposed populations back to Python. JAX arrays stay in their native
 namespace, but a sampled stochastic trajectory does not provide an ordinary
