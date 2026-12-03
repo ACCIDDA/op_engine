@@ -122,6 +122,43 @@ def test_hybrid_mode_still_integrates_uncovered_transitions() -> None:
     assert history[-1, 5:].sum() > 0
 
 
+def test_hybrid_jump_first_applies_jumps_before_residual_flow() -> None:
+    """The selected order changes both propensity timing and residual evolution."""
+    system = _sir(recovery_named=False)
+    initial = {
+        str(name): ParameterValue(np.asarray(value), ResolvedShape())
+        for name, value in zip(system.option("state_names"), _SIR_VALUES, strict=True)
+    }
+    params = {
+        "beta": ParameterValue(np.asarray(0.01), ResolvedShape()),
+        "gamma": ParameterValue(np.asarray(0.5), ResolvedShape()),
+    }
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        method="euler",
+        stochastic_reactions=("infect",),
+        hybrid_split_order="jump-first",
+    )
+    means = []
+
+    def sampler(mean: np.ndarray, _index: int) -> np.ndarray:
+        means.append(np.asarray(mean).copy())
+        return np.ones_like(mean)
+
+    engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=config)
+    history = np.asarray(
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            initial,
+            params,
+            poisson_sampler=sampler,
+        )
+    )
+    np.testing.assert_allclose(means[0][:, 0], [2.5, 2.5])
+    np.testing.assert_allclose(history[-1, 1:], [49.0, 49.0, 3.0, 3.0, 3.0, 3.0])
+
+
 def test_hybrid_fractional_clip_bounds_overshooting_departures() -> None:
     """The selected hybrid policy is passed to the fixed-tau core solver."""
     system = _sir(recovery_named=False)

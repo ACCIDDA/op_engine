@@ -846,7 +846,7 @@ Set `mode: hybrid` and list `stochastic_reactions` to execute those complete
 named reaction families as jumps. The provider subtracts their compiled mean
 drift from the bound op_system RHS, leaves every unselected contribution in
 `CoreSolver`, and applies deterministic-then-stochastic first-order Lie
-splitting on each requested output interval:
+splitting on each requested output interval by default:
 
 ```yaml
 engine:
@@ -859,6 +859,13 @@ engine:
     stochastic_reactions: [expose, import_case]
     tau_max_step: 0.05
 ```
+
+Set `hybrid_split_order: jump-first` to apply the selected stochastic channels
+before the deterministic residual on each output interval. Both orders are
+first-order split approximations: changing order or output intervals can change
+the trajectory and random path. `tau_max_step` substeps only the stochastic
+phase; it does not introduce additional residual/jump split boundaries. The
+order is hybrid-only and the default `drift-first` preserves prior behavior.
 
 For hybrid `direct-ssa`, an optional `FiringRecorder` records accepted jumps
 from the selected reaction partition in each requested output interval. Its

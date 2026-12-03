@@ -173,6 +173,7 @@ class OpEngineEngineConfig(BaseModel):
     method: SolverMethod = SolverMethod.HEUN
     stochastic_method: StochasticMethod = StochasticMethod.TAU_LEAPING
     stochastic_reactions: tuple[str, ...] = ()
+    hybrid_split_order: Literal["drift-first", "jump-first"] = "drift-first"
     random_seed: int | None = Field(default=None, ge=0)
     replicate_axis: str | None = Field(default=None, min_length=1)
     replicate_breakpoints: tuple[tuple[float, ...], ...] = ()
@@ -366,6 +367,16 @@ class OpEngineEngineConfig(BaseModel):
             or self.stochastic_method is not StochasticMethod.TAU_LEAPING
         ):
             msg = "fractional_clip requires hybrid mode with fixed tau-leaping."
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _validate_hybrid_split_order(self) -> OpEngineEngineConfig:
+        if (
+            self.hybrid_split_order != "drift-first"
+            and self.mode is not ExecutionMode.HYBRID
+        ):
+            msg = "jump-first split order requires hybrid mode."
             raise ValueError(msg)
         return self
 

@@ -1727,7 +1727,13 @@ def test_adaptive_tau_runs_same_typed_network_with_numpy_and_eager_jax() -> None
     assert jax_result.__array_namespace__() is jnp
 
 
-def test_hybrid_selected_channels_jump_and_residual_stays_deterministic() -> None:
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [("drift-first", [9.0, 1.5, 0.5]), ("jump-first", [9.0, 1.0, 1.0])],
+)
+def test_hybrid_selected_channels_jump_and_residual_stays_deterministic(
+    order: str, expected: list[float]
+) -> None:
     """Hybrid Lie splitting removes selected mean drift before sampling it."""
     system = OpSystemSystem(
         spec={
@@ -1757,6 +1763,7 @@ def test_hybrid_selected_channels_jump_and_residual_stays_deterministic() -> Non
             method=SolverMethod.EULER,
             stochastic_method=StochasticMethod.TAU_LEAPING,
             stochastic_reactions=("infect",),
+            hybrid_split_order=order,  # type: ignore[arg-type]
         ),
     )
     sampler = _UnitPoissonSampler()
@@ -1774,14 +1781,31 @@ def test_hybrid_selected_channels_jump_and_residual_stays_deterministic() -> Non
 
     np.testing.assert_allclose(
         result,
-        np.asarray([[0.0, 10.0, 1.0, 0.0], [1.0, 9.0, 1.5, 0.5]]),
+        np.asarray([[0.0, 10.0, 1.0, 0.0], [1.0, *expected]]),
         rtol=0.0,
         atol=0.0,
     )
     assert sampler.indices == [0]
+    np.testing.assert_allclose(np.asarray(result)[:, 1:].sum(axis=1), 11.0)
+    if order == "drift-first":
+        deterministic = OpEngineFlepimop2Engine(
+            state_change=StateChangeEnum.FLOW,
+            config=OpEngineEngineConfig(method=SolverMethod.EULER),
+        ).run(
+            system,
+            np.asarray([0.0, 1.0]),
+            _named_initial_state(
+                system, (np.asarray(10.0), np.asarray(1.0), np.asarray(0.0))
+            ),
+            {"beta": _scalar(0.1), "gamma": _scalar(0.5)},
+        )
+        np.testing.assert_array_equal(result, deterministic)
 
 
-def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None:
+@pytest.mark.parametrize("order", ["drift-first", "jump-first"])
+def test_hybrid_sampler_indices_do_not_restart_between_split_intervals(
+    order: str,
+) -> None:
     """Hybrid subproblem solvers expose one monotonic sampler index stream."""
     system = _single_reaction_system()
     engine = OpEngineFlepimop2Engine(
@@ -1790,6 +1814,7 @@ def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None
             mode=ExecutionMode.HYBRID,
             method=SolverMethod.EULER,
             stochastic_reactions=("infect",),
+            hybrid_split_order=order,  # type: ignore[arg-type]
         ),
     )
     sampler = _UnitPoissonSampler()
@@ -1808,7 +1833,10 @@ def test_hybrid_sampler_indices_do_not_restart_between_split_intervals() -> None
     assert sampler.indices == [0, 1]
 
 
-def test_hybrid_direct_ssa_records_firings_without_changing_trajectory() -> None:
+@pytest.mark.parametrize("order", ["drift-first", "jump-first"])
+def test_hybrid_direct_ssa_records_firings_without_changing_trajectory(
+    order: str,
+) -> None:
     """Record actual selected-channel jumps across all hybrid output intervals."""
     system = _single_reaction_system()
     engine = OpEngineFlepimop2Engine(
@@ -1819,6 +1847,7 @@ def test_hybrid_direct_ssa_records_firings_without_changing_trajectory() -> None
             stochastic_method=StochasticMethod.DIRECT_SSA,
             stochastic_reactions=("infect",),
             random_seed=42,
+            hybrid_split_order=order,  # type: ignore[arg-type]
         ),
     )
     times = np.asarray([0.0, 0.5, 1.3, 2.0])

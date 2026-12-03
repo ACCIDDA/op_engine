@@ -3741,11 +3741,11 @@ def _run_hybrid(
     operators: CoreOperators | StageOperatorFactory | None,
     operator_axis: str | int,
 ) -> Array:
-    """Run deterministic residual then selected jump channels per interval.
+    """Run the selected residual/jump split order per output interval.
 
     Returns:
-        Flat state history from first-order deterministic-then-stochastic Lie
-        splitting on the requested output intervals.
+        Flat state history from first-order Lie splitting on the requested
+        output intervals.
     """
     poisson_sampler, ssa_sampler = _resolve_samplers(y0, config, kwargs)
     indexed_poisson = (
@@ -3774,27 +3774,32 @@ def _run_hybrid(
     history = [state]
     for interval_index, (start, stop) in enumerate(itertools.pairwise(times)):
         interval = np.asarray([start, stop], dtype=np.float64)
-        deterministic_core = _make_core(interval, state)
-        deterministic_solver = CoreSolver(
-            deterministic_core,
-            operators=operators,
-            operator_axis=operator_axis,
+        order = (
+            ("jump", "drift")
+            if config.hybrid_split_order == "jump-first"
+            else ("drift", "jump")
         )
-        deterministic_solver.run(residual_rhs, config=run_config)
-        state = _last_state(deterministic_core, n_state=n_state)
-
-        stochastic_core = _make_core(interval, state)
-        if interval_recorder is not None:
-            interval_recorder.interval = interval_index
-        _run_stochastic_core(
-            stochastic_core,
-            network,
-            config,
-            poisson_sampler=indexed_poisson,
-            ssa_sampler=indexed_ssa,
-            recorder=interval_recorder,
-        )
-        state = _last_state(stochastic_core, n_state=n_state)
+        for phase in order:
+            phase_core = _make_core(interval, state)
+            if phase == "drift":
+                deterministic_solver = CoreSolver(
+                    phase_core,
+                    operators=operators,
+                    operator_axis=operator_axis,
+                )
+                deterministic_solver.run(residual_rhs, config=run_config)
+            else:
+                if interval_recorder is not None:
+                    interval_recorder.interval = interval_index
+                _run_stochastic_core(
+                    phase_core,
+                    network,
+                    config,
+                    poisson_sampler=indexed_poisson,
+                    ssa_sampler=indexed_ssa,
+                    recorder=interval_recorder,
+                )
+            state = _last_state(phase_core, n_state=n_state)
         history.append(state)
 
     xp = _namespace_of(y0)
