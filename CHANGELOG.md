@@ -7,6 +7,11 @@ versioning while the project remains pre-1.0.
 
 ### Added
 
+- Add an explicit fixed-tau `fractional_clip` compatibility policy for
+  independent one-unit source channels, preserving strict rejection by default.
+  Clipping fractional departures changes their distribution and requires
+  application-specific qualification.
+
 - Add native-array state maps at fixed times for eager explicit fixed/adaptive
   integration and frozen replay. Split at each event, reset cached stages,
   store post-map outputs, validate map results, and require semantic model
