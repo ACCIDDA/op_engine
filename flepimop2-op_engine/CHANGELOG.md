@@ -5,13 +5,13 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
-The development source is labelled `0.9.0.dev0`; it is not part of the core
-0.9.0 release and has not been published.
+## [0.10.0] - 2026-12-03
+
+Synchronized release with `op-engine==0.10.0`.
 
 ### Changed
 
-- Align the development provider's exact core dependency with `op-engine==0.10.0`.
-  Package versions and the published provider's older dependency contract are unchanged.
+- Align the published provider's exact core dependency with `op-engine==0.10.0`.
 
 ### Added
 
@@ -49,7 +49,7 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Fixed
 
-- Allow ordinary provider imports and runs with the declared published
+- Allow ordinary provider imports and runs with the previously published
   `op-engine==0.9.1`; explicitly reject state-map execution when that core lacks
   the newer state-map API.
 

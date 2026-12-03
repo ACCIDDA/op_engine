@@ -18,22 +18,14 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | How does splitting affect a spatial numerical result? | [Chemostat comparison](https://accidda.github.io/op_engine/latest/guides/chemostat-pde/) | Reproduce the stated model, mesh and error reference. |
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
-Core `op-engine` is `0.10.0`. The published provider version `0.8.0` requires
-`op-engine==0.8.0`; development source remains `0.9.0.dev0` and requires
-`op-engine==0.10.0`. To work on this compatible source combination, run from
-the repository root:
+The published provider version `0.10.0` requires `op-engine==0.10.0`. To work
+from the development source, run from the repository root:
 
 ```bash
 just provider-sync
 ```
 
 The development environment also supplies optional `op_system` integration.
-This does not publish a provider release or change the older published
-provider's dependency contract.
-
-Core `op-engine==0.10.0` contains all provider development features including
-fixed-time state maps, tau-leaping firing recording, and hybrid fractional-clip
-support. A future provider release must pin this exact core version.
 
 For systems supplied by `flepimop2-op_system`, the provider consumes the
 compiled `state_names`, `initial_state`, and `axis_labels` options to assemble
@@ -53,8 +45,8 @@ static NumPy parameters without moving the evolving state back to the host.
 
 The `just provider-sync` source-development environment installs the JAX runtime
 used for portable fixed-step JIT and differentiation. The published
-`flepimop2-op_engine[jax]` extra remains a 0.8.0 provider installation and
-should not be used with core 0.9.1.
+`flepimop2-op_engine[jax]==0.10.0` extra installs the JAX runtime alongside
+the provider.
 
 Diffrax is not required for JAX differentiation of fixed-step Euler, Heun, RK4,
 Dormand--Prince 5(4), or dense IMEX/implicit methods. Fixed-step explicit JAX
@@ -758,9 +750,9 @@ sidecar, without changing its trajectory return contract. Pure and hybrid
 unsupported methods reject it. Tau counts are firings of the approximate leap
 process, not exact continuous-time event counts. Channel indices refer to local
 channels in replicate mode, with the replicate dimension separate.
-Tau recording requires a core build containing bulk firing-count support;
-published `op-engine 0.9.1` does not provide it. With an older core, ordinary
-unrecorded tau runs remain available, and requesting tau recording fails early.
+Tau recording requires `op-engine>=0.10.0` for bulk firing-count support.
+With an older installed core, ordinary unrecorded tau runs remain available,
+and requesting tau recording fails early.
 See the core [independent-bank guide](../docs/guides/replicate-ssa.md) for exactness,
 stream/version boundaries, shapes, tests and standalone measurements.
 
