@@ -524,6 +524,9 @@ Hybrid fixed-tau execution with an explicit residual method unions producer and
 configured forcing boundaries, then splits both phases at each boundary. Output
 times remain unchanged and the fixed-tau step limit applies across all segments
 of each output interval. Other hybrid methods reject nonempty schedules.
+The provider resolves output and forcing times in the state precision, rejects
+distinct times that collapse there, and evaluates jumps on the outgoing side of
+a forcing change.
 Deterministic execution evaluates the producer's table using the ordinary
 deterministic method and step controls.
 

@@ -1582,6 +1582,107 @@ def test_hybrid_forcing_preserves_output_interval_step_limit() -> None:
     assert sampler.indices == [0, 1]
 
 
+@pytest.mark.parametrize("order", ["drift-first", "jump-first"])
+def test_hybrid_float32_forcing_uses_native_boundaries(order: str) -> None:
+    """A rounded forcing coordinate must not create an extra tiny leap."""
+    jnp = pytest.importorskip("jax.numpy")
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_reactions=("infect",),
+            hybrid_split_order=order,
+            forcing_breakpoints=(0.7,),  # type: ignore[arg-type]
+            stochastic_max_steps=2,
+        ),
+    )
+    sampler = _RecordingZeroPoissonSampler()
+    result = engine.run(
+        system,
+        np.asarray([0.0, 1.0]),
+        _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
+        {"beta": _scalar(0.1)},
+        poisson_sampler=sampler,
+    )
+    assert sampler.indices == [0, 1]
+    np.testing.assert_allclose(sampler.means, [0.7, 0.3], rtol=1e-6)
+    np.testing.assert_allclose(np.asarray(result)[:, 1:], [[10.0, 0.0], [10.0, 0.0]])
+
+
+def test_hybrid_float32_rejects_collapsed_forcing_segments() -> None:
+    """A breakpoint and output time collapsing in state precision fail early."""
+    jnp = pytest.importorskip("jax.numpy")
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_reactions=("infect",),
+            forcing_breakpoints=(0.7,),
+        ),
+    )
+    sampler = _RecordingZeroPoissonSampler()
+    with pytest.raises(ValueError, match=r"forcing.*distinct|forcing.*collapse"):
+        engine.run(
+            system,
+            np.asarray([0.69999999, 1.0]),
+            _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
+            {"beta": _scalar(0.1)},
+            poisson_sampler=sampler,
+        )
+    assert sampler.indices == []
+
+
+@pytest.mark.parametrize("order", ["drift-first", "jump-first"])
+def test_hybrid_float32_forcing_uses_outgoing_jump_rate(order: str) -> None:
+    """A rounded-down breakpoint evaluates the new rate after the jump."""
+    jnp = pytest.importorskip("jax.numpy")
+    system = OpSystemSystem(
+        spec={
+            "kind": "transitions",
+            "time_axis": "day",
+            "time_interpolation": "previous",
+            "axes": [
+                {"name": "group", "coords": ["g0"]},
+                {"name": "day", "type": "continuous", "coords": [0.0, 0.7]},
+            ],
+            "state": ["A[group]", "B[group]"],
+            "transitions": [
+                {
+                    "name": "transfer",
+                    "from": "A[group]",
+                    "to": "B[group]",
+                    "rate": "rate[day]",
+                }
+            ],
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_reactions=("transfer",),
+            hybrid_split_order=order,
+            stochastic_max_steps=2,  # type: ignore[arg-type]
+        ),
+    )
+    sampler = _RecordingZeroPoissonSampler()
+    engine.run(
+        system,
+        np.asarray([0.0, 1.0]),
+        _named_initial_state(system, (jnp.asarray(2.0), jnp.asarray(0.0))),
+        {
+            "rate": ParameterValue(
+                jnp.asarray([0.0, 1.0]), ResolvedShape(("day",), (2,))
+            )
+        },
+        poisson_sampler=sampler,
+    )
+    assert sampler.indices == [0, 1]
+    np.testing.assert_allclose(sampler.means, [0.0, 0.6], rtol=1e-6)
+
+
 def test_hybrid_forcing_resets_step_limit_at_output_boundaries() -> None:
     """The aggregate leap budget resets only at requested output times."""
     system = _time_table_system()

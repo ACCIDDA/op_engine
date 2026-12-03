@@ -3425,6 +3425,7 @@ def _run_stochastic_core(
     poisson_sampler: PoissonSampler | None,
     ssa_sampler: SSASampler | None,
     recorder: FiringRecorder | None = None,
+    propensity: Callable[[float, Array], Array] | None = None,
 ) -> None:
     """Run the configured discrete method on one prepared core."""
     state = core.get_current_state()
@@ -3452,7 +3453,7 @@ def _run_stochastic_core(
                 raise RuntimeError(msg)
             tau_config = replace(tau_config, negative_policy=config.tau_negative_policy)
         solver.run(
-            network.propensity,
+            network.propensity if propensity is None else propensity,
             poisson_sampler,
             config=tau_config,
         )
@@ -3783,7 +3784,43 @@ def _run_hybrid(
     state = y0
     history = [state]
     forcing = _ForcingSchedule(config.forcing_breakpoints)
-    for interval_index, (start, stop) in enumerate(itertools.pairwise(times)):
+    stochastic_config = config
+    jump_propensity = None
+    split_times = times
+    if config.forcing_breakpoints:
+        dtype = np.dtype(str(y0.dtype).removeprefix("torch."))
+        mesh = np.unique(
+            np.concatenate((times, np.asarray(config.forcing_breakpoints)))
+        )
+        with np.errstate(over="ignore"):
+            native_mesh = np.asarray(mesh, dtype=dtype).astype(np.float64)
+            native_points = tuple(
+                float(value)
+                for value in np.asarray(config.forcing_breakpoints, dtype=dtype)
+            )
+            split_times = np.asarray(times, dtype=dtype).astype(np.float64)
+        if not np.all(np.isfinite(native_mesh)) or np.any(np.diff(native_mesh) <= 0):
+            msg = (
+                "forcing and output times must remain finite and distinct "
+                "in state precision"
+            )
+            raise ValueError(msg)
+        forcing = _ForcingSchedule(native_points)
+        stochastic_config = config.model_copy(
+            update={"forcing_breakpoints": native_points}
+        )
+        run_config = replace(run_config, forcing_breakpoints=native_points)
+
+        def jump_propensity(time: float, jump_state: Array) -> Array:
+            if time in native_points:
+                time = float(
+                    np.nextafter(
+                        np.asarray(time, dtype=dtype), np.asarray(np.inf, dtype=dtype)
+                    )
+                )
+            return network.propensity(time, jump_state)
+
+    for interval_index, (start, stop) in enumerate(itertools.pairwise(split_times)):
         boundaries = forcing.segments(float(start), float(stop))
         interval_poisson = (
             _IntervalPoissonSampler(indexed_poisson, config.stochastic_max_steps)
@@ -3813,10 +3850,11 @@ def _run_hybrid(
                     _run_stochastic_core(
                         phase_core,
                         network,
-                        config,
+                        stochastic_config,
                         poisson_sampler=interval_poisson,
                         ssa_sampler=indexed_ssa,
                         recorder=interval_recorder,
+                        propensity=jump_propensity,
                     )
                 state = _last_state(phase_core, n_state=n_state)
         history.append(state)
