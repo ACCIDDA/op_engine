@@ -71,8 +71,8 @@ semantics across namespaces.
 
 The `flepimop2-op-engine` provider has an independent release lifecycle. The
 published provider remains `0.8.0` and requires `op-engine==0.8.0`.
-Development provider source remains `0.9.0.dev0` and now requires the current
-`op-engine==0.9.1` core. Run `just provider-sync` in this checkout for the source
+Development provider source remains `0.9.0.dev0` and now requires
+`op-engine==0.10.0`. Run `just provider-sync` in this checkout for the source
 integration environment, including optional `op_system` fixtures. This source
 compatibility does not publish a provider release; the provider's existing
 PyPI installation commands still require their matching older core.
