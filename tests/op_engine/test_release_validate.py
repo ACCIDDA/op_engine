@@ -189,9 +189,7 @@ def test_public_docs_distinguish_release_lifecycle_from_compatible_pair() -> Non
             )
         else:
             # Synchronized release: provider published at the same version as core.
-            required[root_readme] += (
-                f"published provider is `{provider_version}`",
-            )
+            required[root_readme] += (f"published provider is `{provider_version}`",)
             required[provider / "README.md"] = (
                 "independent release lifecycles",
                 "depends on the exact matching `op-engine` version",
