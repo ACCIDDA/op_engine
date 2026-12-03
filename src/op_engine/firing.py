@@ -6,9 +6,14 @@ from numbers import Integral
 from typing import TYPE_CHECKING
 
 import numpy as np
+from array_api_compat import device as _device
+
+from ._array import array_namespace as _namespace_of
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+
+    from ._typing import Array
 
 
 class FiringRecorder:
@@ -73,10 +78,18 @@ class FiringRecorder:
 
     @property
     def cumulative(self) -> NDArray[np.int64]:
-        """Return cumulative counts at output times, including an initial zero."""
+        """Return cumulative counts at output times, including an initial zero.
+
+        Raises:
+            RuntimeError: Recording has not started or cumulative counts overflow.
+        """
         counts = self.counts
         zero = np.zeros((1, *counts.shape[1:]), dtype=np.int64)
-        return np.concatenate((zero, np.cumsum(counts, axis=0)), axis=0)
+        cumulative = np.cumsum(counts, axis=0)
+        if np.any(cumulative < 0):
+            msg = "Cumulative firing count exceeds int64 capacity"
+            raise RuntimeError(msg)
+        return np.concatenate((zero, cumulative), axis=0)
 
     def start(
         self, n_intervals: int, reaction_shape: tuple[int, ...], reaction_axis: int
@@ -125,3 +138,64 @@ class FiringRecorder:
             msg = "Accepted firing count exceeds int64 capacity"
             raise RuntimeError(msg)
         self._counts[index] += 1
+
+    def record_counts(self, interval: int, firings: Array) -> None:
+        """Add an accepted firing-count array to one output interval.
+
+        The input uses the reaction layout supplied to :meth:`start`. Only
+        selected channels are copied to the host; no random draws are made.
+
+        Raises:
+            RuntimeError: Recording has not started or a count overflows int64.
+            ValueError: The interval, shape, or selected counts are invalid.
+            TypeError: Firing counts cannot be transferred to the host eagerly.
+        """
+        if self._counts is None:
+            msg = "FiringRecorder has not started a run"
+            raise RuntimeError(msg)
+        if interval < 0 or interval >= self._counts.shape[0]:
+            msg = "Firing interval is outside the output grid"
+            raise ValueError(msg)
+        if firings.shape != self._reaction_shape:
+            msg = "Firing counts do not match the reaction layout"
+            raise ValueError(msg)
+        xp = _namespace_of(firings)
+        indices = xp.asarray(
+            self.channel_indices, dtype=xp.int32, device=_device(firings)
+        )
+        selected = xp.take(firings, indices, axis=self._reaction_axis)
+        axis_order = (
+            self._reaction_axis,
+            *(
+                axis
+                for axis in range(len(self._reaction_shape))
+                if axis != self._reaction_axis
+            ),
+        )
+        selected = xp.permute_dims(selected, axis_order)
+        try:
+            host = np.asarray(selected)
+        except (TypeError, ValueError, RuntimeError) as error:
+            to_host = getattr(selected, "get", None) or getattr(selected, "cpu", None)
+            if not callable(to_host):
+                msg = "FiringRecorder requires eager host-convertible firing counts"
+                raise TypeError(msg) from error
+            host = np.asarray(to_host())
+        if (
+            host.dtype.kind not in "iuf"
+            or not np.isfinite(host).all()
+            or np.any(host < 0)
+            or np.any(host != np.floor(host))
+        ):
+            msg = "Accepted firing counts must be finite non-negative integers"
+            raise ValueError(msg)
+        if (host.dtype.kind == "f" and np.any(host >= float(2**63))) or (
+            host.dtype.kind == "u" and np.any(host > np.uint64(np.iinfo(np.int64).max))
+        ):
+            msg = "Accepted firing count exceeds int64 capacity"
+            raise RuntimeError(msg)
+        increment = host.astype(np.int64, copy=False)
+        if np.any(increment > np.iinfo(np.int64).max - self._counts[interval]):
+            msg = "Accepted firing count exceeds int64 capacity"
+            raise RuntimeError(msg)
+        self._counts[interval] += increment

@@ -597,6 +597,8 @@ class TauLeapingSolver:
         dt: float,
         state: Array,
         step_index: int,
+        recorder: FiringRecorder | None,
+        output_index: int,
         clip_sources: tuple[Array, Array] | None = None,
     ) -> Array:
         """Take one explicit Poisson leap.
@@ -652,6 +654,8 @@ class TauLeapingSolver:
             )
         except ValueError as error:
             raise RuntimeError(_TAU_NEGATIVE_STATE) from error
+        if recorder is not None:
+            recorder.record_counts(output_index, firings)
         return proposed
 
     def run(
@@ -661,6 +665,7 @@ class TauLeapingSolver:
         *,
         config: TauLeapingConfig | None = None,
         rng: RandomStream | None = None,
+        recorder: FiringRecorder | None = None,
     ) -> None:
         """Advance the reaction network through the core output grid.
 
@@ -669,6 +674,7 @@ class TauLeapingSolver:
             poisson_sampler: Backend-specific Poisson sampler.
             config: Optional fixed-tau controls and forcing schedule.
             rng: Explicit NumPy stream; supply instead of poisson_sampler.
+            recorder: Optional accepted-firing diagnostics, reset for this run.
 
         Raises:
             ValueError: If a sampler/stream is absent or both are supplied.
@@ -689,6 +695,12 @@ class TauLeapingSolver:
             state,
             message="Initial state is invalid",
         )
+        if recorder is not None:
+            recorder.start(
+                int(self.core.n_timesteps) - 1,
+                self._network.reaction_shape,
+                self._network.reaction_axis,
+            )
         clip_sources = (
             self._fractional_clip_sources(state)
             if cfg.negative_policy == "fractional_clip"
@@ -718,6 +730,8 @@ class TauLeapingSolver:
                     dt=dt,
                     state=state,
                     step_index=step_index,
+                    recorder=recorder,
+                    output_index=output_index,
                     clip_sources=clip_sources,
                 )
                 t = limit if dt == remaining else t + dt

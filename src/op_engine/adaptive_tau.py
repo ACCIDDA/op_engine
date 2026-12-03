@@ -25,6 +25,7 @@ from .stochastic_solver import (
 if TYPE_CHECKING:
     from ._random_stream import RandomStream
     from ._typing import Array
+    from .firing import FiringRecorder
     from .model_core import ModelCore
 
 
@@ -508,6 +509,8 @@ class _LeapResult:
     dt: float
     poisson_draw_index: int
     ssa_draw_index: int
+    firings: Array
+    critical_index: int | None
 
 
 class AdaptiveTauLeapingSolver:
@@ -657,12 +660,13 @@ class AdaptiveTauLeapingSolver:
             )
             poisson_draw_index += 1
             proposed = self._network.apply_firings(firings, state)
-            if (
+            critical_fired = (
                 critical_index is not None
                 and critical_wait <= tau_cap
                 and critical_wait <= remaining
                 and (not forcing_boundary or critical_wait < remaining)
-            ):
+            )
+            if critical_fired and critical_index is not None:
                 proposed = self._network.apply_event(critical_index, proposed)
 
             try:
@@ -680,6 +684,8 @@ class AdaptiveTauLeapingSolver:
                 dt,
                 poisson_draw_index,
                 ssa_draw_index,
+                firings,
+                critical_index if critical_fired else None,
             )
 
         raise RuntimeError(_ADAPTIVE_NEGATIVE_STATE)
@@ -703,7 +709,7 @@ class AdaptiveTauLeapingSolver:
             raise RuntimeError(_EXACT_NEGATIVE_STATE) from error
         return proposed
 
-    def run(  # noqa: C901, PLR0912, PLR0914, PLR0915
+    def run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915
         self,
         propensity_func: PropensityFunction,
         poisson_sampler: PoissonSampler | None = None,
@@ -711,6 +717,7 @@ class AdaptiveTauLeapingSolver:
         *,
         config: AdaptiveTauLeapingConfig | None = None,
         rng: RandomStream | None = None,
+        recorder: FiringRecorder | None = None,
     ) -> None:
         """Advance a bounded adaptive trajectory through the output grid.
 
@@ -721,6 +728,7 @@ class AdaptiveTauLeapingSolver:
             config: Optional adaptive, retry, and forcing controls.
             rng: One NumPy stream shared by call-local Poisson/exact samplers;
                 supply instead of both explicit samplers.
+            recorder: Optional accepted-firing diagnostics, reset for this run.
 
         Raises:
             ValueError: If either sampler is absent or rng conflicts with a sampler.
@@ -746,6 +754,12 @@ class AdaptiveTauLeapingSolver:
             state,
             message="Initial state is invalid",
         )
+        if recorder is not None:
+            recorder.start(
+                int(self.core.n_timesteps) - 1,
+                self._network.reaction_shape,
+                self._network.reaction_axis,
+            )
         time_grid = np.asarray(self.core.time_grid, dtype=float)
         t = float(time_grid[0])
         poisson_draw_index = 0
@@ -773,6 +787,8 @@ class AdaptiveTauLeapingSolver:
                         msg = "Adaptive tau exact-event state is inconsistent"
                         raise RuntimeError(msg)
                     state = self._apply_exact_event(state, pending_exact_index)
+                    if recorder is not None:
+                        recorder.record(output_index, pending_exact_index)
                     t = pending_exact_time
                     pending_exact_time = None
                     pending_exact_index = None
@@ -857,6 +873,10 @@ class AdaptiveTauLeapingSolver:
                 state = result.state
                 if t + result.dt == t:
                     raise RuntimeError(_STEP_UNDERFLOW)
+                if recorder is not None:
+                    recorder.record_counts(output_index, result.firings)
+                    if result.critical_index is not None:
+                        recorder.record(output_index, result.critical_index)
                 t = limit if result.dt == remaining else t + result.dt
                 poisson_draw_index = result.poisson_draw_index
                 ssa_draw_index = result.ssa_draw_index

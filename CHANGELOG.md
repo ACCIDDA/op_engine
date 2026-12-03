@@ -7,6 +7,10 @@ versioning while the project remains pre-1.0.
 
 ### Added
 
+- Record accepted fixed and adaptive tau-leaping firings by selected channel
+  and output interval, including critical and exact-fallback events, without
+  counting rejected proposals or consuming random draws.
+
 - Add an explicit fixed-tau `fractional_clip` compatibility policy for
   independent one-unit source channels, preserving strict rejection by default.
   Clipping fractional departures changes their distribution and requires
