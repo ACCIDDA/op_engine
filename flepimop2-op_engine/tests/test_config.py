@@ -123,6 +123,48 @@ def test_engine_config_round_trips_fixed_max_step() -> None:
     assert run.fixed_max_step == pytest.approx(0.125)
 
 
+def test_hybrid_tau_negative_policy_round_trips() -> None:
+    """The opt-in policy is explicit and survives config serialization."""
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+        tau_negative_policy="fractional_clip",
+    )
+    assert (
+        OpEngineEngineConfig.model_validate_json(
+            config.model_dump_json()
+        ).tau_negative_policy
+        == "fractional_clip"
+    )
+    assert OpEngineEngineConfig().tau_negative_policy == "raise"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"tau_negative_policy": "fractional_clip"},
+        {"mode": "stochastic", "tau_negative_policy": "fractional_clip"},
+        {
+            "mode": "hybrid",
+            "stochastic_reactions": ("infect",),
+            "stochastic_method": "direct-ssa",
+            "tau_negative_policy": "fractional_clip",
+        },
+        {
+            "mode": "hybrid",
+            "stochastic_reactions": ("infect",),
+            "tau_negative_policy": "unknown",
+        },
+    ],
+)
+def test_hybrid_tau_negative_policy_rejects_invalid_combinations(
+    options: dict[str, object],
+) -> None:
+    """An unsupported or misspelled policy is never silently ignored."""
+    with pytest.raises(ValidationError):
+        OpEngineEngineConfig(**options)  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
