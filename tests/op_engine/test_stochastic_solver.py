@@ -112,6 +112,107 @@ def test_tau_leap_applies_stoichiometry_and_conserves_population() -> None:
     assert sampler.step_indices == [0]
 
 
+def test_tau_fractional_clip_bounds_source_and_preserves_imports() -> None:
+    """The explicit compatibility policy bounds departures, not source events."""
+    core = _make_core(2, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[9.32], [0.0]]))
+    sampler = _RecordingSampler(np.asarray([[10], [2]]))
+    stoichiometry = np.asarray([[-1, 0], [1, 1]])
+    TauLeapingSolver(core, stoichiometry).run(
+        lambda _time, _state: cast("Array", np.ones((2, 1))),
+        sampler,
+        config=TauLeapingConfig(negative_policy="fractional_clip"),
+    )
+    np.testing.assert_allclose(core.get_current_state()[:, 0], [0.0, 11.32])
+    assert sampler.step_indices == [0]
+
+
+def test_tau_fractional_clip_does_not_change_feasible_leaps() -> None:
+    """The policy does not alter counts or RNG calls when no bound is hit."""
+    states = []
+    for policy in ("raise", "fractional_clip"):
+        core = _make_core(2, 1, np.asarray([0.0, 0.5, 1.0]))
+        core.set_initial_state(np.asarray([[20.0], [0.0]]))
+        sampler = _RecordingSampler(np.asarray([[3]]), np.asarray([[4]]))
+        TauLeapingSolver(core, np.asarray([[-1], [1]])).run(
+            lambda _time, _state: cast("Array", np.ones((1, 1))),
+            sampler,
+            config=TauLeapingConfig(negative_policy=policy),  # type: ignore[arg-type]
+        )
+        assert sampler.step_indices == [0, 1]
+        states.append(np.asarray(core.state_array))
+    np.testing.assert_array_equal(states[0], states[1])
+
+
+@pytest.mark.parametrize("policy", ["clip", None, []])
+def test_tau_rejects_unknown_negative_policy(policy: object) -> None:
+    """Unsupported policy names are rejected at configuration time."""
+    with pytest.raises(ValueError, match="negative_policy"):
+        TauLeapingConfig(negative_policy=policy)  # type: ignore[arg-type]
+
+
+def test_tau_fractional_clip_supports_nonleading_axis_and_batches() -> None:
+    """Bounds are applied independently to each batch and reaction source."""
+    core = _make_core(2, 3, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[0.5, 0.25, 0.0], [1.5, 0.5, 0.0]]))
+    sampler = _RecordingSampler(np.asarray([[2, 3], [3, 1]]))
+    TauLeapingSolver(
+        core, np.asarray([[-1, 0], [1, -1], [0, 1]]), reaction_axis="subgroup"
+    ).run(
+        lambda _time, _state: cast("Array", np.ones((2, 2))),
+        sampler,
+        config=TauLeapingConfig(negative_policy="fractional_clip"),
+    )
+    np.testing.assert_allclose(
+        core.get_current_state(), [[0.0, 0.5, 0.25], [0.0, 1.5, 0.5]]
+    )
+
+
+@pytest.mark.parametrize(
+    "stoichiometry",
+    [
+        [[-1, -1], [1, 0], [0, 1]],
+        [[-2, 0], [2, 0], [0, 1]],
+        [[-1, 0], [-1, 0], [1, 1]],
+    ],
+)
+def test_tau_fractional_clip_refuses_ambiguous_networks(
+    stoichiometry: list[list[int]],
+) -> None:
+    """Competing, multi-unit, and multisource channels require another policy."""
+    core = _make_core(3, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.ones((3, 1)))
+    sampler = _RecordingSampler()
+    with pytest.raises(ValueError, match="fractional_clip requires"):
+        TauLeapingSolver(core, np.asarray(stoichiometry)).run(
+            lambda _time, _state: cast("Array", np.ones((2, 1))),
+            sampler,
+            config=TauLeapingConfig(negative_policy="fractional_clip"),
+        )
+    assert sampler.step_indices == []
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
+def test_tau_fractional_clip_keeps_backend(backend: str) -> None:
+    """The opt-in bound preserves the source array namespace and mass."""
+    if backend == "jax":
+        xp = pytest.importorskip("jax.numpy")
+    elif backend == "torch":
+        xp = pytest.importorskip("torch")
+    else:
+        xp = np
+    core = _make_core(2, 1, np.asarray([0.0, 1.0]), dtype=np.float32)
+    core.set_initial_state(xp.asarray([[0.5], [0.0]], dtype=xp.float32))
+    TauLeapingSolver(core, np.asarray([[-1], [1]])).run(
+        lambda _time, _state: cast("Array", xp.ones((1, 1))),
+        lambda mean, _index: cast("Array", xp.ones_like(mean)),
+        config=TauLeapingConfig(negative_policy="fractional_clip"),
+    )
+    result = core.get_current_state()
+    assert type(result).__module__.startswith(backend)
+    np.testing.assert_allclose(np.asarray(result), [[0.0], [0.5]])
+
+
 def test_tau_leap_supports_a_nonleading_reaction_axis() -> None:
     """Stoichiometry acts along the configured axis and batches the others."""
     core = _make_core(2, 3, np.asarray([0.0, 1.0]))
