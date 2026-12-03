@@ -49,7 +49,7 @@ def _provider_metadata(path: pathlib.Path, core_version: str) -> tuple[str, str]
     assert separator == "=="
     assert pinned_core_version
     assert core_dependency == f"op-engine=={pinned_core_version}"
-    assert Version(provider_version) < Version(core_version)
+    assert Version(provider_version) <= Version(core_version)
     assert Version(pinned_core_version) == Version(core_version)
     return provider_version, core_dependency
 
@@ -153,7 +153,6 @@ def test_public_docs_distinguish_release_lifecycle_from_compatible_pair() -> Non
         root_readme: (
             "independent release lifecycle",
             f"`op-engine=={core_version}`",
-            "published provider remains `0.8.0` and requires `op-engine==0.8.0`",
         ),
     }
     capabilities = pathlib.Path("docs/guides/capabilities.md")
@@ -173,19 +172,30 @@ def test_public_docs_distinguish_release_lifecycle_from_compatible_pair() -> Non
             provider / "pyproject.toml", core_version
         )
 
-        required[root_readme] += (
-            f"development provider source remains `{provider_version}`",
-            f"`{provider_core_dependency}`",
-            "source compatibility does not publish a provider release",
-        )
-        required[provider / "README.md"] = (
-            "independent release lifecycles",
-            "depends on the exact matching `op-engine` version",
-            f"core `op-engine` is `{core_version}`",
-            f"development source remains `{provider_version}`",
-            f"requires `{provider_core_dependency}`",
-            "does not publish a provider release",
-        )
+        if Version(provider_version) < Version(core_version):
+            # Development state: provider not yet released at this core version.
+            required[root_readme] += (
+                f"development provider source remains `{provider_version}`",
+                f"`{provider_core_dependency}`",
+                "source compatibility does not publish a provider release",
+            )
+            required[provider / "README.md"] = (
+                "independent release lifecycles",
+                "depends on the exact matching `op-engine` version",
+                f"core `op-engine` is `{core_version}`",
+                f"development source remains `{provider_version}`",
+                f"requires `{provider_core_dependency}`",
+                "does not publish a provider release",
+            )
+        else:
+            # Synchronized release: provider published at the same version as core.
+            required[root_readme] += (
+                f"published provider is `{provider_version}`",
+            )
+            required[provider / "README.md"] = (
+                "independent release lifecycles",
+                "depends on the exact matching `op-engine` version",
+            )
     optional_changelogs = (
         pathlib.Path("CHANGELOG.md"),
         pathlib.Path("flepimop2-op_engine/CHANGELOG.md"),
