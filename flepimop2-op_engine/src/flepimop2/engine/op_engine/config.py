@@ -297,20 +297,17 @@ class OpEngineEngineConfig(BaseModel):
 
     @model_validator(mode="after")
     def _validate_execution_configuration(self) -> OpEngineEngineConfig:
+        invalid_hybrid_forcing = self.mode is ExecutionMode.HYBRID and (
+            self.stochastic_method is not StochasticMethod.TAU_LEAPING or self.adaptive
+        )
         if (
             self.forcing_breakpoints
             and self.mode is not ExecutionMode.STOCHASTIC
-            and (
-                not self.method.is_explicit
-                or (
-                    self.mode is ExecutionMode.HYBRID
-                    and self.stochastic_method is not StochasticMethod.TAU_LEAPING
-                )
-            )
+            and (not self.method.is_explicit or invalid_hybrid_forcing)
         ):
             msg = (
                 "forcing_breakpoints require stochastic mode, an explicit "
-                "deterministic method, or hybrid fixed tau with explicit drift."
+                "deterministic method, or hybrid fixed tau with fixed explicit drift."
             )
             raise ValueError(msg)
         if (

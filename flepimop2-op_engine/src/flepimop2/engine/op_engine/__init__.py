@@ -3805,6 +3805,16 @@ def _run_hybrid(
                 "in state precision"
             )
             raise ValueError(msg)
+        native_values = np.asarray(native_mesh, dtype=dtype)
+        if np.any(
+            np.nextafter(native_values[:-1], np.asarray(np.inf, dtype=dtype))
+            >= native_values[1:]
+        ):
+            msg = (
+                "forcing and output times require a representable value "
+                "between coordinates"
+            )
+            raise ValueError(msg)
         forcing = _ForcingSchedule(native_points)
         stochastic_config = config.model_copy(
             update={"forcing_breakpoints": native_points}

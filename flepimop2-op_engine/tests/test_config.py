@@ -573,6 +573,12 @@ def test_engine_config_rejects_invalid_forcing_breakpoints(points: object) -> No
         },
         {
             "mode": "hybrid",
+            "adaptive": True,
+            "stochastic_method": "tau-leaping",
+            "stochastic_reactions": ["infect"],
+        },
+        {
+            "mode": "hybrid",
             "stochastic_method": "adaptive-tau-leaping",
             "stochastic_reactions": ["infect"],
         },

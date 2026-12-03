@@ -294,8 +294,9 @@ steps land at each jump, with incoming/outgoing stage evaluations on the
 appropriate side in the active precision. Output rows stay on `eval_times`.
 The policy also applies to fixed/adaptive, flat/structured, prepared and frozen
 replay execution. Replay records the union and rejects changes or crossing
-meshes. Other deterministic methods and hybrid mode reject nonempty declarations;
-earlier deterministic paths ignored producer metadata. See the core
+meshes. Other deterministic methods reject nonempty declarations; hybrid
+fixed-tau support is described below. Earlier deterministic paths ignored
+producer metadata. See the core
 [forcing guide](../docs/guides/solver-methods.md#known-deterministic-forcing-jumps)
 for cache, precision, functional-driver and differentiation limits.
 
@@ -520,13 +521,14 @@ The development dependency pins include this producer change. Hold-table
 support requires a producer containing it; the published minimum dependency
 continues to support older producers for other execution paths.
 
-Hybrid fixed-tau execution with an explicit residual method unions producer and
+Hybrid fixed-tau execution with a fixed explicit residual method unions producer and
 configured forcing boundaries, then splits both phases at each boundary. Output
 times remain unchanged and the fixed-tau step limit applies across all segments
 of each output interval. Other hybrid methods reject nonempty schedules.
 The provider resolves output and forcing times in the state precision, rejects
-distinct times that collapse there, and evaluates jumps on the outgoing side of
-a forcing change.
+coordinates that collapse or lack a representable value between them, and
+evaluates jumps on the outgoing side of a forcing change. Adaptive residual
+methods are not supported with hybrid forcing.
 Deterministic execution evaluates the producer's table using the ordinary
 deterministic method and step controls.
 

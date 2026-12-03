@@ -1634,6 +1634,32 @@ def test_hybrid_float32_rejects_collapsed_forcing_segments() -> None:
     assert sampler.indices == []
 
 
+def test_hybrid_float32_rejects_adjacent_forcing_coordinates() -> None:
+    """Adjacent coordinates leave no representable one-sided stage time."""
+    jnp = pytest.importorskip("jax.numpy")
+    first = np.float32(0.7)
+    second = np.nextafter(first, np.float32(np.inf))
+    system = _single_reaction_system()
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            stochastic_reactions=("infect",),
+            forcing_breakpoints=(float(first), float(second)),
+        ),
+    )
+    sampler = _RecordingZeroPoissonSampler()
+    with pytest.raises(ValueError, match=r"forcing.*representable"):
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
+            {"beta": _scalar(0.1)},
+            poisson_sampler=sampler,
+        )
+    assert sampler.indices == []
+
+
 @pytest.mark.parametrize("order", ["drift-first", "jump-first"])
 def test_hybrid_float32_forcing_uses_outgoing_jump_rate(order: str) -> None:
     """A rounded-down breakpoint evaluates the new rate after the jump."""
