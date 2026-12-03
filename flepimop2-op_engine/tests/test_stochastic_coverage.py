@@ -294,3 +294,100 @@ def test_typed_operators_are_rejected_in_pure_stochastic_mode() -> None:
     engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=_SSA)
     issues = engine.validate_system(system) or []
     assert "stochastic_operators" in [issue.kind for issue in issues]
+
+
+def test_hybrid_tau_seeded_runs_are_reproducible() -> None:
+    """The same seed produces an identical hybrid tau-leaping trajectory."""
+    system = _sir(recovery_named=False)
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+        random_seed=7,
+    )
+    engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=config)
+    times = np.asarray([0.0, 0.5, 1.0])
+    initial = {
+        str(name): ParameterValue(np.asarray(value), ResolvedShape())
+        for name, value in zip(system.option("state_names"), _SIR_VALUES, strict=True)
+    }
+    params = {
+        "beta": ParameterValue(np.asarray(0.01), ResolvedShape()),
+        "gamma": ParameterValue(np.asarray(0.5), ResolvedShape()),
+    }
+    first = engine.run(system, times, initial, params)
+    second = engine.run(system, times, initial, params)
+    np.testing.assert_array_equal(first, second)
+
+
+def test_hybrid_tau_fractional_clip_conserves_population_sum() -> None:
+    """The fractional-clip policy preserves the total population at every interval.
+
+    With fractional initial states and an overshooting sampler, clipping bounds
+    departures to available source populations. The total compartment count is
+    conserved across all output intervals, and no population goes negative.
+    This qualifies the split/clip compatibility policy for hybrid mode.
+    """
+    system = _sir(recovery_named=False)
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+        tau_negative_policy="fractional_clip",
+    )
+    engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=config)
+    times = np.asarray([0.0, 0.5, 1.0])
+    initial = {
+        str(name): ParameterValue(np.asarray(value), ResolvedShape())
+        for name, value in zip(
+            system.option("state_names"), [0.4, 0.6, 0.3, 0.7, 0.0, 0.0], strict=True
+        )
+    }
+    params = {
+        "beta": ParameterValue(np.asarray(0.01), ResolvedShape()),
+        "gamma": ParameterValue(np.asarray(0.0), ResolvedShape()),
+    }
+    history = np.asarray(
+        engine.run(
+            system,
+            times,
+            initial,
+            params,
+            poisson_sampler=lambda mean, _index: np.full_like(mean, 100),
+        )
+    )
+    total = history[:, 1:].sum(axis=1)
+    np.testing.assert_allclose(total, 2.0, rtol=0.0, atol=1e-12)
+    assert bool(np.all(history[:, 1:] >= 0.0))
+
+
+def test_hybrid_tau_strict_policy_rejects_fractional_source_state_departure() -> None:
+    """The default strict policy rejects a leap that exhausts a fractional source.
+
+    A continuously evolved source of approximately 9.32 that receives 10 proposed
+    departures must fail rather than produce a negative population. This confirms
+    the strict-rejection default qualifies as the more conservative non-negativity
+    contract; fractional_clip is a separate opt-in policy.
+    """
+    system = _sir(recovery_named=False)
+    config = OpEngineEngineConfig(
+        mode="hybrid",
+        stochastic_reactions=("infect",),
+    )
+    engine = OpEngineFlepimop2Engine(state_change=StateChangeEnum.FLOW, config=config)
+    with pytest.raises(RuntimeError, match="negative population"):
+        engine.run(
+            system,
+            np.asarray([0.0, 1.0]),
+            {
+                str(name): ParameterValue(np.asarray(value), ResolvedShape())
+                for name, value in zip(
+                    system.option("state_names"),
+                    [9.32, 9.32, 1.0, 1.0, 0.0, 0.0],
+                    strict=True,
+                )
+            },
+            {
+                "beta": ParameterValue(np.asarray(0.01), ResolvedShape()),
+                "gamma": ParameterValue(np.asarray(0.0), ResolvedShape()),
+            },
+            poisson_sampler=lambda mean, _index: np.full_like(mean, 10),
+        )

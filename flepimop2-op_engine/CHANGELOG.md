@@ -17,6 +17,11 @@ The development source is labelled `0.9.0.dev0`; it is not part of the core
 
 ### Added
 
+- Qualify the provider hybrid tau-leaping partition: random-stream reproducibility
+  with the same seed, population-sum conservation with the `fractional_clip`
+  policy and fractional initial states, and strict-rejection behavior for
+  fractional source state departures exceeding source capacity.
+
 - Honor producer and configured forcing boundaries in hybrid fixed-tau runs
   with explicit residual methods, preserving output cadence and leap budgets.
 

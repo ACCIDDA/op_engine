@@ -405,3 +405,65 @@ def test_tau_leap_preserves_jax_namespace_with_explicit_key_sampler() -> None:
     assert core.state_array.__array_namespace__() is jnp
     assert float(jnp.sum(state)) == pytest.approx(100.0)
     assert bool(jnp.all(state >= 0.0))
+
+
+def test_tau_at_expectation_matches_forward_euler_population_bookkeeping() -> None:
+    """With firings held at their Poisson mean, tau leaping matches forward Euler.
+
+    When a sampler returns the expected value exactly (a non-random integer mean),
+    the state changes equal stoichiometry @ (propensity * dt), which is the
+    forward-Euler ODE step. This confirms the hybrid partition's bookkeeping
+    identity: stochastic channels at expectation reproduce the ODE for those
+    channels. The propensity is chosen so propensity * dt is an exact integer.
+    """
+    dt = 1.0
+    times = np.asarray([0.0, dt, 2 * dt, 3 * dt])
+    stoichiometry = np.asarray([[-1], [1]])
+    initial = np.asarray([[15.0], [0.0]])
+
+    def propensity(_time: float, _state: Array) -> Array:
+        return cast("Array", np.asarray([[3.0]]))
+
+    def mean_sampler(mean: Array, _step_index: int) -> Array:
+        return mean
+
+    core = _make_core(2, 1, times)
+    core.set_initial_state(initial.copy())
+    TauLeapingSolver(core, stoichiometry).run(
+        propensity,
+        cast("PoissonSampler", mean_sampler),
+        config=TauLeapingConfig(max_step=dt),
+    )
+    tau_states = np.asarray(core.state_array)
+
+    # Independently apply Euler: state += stoichiometry @ (propensity * dt)
+    state = initial.copy().astype(float)
+    euler_states = [state.copy()]
+    for _ in range(len(times) - 1):
+        state += stoichiometry @ np.asarray([[3.0]]) * dt
+        euler_states.append(state.copy())
+
+    np.testing.assert_array_equal(tau_states[:, :, 0], np.array(euler_states)[:, :, 0])
+    np.testing.assert_allclose(np.sum(tau_states, axis=1), 15.0, rtol=0.0, atol=1e-12)
+
+
+def test_tau_fractional_clip_conserves_total_population() -> None:
+    """The fractional-clip policy preserves the total population count.
+
+    When a leap is clipped to the available source population, the net change
+    to the system is bounded by what was available. Total population is conserved
+    if and only if each reaction channel is a pure A-to-B transfer.
+    """
+    core = _make_core(2, 1, np.asarray([0.0, 0.5, 1.0]))
+    core.set_initial_state(np.asarray([[0.75], [5.0]]))
+
+    TauLeapingSolver(core, np.asarray([[-1], [1]])).run(
+        lambda _time, _state: cast("Array", np.ones((1, 1))),
+        lambda mean, _index: cast("Array", np.full_like(mean, 10)),
+        config=TauLeapingConfig(negative_policy="fractional_clip"),
+    )
+    state_array = np.asarray(core.state_array)
+    np.testing.assert_allclose(
+        state_array[:, :, 0].sum(axis=1), 5.75, rtol=0.0, atol=1e-12
+    )
+    assert bool(np.all(state_array >= 0.0))
