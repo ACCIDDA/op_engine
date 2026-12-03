@@ -1864,6 +1864,67 @@ def test_hybrid_direct_ssa_records_firings_without_changing_trajectory(
     assert recorder.counts.sum() > 0
 
 
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [
+        ("drift-first", [[10.0, 1.0, 0.0], [9.0, 1.5, 0.5], [8.0, 1.75, 1.25]]),
+        ("jump-first", [[10.0, 1.0, 0.0], [9.0, 1.0, 1.0], [8.0, 1.0, 2.0]]),
+    ],
+)
+def test_hybrid_direct_ssa_order_with_noncommuting_residual(
+    order: str, expected: list[list[float]]
+) -> None:
+    """Record actual jumps and discarded waits across noncommuting split phases."""
+    system = OpSystemSystem(
+        spec={
+            "kind": "transitions",
+            "axes": [{"name": "group", "coords": ["g0"]}],
+            "state": ["S[group]", "I[group]", "R[group]"],
+            "transitions": [
+                {
+                    "name": "infect",
+                    "from": "S[group]",
+                    "to": "I[group]",
+                    "rate": "beta",
+                },
+                {
+                    "name": "recover",
+                    "from": "I[group]",
+                    "to": "R[group]",
+                    "rate": "gamma",
+                },
+            ],
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            mode=ExecutionMode.HYBRID,
+            method=SolverMethod.EULER,
+            stochastic_method=StochasticMethod.DIRECT_SSA,
+            stochastic_reactions=("infect",),
+            hybrid_split_order=order,  # type: ignore[arg-type]
+        ),
+    )
+    sampler = _ConstantSSASampler(0.6)
+    recorder = FiringRecorder()
+    result = engine.run(
+        system,
+        np.asarray([0.0, 1.0, 2.0]),
+        _named_initial_state(
+            system, (np.asarray(10.0), np.asarray(1.0), np.asarray(0.0))
+        ),
+        {"beta": _scalar(0.1), "gamma": _scalar(0.5)},
+        ssa_sampler=sampler,
+        firing_recorder=recorder,
+    )
+    np.testing.assert_allclose(np.asarray(result)[:, 1:], expected)
+    np.testing.assert_allclose(np.asarray(result)[:, 1:].sum(axis=1), 11.0)
+    np.testing.assert_array_equal(recorder.counts[:, 0, 0], [1, 1])
+    np.testing.assert_array_equal(recorder.cumulative[:, 0, 0], [0, 1, 2])
+    assert sampler.indices == [0, 1, 2, 3]
+
+
 def test_hybrid_direct_ssa_records_eager_jax_firings() -> None:
     """Host-side counts preserve the state namespace in eager JAX execution."""
     jnp = pytest.importorskip("jax.numpy")
