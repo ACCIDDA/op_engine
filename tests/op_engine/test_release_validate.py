@@ -274,3 +274,19 @@ def test_release_workflow_publishes_only_core_distribution() -> None:
     assert "--scope core" in workflow
     assert 'release create "${RELEASE_TAG}"' in workflow
     assert "scripts/validate_core_artifacts.py" in workflow
+
+
+def test_provider_release_workflow_publishes_only_provider_distribution() -> None:
+    """The provider workflow cannot accidentally publish the core."""
+    workflow = pathlib.Path(".github/workflows/release-provider.yaml").read_text(
+        "utf-8"
+    )
+    assert "Build provider release artifacts" in workflow
+    assert "flepimop2-op-engine-dist" in workflow
+    assert "Publish flepimop2_op_engine" in workflow
+    assert "just build-all-provider" in workflow
+    assert "--scope provider" in workflow
+    assert 'release create "${RELEASE_TAG}"' in workflow
+    assert "validate_core_artifacts" not in workflow
+    assert "--scope core" not in workflow
+    assert "name: 'op-engine-dist'" not in workflow
