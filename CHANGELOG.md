@@ -9,6 +9,14 @@ versioning while the project remains pre-1.0.
 
 ### Added
 
+- Qualify a leading-replicate native fixed-step recipe with independent scalar
+  and analytic references. Add a bounded fresh-worker NumPy/JAX/CPU Torch and
+  optional CuPy wall-time baseline using the existing shared RK4/DOPRI5 methods,
+  separating setup, compilation, execution, copying and observation reduction
+  (#260, partial CPU recipe for #294). Include a separate CPU profile of the
+  existing live adaptive host controller, retaining schedules, attempt/rejection
+  counts and labelled overlapping Python residence times (#308).
+
 - Qualify the hybrid tau-leaping partition's conservation invariant,
   random-stream reproducibility, and non-negativity policies for fractional
   source states. Explicit tests confirm that firings at their Poisson

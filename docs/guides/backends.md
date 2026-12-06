@@ -267,3 +267,75 @@ same model, but `jax.grad` through a sampled trajectory is not part of this API
 contract. Score-function, reparameterized, or other stochastic gradient
 estimators should be implemented explicitly by an inference/provider layer
 rather than implied by the array namespace.
+
+## Native independent ensembles and wall time
+
+The fixed explicit methods accept native state arrays with independent
+replicates. The synthetic recipe in `benchmarks/native_ensemble.py` passes a
+`(replicate, state)` array to `ModelCore`, labels those container axes, and
+uses the existing shared RK4/Dormand-Prince implementation. NumPy and CPU Torch
+use eager stepping; JAX uses the existing scan adapter. No per-backend method
+is reimplemented. Tests check distinct per-lane rates against scalar runs and
+analytic transfer balances. This fixed-step recipe uses no aggregate adaptive
+error norm and does not implement independent adaptive controllers.
+
+A small wall-time baseline uses fresh, serial subprocesses:
+
+```shell
+uv sync --dev --extra jax
+uv pip install 'torch>=2.6' --index-url https://download.pytorch.org/whl/cpu
+uv run --no-sync python -m scripts.benchmark_native_ensemble \
+  --backends numpy jax torch --sizes 1 16 --methods dopri5 \
+  --repeats 3 --timeout 120 --require-success --output /tmp/ensemble-cpu.jsonl
+```
+
+Each row records float64 shape, method, driver, actual fixed internal-step count,
+backend/device/runtime/source identity, separate backend/array setup, JAX
+lowering and compilation, synchronized first/warm solves, explicit validation
+copy, synchronized observation-input setup and first observation/moment
+reduction. Backend import time is incremental after NumPy/core fixture imports;
+the worker total includes those earlier imports. `subprocess_wall_seconds`
+also includes interpreter startup, fixture import, validation and metadata
+reporting; it is not pure solver time. Use a frozen checkout and do not edit
+source during measurement. Development smoke rows do not establish performance
+on a later source revision. Rates and initial states are
+runtime inputs to the compiled solve. Peak RSS is a whole-worker high-water
+mark, not live solver or GPU memory. Observation moments are an ordinary
+floating engineering reduction, not an exact statistical certificate. The
+output path must be new. Failures retain diagnostics; timeout rows are censored
+and have no measured timing result. There are no timing thresholds in CI.
+
+CuPy is an explicit optional `--backends cupy` case requiring a working CUDA
+installation/device; absent hardware is an error, not successful evidence. The
+worker initializes CUDA in its fresh process and synchronizes timed boundaries.
+Eager execution does **not** make initialized CUDA safe across `fork`: never
+initialize it in a parent and then fork workers. Use fresh processes or an
+explicit spawn-based application lifecycle. This recipe does not qualify GPU
+throughput, independent live adaptivity, frozen schedules for new draws, or a
+particular consumer's accuracy tolerance. See the existing hierarchical and
+replay harnesses for generated-RHS comparisons, coupled models and derivatives;
+keep comparisons of different stepping tasks separately labelled.
+
+The same driver can profile the current live adaptive host controller:
+
+```shell
+uv run --no-sync python -m scripts.benchmark_native_ensemble \
+  --execution adaptive-profile --backends numpy jax torch --sizes 1 16 \
+  --methods rk4 dopri5 --repeats 3 --timeout 120 --require-success \
+  --output /tmp/adaptive-controller-cpu.jsonl
+```
+
+This is a separate task from fixed stepping: one global RMS error norm and a
+shared adaptive clock operate on the whole state. It is not an independent
+adaptive controller per lane. Each fresh run keeps the current method's
+embedded/doubling error estimate, stage reuse, tolerances and accept/reject
+logic; the harness does not substitute another controller or solver.
+Unprofiled first/warm solve timings are separate from one cProfile repetition.
+Retain the actual accepted schedule and attempted/accepted/rejected counts.
+Selected Python residence times cover step attempts, RHS calls, scaled norms,
+step proposals and scalar `item` calls. They overlap and must not be added as
+independent costs; asynchronous work can be charged at a later synchronization.
+`item` includes NumPy and native backend scalars, not just device transfers.
+The profile is CPU-only and does not establish the cost on a particular GPU.
+Use this evidence before selecting a compiled controller; neither this profile
+nor fixed replay implements independent live clocks or qualifies GPU speed.
