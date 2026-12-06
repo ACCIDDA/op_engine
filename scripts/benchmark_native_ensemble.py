@@ -29,11 +29,20 @@ def _worker(args: argparse.Namespace) -> dict[str, object]:
     start = time.perf_counter()
     from benchmarks.native_ensemble import measure  # noqa: PLC0415
 
-    row = measure(args.backends[0], args.sizes[0], args.methods[0], args.repeats)
+    if args.execution == "adaptive-profile":
+        from benchmarks.native_adaptive import profile_adaptive  # noqa: PLC0415
+
+        row = profile_adaptive(
+            args.backends[0], args.sizes[0], args.methods[0], args.repeats
+        )
+    else:
+        row = measure(args.backends[0], args.sizes[0], args.methods[0], args.repeats)
+    row["execution"] = args.execution
     root = Path(__file__).resolve().parents[1]
     files = (
         "scripts/benchmark_native_ensemble.py",
         "benchmarks/native_ensemble.py",
+        "benchmarks/native_adaptive.py",
         "src/op_engine/core_solver.py",
         "src/op_engine/_runge_kutta.py",
         "src/op_engine/model_core.py",
@@ -93,6 +102,8 @@ def _isolated(
         method,
         "--repeats",
         str(args.repeats),
+        "--execution",
+        args.execution,
     ]
     environment = os.environ.copy()
     environment.update(
@@ -174,6 +185,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--methods", nargs="+", choices=["rk4", "dopri5"], default=["dopri5"]
     )
+    parser.add_argument(
+        "--execution", choices=["fixed", "adaptive-profile"], default="fixed"
+    )
     parser.add_argument("--repeats", type=_positive, default=3)
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--output", type=Path)
@@ -184,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("timeout must be finite and positive")
     if args.output is not None and args.output.exists():
         parser.error("output already exists; retain it and choose a new path")
+    if args.execution == "adaptive-profile" and "cupy" in args.backends:
+        parser.error("adaptive profiling is CPU-only; CuPy is a fixed-recipe option")
     if args.worker:
         print(json.dumps(_worker(args), allow_nan=False))
         return 0

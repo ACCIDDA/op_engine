@@ -85,7 +85,9 @@ def test_timeout_retains_partial_diagnostics(monkeypatch: pytest.MonkeyPatch) ->
         )
 
     monkeypatch.setattr(subprocess, "run", timeout)
-    row = _isolated("numpy", 2, "dopri5", Namespace(timeout=0.01, repeats=1))
+    row = _isolated(
+        "numpy", 2, "dopri5", Namespace(timeout=0.01, repeats=1, execution="fixed")
+    )
     assert row["status"] == "timeout"
     assert row["timing_result"] is None
     assert row["stdout"] == "partial"
@@ -106,3 +108,37 @@ def test_existing_output_is_rejected_before_work(
     with pytest.raises(SystemExit):
         main(["--output", str(output)])
     assert output.read_text(encoding="utf-8") == "retained\n"
+
+
+@pytest.mark.usefixtures("_backend_configuration")
+@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
+@pytest.mark.parametrize("method", ["rk4", "dopri5"])
+def test_adaptive_profile_preserves_shared_controller(
+    backend: str, method: str
+) -> None:
+    """Profiling reports actual attempts and the unchanged shared-clock policy."""
+    pytest.importorskip(backend)
+    from benchmarks.native_adaptive import profile_adaptive  # noqa: PLC0415
+
+    row = profile_adaptive(backend, 2, method, 1)
+    assert row["status"] == "success"
+    assert (
+        row["adaptive_attempted_steps"]
+        == row["adaptive_accepted_steps"] + row["adaptive_rejected_steps"]
+    )
+    assert row["adaptive_accepted_steps"] > 0
+    assert row["trajectory_max_absolute_error"] < 1e-5
+    assert "global RMS" in row["controller_contract"]
+    functions = {entry["function"] for entry in row["python_profile_rows"]}
+    assert {
+        "_attempt_explicit_step",
+        "_error_norm",
+        "_propose_dt",
+        "_profile_rhs",
+    } <= functions
+
+
+def test_adaptive_profile_refuses_gpu_before_work() -> None:
+    """CPU controller profiles cannot accidentally become CUDA measurements."""
+    with pytest.raises(SystemExit):
+        main(["--execution", "adaptive-profile", "--backends", "cupy"])

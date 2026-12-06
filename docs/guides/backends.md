@@ -309,3 +309,27 @@ throughput, independent live adaptivity, frozen schedules for new draws, or a
 particular consumer's accuracy tolerance. See the existing hierarchical and
 replay harnesses for generated-RHS comparisons, coupled models and derivatives;
 keep comparisons of different stepping tasks separately labelled.
+
+The same driver can profile the current live adaptive host controller:
+
+```shell
+uv run --no-sync python -m scripts.benchmark_native_ensemble \
+  --execution adaptive-profile --backends numpy jax torch --sizes 1 16 \
+  --methods rk4 dopri5 --repeats 3 --timeout 120 --require-success \
+  --output /tmp/adaptive-controller-cpu.jsonl
+```
+
+This is a separate task from fixed stepping: one global RMS error norm and a
+shared adaptive clock operate on the whole state. It is not an independent
+adaptive controller per lane. Each fresh run keeps the current method's
+embedded/doubling error estimate, stage reuse, tolerances and accept/reject
+logic; the harness does not substitute another controller or solver.
+Unprofiled first/warm solve timings are separate from one cProfile repetition.
+Retain the actual accepted schedule and attempted/accepted/rejected counts.
+Selected Python residence times cover step attempts, RHS calls, scaled norms,
+step proposals and scalar `item` calls. They overlap and must not be added as
+independent costs; asynchronous work can be charged at a later synchronization.
+`item` includes NumPy and native backend scalars, not just device transfers.
+The profile is CPU-only and does not establish the cost on a particular GPU.
+Use this evidence before selecting a compiled controller; neither this profile
+nor fixed replay implements independent live clocks or qualifies GPU speed.
