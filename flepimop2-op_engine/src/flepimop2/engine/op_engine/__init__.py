@@ -28,12 +28,14 @@ from dataclasses import dataclass, fields, is_dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, TypedDict, cast
 
 import numpy as np
+from array_api_compat import device, is_numpy_namespace
 from flepimop2.engine.abc import EngineABC
 from flepimop2.exceptions import ValidationIssue
 from flepimop2.parameter.abc import ParameterValue
 from flepimop2.typing import IdentifierString, StateChangeEnum  # noqa: TC002
 from pydantic import Field, PrivateAttr
 
+from op_engine import array_namespace
 from op_engine._forcing import _ForcingSchedule
 from op_engine._runge_kutta import (
     EXPLICIT_TABLEAUS,
@@ -126,11 +128,6 @@ class _BlockAxisInfo(Protocol):
     size: int
     state_axis_pos: dict[str, int]
     param_axis_pos: dict[str, int | None]
-
-
-_ARRAY_API_ERROR = (
-    "op_engine provider inputs must implement __array_namespace__(); got {type_name}."
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -537,11 +534,8 @@ class _JaxDiscoveryInterval(NamedTuple):
 
 
 def _namespace_of(value: object) -> Any:  # noqa: ANN401
-    """Return the Array-API namespace advertised by ``value``."""
-    namespace = getattr(value, "__array_namespace__", None)
-    if namespace is None:
-        raise TypeError(_ARRAY_API_ERROR.format(type_name=type(value).__name__))
-    return namespace()
+    """Use the core's native-array and Array-API namespace discovery."""
+    return array_namespace(value)
 
 
 def _is_jax_namespace(namespace: object) -> bool:
@@ -821,7 +815,7 @@ def _schedule_context_signature(
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _prepared_execution_signature(  # noqa: PLR0917
+def _prepared_execution_signature(
     system: SystemABC,
     times: np.ndarray,
     state: Array,
@@ -2017,7 +2011,7 @@ def _schedule_step_plan(
     return tuple(flat_step_times), tuple(flat_step_sizes), output_indices
 
 
-def _prepare_flat_explicit_executor(  # noqa: PLR0917
+def _prepare_flat_explicit_executor(
     system: SystemABC,
     times: np.ndarray,
     initial_state: Mapping[IdentifierString, ParameterValue],
@@ -2138,7 +2132,7 @@ def _prepare_flat_explicit_executor(  # noqa: PLR0917
     return execute, len(step_sizes)
 
 
-def _prepare_structured_explicit_executor(  # noqa: PLR0917
+def _prepare_structured_explicit_executor(
     system: SystemABC,
     times: np.ndarray,
     initial_state: Mapping[IdentifierString, ParameterValue],
@@ -3177,7 +3171,9 @@ def _last_state(core: ModelCore, *, n_state: int) -> Array:
 def _format_result(times: np.ndarray, states: Array) -> Array:
     """Prepend the evaluation-time column to provider state history."""
     xp = _namespace_of(states)
-    time_values = cast("Array", xp.asarray(times, dtype=states.dtype))
+    time_values = cast(
+        "Array", xp.asarray(times, dtype=states.dtype, device=device(states))
+    )
     time_column = cast("Array", xp.expand_dims(time_values, axis=1))
     return cast("Array", xp.concat((time_column, states), axis=1))
 
@@ -3344,7 +3340,7 @@ def _resolve_samplers(
         StochasticMethod.TAU_LEAPING,
         StochasticMethod.ADAPTIVE_TAU_LEAPING,
     }:
-        if poisson_sampler is None and xp is np:
+        if poisson_sampler is None and is_numpy_namespace(xp):
             poisson_sampler = NumpyPoissonSampler(poisson_seed)
         if poisson_sampler is None:
             msg = (
@@ -3356,7 +3352,7 @@ def _resolve_samplers(
         StochasticMethod.DIRECT_SSA,
         StochasticMethod.ADAPTIVE_TAU_LEAPING,
     }:
-        if ssa_sampler is None and xp is np:
+        if ssa_sampler is None and is_numpy_namespace(xp):
             ssa_sampler = NumpySSASampler(ssa_seed)
         if ssa_sampler is None:
             msg = (
@@ -3562,7 +3558,7 @@ def _run_thinning_core(
         raise TypeError(msg)
     state = core.get_current_state()
     xp = _namespace_of(state)
-    if sampler is None and xp is np:
+    if sampler is None and is_numpy_namespace(xp):
         _, seed = _split_numpy_seeds(config.random_seed)
         sampler = NumpyThinningSampler(seed)
     if sampler is None:

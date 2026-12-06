@@ -38,6 +38,39 @@ jobs:
           .venv/bin/python -c 'import importlib.metadata as m, importlib.util; assert m.version("op-engine") == "0.9.1"; assert importlib.util.find_spec("op_engine.impulses") is None; import flepimop2.engine.op_engine'
           .venv/bin/python -m pytest flepimop2-op_engine/tests/test_engine.py::test_provider_imports_without_core_state_map_module flepimop2-op_engine/tests/test_engine.py::test_provider_impulses_reject_core_without_state_maps flepimop2-op_engine/tests/test_replicate_provider.py
           .venv/bin/python -m pytest flepimop2-op_engine/tests/test_config.py flepimop2-op_engine/tests/test_engine.py -k 'not impulse'
+  native-provider:
+    name: 'Native provider (${{ matrix.backend }}, CPU, 3.12)'
+    runs-on: 'ubuntu-latest'
+    strategy:
+      matrix:
+        backend: ['numpy', 'jax', 'torch']
+    defaults:
+      run:
+        working-directory: 'flepimop2-op_engine'
+    env:
+      JAX_PLATFORMS: 'cpu'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: 'actions/checkout@v6'
+        with:
+          persist-credentials: false
+      - uses: 'astral-sh/setup-uv@v7.2.0'
+        with:
+          python-version: '3.12'
+      - name: 'Install pinned provider and selected native CPU backend'
+        run: 'uv sync --dev --extra op-system'
+      - name: 'Install JAX'
+        if: "matrix.backend == 'jax'"
+        run: 'uv pip install jax'
+      - name: 'Install CPU Torch'
+        if: "matrix.backend == 'torch'"
+        run: "uv pip install 'torch>=2.6' --index-url https://download.pytorch.org/whl/cpu"
+      - name: 'Require native provider values and device preservation without skips'
+        run: |
+          .venv/bin/python -c 'import ${{ matrix.backend }}'
+          .venv/bin/python -m pytest tests/test_native_pytree.py -k '${{ matrix.backend }} and not cuda' --junitxml=/tmp/native-provider.xml
+          .venv/bin/python -c 'import xml.etree.ElementTree as E; cases = E.parse("/tmp/native-provider.xml").findall(".//testcase"); assert cases and all(c.find("skipped") is None for c in cases)'
   independent-block-schedules:
     name: 'Independent block schedules (${{ matrix.contract }}, CPU, 3.12)'
     runs-on: 'ubuntu-latest'

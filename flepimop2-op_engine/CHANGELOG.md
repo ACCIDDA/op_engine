@@ -5,6 +5,12 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+### Fixed
+
+- Use core namespace discovery for native PyTree arrays and create provider
+  evaluation-time columns on the state-history device, including native Torch
+  and CuPy histories (#307).
+
 ## [0.10.0] - 2026-12-03
 
 Synchronized release with `op-engine==0.10.0`.
