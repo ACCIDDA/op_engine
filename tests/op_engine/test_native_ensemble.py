@@ -14,9 +14,29 @@ from op_engine import array_namespace
 from scripts.benchmark_native_ensemble import _isolated, main  # noqa: PLC2701
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 
+@pytest.fixture
+def _backend_configuration(backend: str) -> Iterator[None]:
+    """Restore worker-specific JAX configuration in the shared test process."""
+    if backend != "jax":
+        yield
+        return
+    jax = pytest.importorskip("jax")
+    previous = {
+        name: getattr(jax.config, name)
+        for name in ("jax_enable_x64", "jax_enable_compilation_cache")
+    }
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            jax.config.update(name, value)
+
+
+@pytest.mark.usefixtures("_backend_configuration")
 @pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
 @pytest.mark.parametrize("method", ["rk4", "dopri5"])
 def test_native_lanes_match_scalar_solves_and_analytic_balances(
