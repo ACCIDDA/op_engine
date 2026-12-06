@@ -107,15 +107,13 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         _callers,
     ) in pstats.Stats(profiler).stats.items():
         if name in selected or (filename == "~" and "'item'" in name):
-            rows.append(
-                {
-                    "function": name,
-                    "primitive_calls": primitive,
-                    "total_calls": total,
-                    "self_seconds": own,
-                    "cumulative_seconds": cumulative,
-                }
-            )
+            rows.append({
+                "function": name,
+                "primitive_calls": primitive,
+                "total_calls": total,
+                "self_seconds": own,
+                "cumulative_seconds": cumulative,
+            })
         if name == "_attempt_explicit_step":
             attempts += total
     accepted = sum(map(len, schedule))
