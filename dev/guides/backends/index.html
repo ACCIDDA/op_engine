@@ -2374,7 +2374,13 @@ JAX is imported lazily only for its own namespace; namespaces without an
 adapter fall back to eager replay under <code>"auto"</code>. A forced scan or checkpoint
 request fails clearly when the selected adapter cannot provide it.</p>
 <p>The optional flepimop2 provider also consumes the functional kernels and
-defaults explicit JAX replay to its compact scan driver.</p>
+defaults explicit JAX replay to its compact scan driver.
+Native PyTree inputs use the same namespace discovery as the core, including
+Torch tensors and CuPy arrays. Provider result formatting creates the time
+column with the history's dtype and device, without moving the history to the
+host. NumPy compatibility namespaces retain the seeded NumPy stochastic sampler
+conveniences. Required CPU checks cover NumPy, JAX and Torch; optional CUDA
+regressions need actual suitable hardware and do not run in CPU CI.</p>
 <p>A provider <code>PreparedExecution</code> records the array namespace of its prepare-time
 samples, because the namespace selects the solver path (NumPy: eager stepping
 loop; JAX: compact scan). An executor prepared with NumPy arrays accepts JAX
