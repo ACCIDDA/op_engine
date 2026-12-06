@@ -97,6 +97,7 @@ def main() -> int:
             if args.compiler_contract
             else [
                 "tests/op_engine/test_backend_qualification.py",
+                "tests/op_engine/test_native_ensemble.py",
                 "tests/op_engine/test_sensitivities.py",
                 "tests/op_engine/test_explicit_forcing.py",
                 "tests/op_engine/test_impulses.py",
