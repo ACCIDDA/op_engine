@@ -181,10 +181,17 @@ def test_prepared_previous_table_parameter_gradient() -> None:
 
     def final(rates: Array) -> Array:
         return prepared(
-            {}, {"start": jnp.asarray(1.0), "zero": jnp.asarray(0.0), "rate": rates}
+            {},
+            {
+                "start": jnp.asarray(1.0, dtype=rates.dtype),
+                "zero": jnp.asarray(0.0, dtype=rates.dtype),
+                "rate": rates,
+            },
         )[-1, 1]
 
-    value, gradient = jax.jit(jax.value_and_grad(final))(jnp.asarray([1.0, 0.0, 2.0]))
+    value, gradient = jax.jit(jax.value_and_grad(final))(
+        jnp.asarray([1.0, 0.0, 2.0], dtype=jnp.float32)
+    )
     expected = math.exp(-1.7)
     np.testing.assert_allclose(value, expected, rtol=3e-6)
     np.testing.assert_allclose(
@@ -205,10 +212,15 @@ def test_numpy_prepared_executor_explains_eager_jax_arrays() -> None:
 
     def final(rates: Array) -> Array:
         return prepared(
-            {}, {"start": jnp.asarray(1.0), "zero": jnp.asarray(0.0), "rate": rates}
+            {},
+            {
+                "start": jnp.asarray(1.0, dtype=rates.dtype),
+                "zero": jnp.asarray(0.0, dtype=rates.dtype),
+                "rate": rates,
+            },
         )[-1, 1]
 
-    rates = jnp.asarray([1.0, 0.0, 2.0])
+    rates = jnp.asarray([1.0, 0.0, 2.0], dtype=jnp.float32)
     with pytest.raises(ValueError, match=r"prepared with non-JAX") as excinfo:
         final(rates)
     message = str(excinfo.value)

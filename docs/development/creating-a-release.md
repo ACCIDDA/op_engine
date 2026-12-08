@@ -143,3 +143,36 @@ After the archive ingests a new release, verify its tag, version, creators,
 licenses, source archive, exact DOI, and concept DOI. Submit the published
 record to the ACCIDDA community for curator review. Account linking, repository
 enablement, community submission, and acceptance remain manual operations.
+
+
+## Provider publication
+
+The prepared provider 0.10.0 pins the already published `op-engine==0.10.0`.
+PyPI currently serves provider 0.8.0; source version declarations alone do not
+mean that the provider is released. The provider fixes on current main belong
+in the first 0.10.0 publication.
+
+Run `python scripts/release_validate.py --scope provider` and
+`just build-all-provider`, obtain independent review and green current-head CI,
+then dispatch `release-provider.yaml` with `publish-target=none` and
+`create-github-release=false`. Production dispatch requires authoritative main.
+Configure the separate PyPI trusted publisher for owner `ACCIDDA`, repository
+`op_engine`, workflow `release-provider.yaml`, without a GitHub environment.
+Coordinate with FlepiMoP2 maintainers before production publication and verify
+that PyPI serves both provider artifacts afterwards. Its tag is
+`flepimop2-op_engine-v0.10.0`; core tags are unchanged.
+
+### Provider dependency qualification
+
+The declared FlepiMoP floor and the pinned development revision exercise different
+contracts. Run the installed-wheel baseline at the published floor, then the
+complete integration suite at the pinned revision. Record the exact versions and
+backend matrix. New simulator array-broker tests require FlepiMoP's `ArrayBackend`
+interface; they must not prevent older supported integration cases from collecting.
+A skipped newer broker case does not qualify that interface at the floor.
+
+Before publishing the provider, resolve any native-array failure in the declared
+supported dependency range or explicitly narrow the supported contract and its
+metadata. In particular, a successful NumPy run does not qualify Torch parameter
+handling in the underlying framework. Coordinate any necessary FlepiMoP release
+before advertising the newer contract in a published provider.

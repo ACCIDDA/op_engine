@@ -18,14 +18,21 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | How does splitting affect a spatial numerical result? | [Chemostat comparison](https://accidda.github.io/op_engine/latest/guides/chemostat-pde/) | Reproduce the stated model, mesh and error reference. |
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
-The published provider version `0.10.0` requires `op-engine==0.10.0`. To work
-from the development source, run from the repository root:
+The prepared provider version `0.10.0` requires `op-engine==0.10.0`. It has
+not yet been published; the PyPI provider remains `0.8.0`. To work from the
+development source, run from the repository root:
 
 ```bash
 just provider-sync
 ```
 
 The development environment also supplies optional `op_system` integration.
+Published FlepiMoP `0.3.0` and the pinned source revision are qualified separately.
+The newer simulator array-broker interface and native Torch `ParameterValue`
+handling require the newer framework implementation; the minimum dependency does
+not establish those contracts. Coordinate its release before using an entirely
+PyPI-installed stack for those paths. See the repository's provider release guide
+for the compatibility checks and publication gate.
 
 For systems supplied by `flepimop2-op_system`, the provider consumes the
 compiled `state_names`, `initial_state`, and `axis_labels` options to assemble
@@ -44,8 +51,8 @@ the state namespace when it evaluates the RHS, so a JAX state can safely consume
 static NumPy parameters without moving the evolving state back to the host.
 
 The `just provider-sync` source-development environment installs the JAX runtime
-used for portable fixed-step JIT and differentiation. The published
-`flepimop2-op_engine[jax]==0.10.0` extra installs the JAX runtime alongside
+used for portable fixed-step JIT and differentiation. Once published, the
+`flepimop2-op_engine[jax]==0.10.0` extra will install the JAX runtime alongside
 the provider.
 
 Diffrax is not required for JAX differentiation of fixed-step Euler, Heun, RK4,

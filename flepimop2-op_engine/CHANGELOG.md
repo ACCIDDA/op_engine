@@ -5,15 +5,19 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-08
+
+Prepared provider release with `op-engine==0.10.0`.
+
 ### Fixed
+
+- Keep prepared table test inputs at their declared dtype when JAX x64 is enabled;
+  collect published-FlepiMoP integration tests independently of the newer simulator
+  array-broker contract.
 
 - Use core namespace discovery for native PyTree arrays and create provider
   evaluation-time columns on the state-history device, including native Torch
   and CuPy histories (#307).
-
-## [0.10.0] - 2026-12-03
-
-Synchronized release with `op-engine==0.10.0`.
 
 ### Changed
 
