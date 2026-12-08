@@ -30,11 +30,12 @@ from flepimop2.parameter.abc import ParameterValue
 from flepimop2.parameter.sparse_table import SparseTableParameter
 from flepimop2.simulator import Simulator
 from flepimop2.system.op_system import OpSystemSystem
-from flepimop2.typing import ArrayBackend, StateChangeEnum
+from flepimop2.typing import StateChangeEnum
 from op_engine import FiringRecorder, SSASample
 from op_engine.matrix_ops import build_advection_matrix, build_diffusion_matrix
 
 import flepimop2.engine.op_engine as provider
+from flepimop2 import typing as flepi_typing
 from flepimop2.engine.op_engine import (
     ExecutionMode,
     OpEngineEngineConfig,
@@ -121,12 +122,16 @@ def test_simulator_runs_real_op_system_with_shared_seed_parameter() -> None:
     )
 
 
-@pytest.mark.parametrize("backend", [ArrayBackend.NUMPY, ArrayBackend.JAX])
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
 def test_simulator_preserves_parameter_namespace_for_any_backend(
-    backend: ArrayBackend,
+    backend: str,
 ) -> None:
     """The pending flepimop2 broker preserves inputs for the portable engine."""
-    xp = pytest.importorskip("jax.numpy") if backend is ArrayBackend.JAX else np
+    if not hasattr(flepi_typing, "ArrayBackend"):
+        pytest.skip(
+            "This simulator broker contract requires the newer FlepiMoP array API."
+        )
+    xp = pytest.importorskip("jax.numpy") if backend == "jax" else np
 
     system = OpSystemSystem(
         spec={
@@ -153,9 +158,9 @@ def test_simulator_preserves_parameter_namespace_for_any_backend(
         },
     )
 
-    assert engine.backend is ArrayBackend.ANY
+    assert engine.backend is flepi_typing.ArrayBackend.ANY
     assert result.__array_namespace__() is xp
-    if backend is ArrayBackend.JAX:
+    if backend == "jax":
         jax = pytest.importorskip("jax")
         assert isinstance(result, jax.Array)
     np.testing.assert_allclose(
@@ -1644,52 +1649,62 @@ def test_hybrid_float32_forcing_uses_native_boundaries(order: str) -> None:
 
 def test_hybrid_float32_rejects_collapsed_forcing_segments() -> None:
     """A breakpoint and output time collapsing in state precision fail early."""
+    jax = pytest.importorskip("jax")
     jnp = pytest.importorskip("jax.numpy")
-    system = _single_reaction_system()
-    engine = OpEngineFlepimop2Engine(
-        state_change=StateChangeEnum.FLOW,
-        config=OpEngineEngineConfig(
-            mode=ExecutionMode.HYBRID,
-            stochastic_reactions=("infect",),
-            forcing_breakpoints=(0.7,),
-        ),
-    )
-    sampler = _RecordingZeroPoissonSampler()
-    with pytest.raises(ValueError, match=r"forcing.*distinct|forcing.*collapse"):
-        engine.run(
-            system,
-            np.asarray([0.69999999, 1.0]),
-            _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
-            {"beta": _scalar(0.1)},
-            poisson_sampler=sampler,
+    enable_x64 = getattr(jax, "enable_x64", None)
+    if enable_x64 is None:
+        enable_x64 = jax.experimental.enable_x64
+    with enable_x64(new_val=False):
+        system = _single_reaction_system()
+        engine = OpEngineFlepimop2Engine(
+            state_change=StateChangeEnum.FLOW,
+            config=OpEngineEngineConfig(
+                mode=ExecutionMode.HYBRID,
+                stochastic_reactions=("infect",),
+                forcing_breakpoints=(0.7,),
+            ),
         )
-    assert sampler.indices == []
+        sampler = _RecordingZeroPoissonSampler()
+        with pytest.raises(ValueError, match=r"forcing.*distinct|forcing.*collapse"):
+            engine.run(
+                system,
+                np.asarray([0.69999999, 1.0]),
+                _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
+                {"beta": _scalar(0.1)},
+                poisson_sampler=sampler,
+            )
+        assert sampler.indices == []
 
 
 def test_hybrid_float32_rejects_adjacent_forcing_coordinates() -> None:
     """Adjacent coordinates leave no representable one-sided stage time."""
+    jax = pytest.importorskip("jax")
     jnp = pytest.importorskip("jax.numpy")
-    first = np.float32(0.7)
-    second = np.nextafter(first, np.float32(np.inf))
-    system = _single_reaction_system()
-    engine = OpEngineFlepimop2Engine(
-        state_change=StateChangeEnum.FLOW,
-        config=OpEngineEngineConfig(
-            mode=ExecutionMode.HYBRID,
-            stochastic_reactions=("infect",),
-            forcing_breakpoints=(float(first), float(second)),
-        ),
-    )
-    sampler = _RecordingZeroPoissonSampler()
-    with pytest.raises(ValueError, match=r"forcing.*representable"):
-        engine.run(
-            system,
-            np.asarray([0.0, 1.0]),
-            _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
-            {"beta": _scalar(0.1)},
-            poisson_sampler=sampler,
+    enable_x64 = getattr(jax, "enable_x64", None)
+    if enable_x64 is None:
+        enable_x64 = jax.experimental.enable_x64
+    with enable_x64(new_val=False):
+        first = np.float32(0.7)
+        second = np.nextafter(first, np.float32(np.inf))
+        system = _single_reaction_system()
+        engine = OpEngineFlepimop2Engine(
+            state_change=StateChangeEnum.FLOW,
+            config=OpEngineEngineConfig(
+                mode=ExecutionMode.HYBRID,
+                stochastic_reactions=("infect",),
+                forcing_breakpoints=(float(first), float(second)),
+            ),
         )
-    assert sampler.indices == []
+        sampler = _RecordingZeroPoissonSampler()
+        with pytest.raises(ValueError, match=r"forcing.*representable"):
+            engine.run(
+                system,
+                np.asarray([0.0, 1.0]),
+                _named_initial_state(system, (jnp.asarray(10.0), jnp.asarray(0.0))),
+                {"beta": _scalar(0.1)},
+                poisson_sampler=sampler,
+            )
+        assert sampler.indices == []
 
 
 @pytest.mark.parametrize("order", ["drift-first", "jump-first"])
@@ -2457,14 +2472,14 @@ def test_hybrid_direct_ssa_records_jumps_not_residual_flow() -> None:
     "method", [StochasticMethod.TAU_LEAPING, StochasticMethod.ADAPTIVE_TAU_LEAPING]
 )
 @pytest.mark.parametrize("mode", [ExecutionMode.STOCHASTIC, ExecutionMode.HYBRID])
-@pytest.mark.parametrize("backend", [ArrayBackend.NUMPY, ArrayBackend.JAX])
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
 def test_provider_tau_records_accepted_firings(
     method: StochasticMethod,
     mode: ExecutionMode,
-    backend: ArrayBackend,
+    backend: str,
 ) -> None:
     """Both modes and leap methods record accepted firings without changing paths."""
-    xp = pytest.importorskip("jax.numpy") if backend is ArrayBackend.JAX else np
+    xp = pytest.importorskip("jax.numpy") if backend == "jax" else np
     system = _single_reaction_system(complete_reactants=True)
     engine = OpEngineFlepimop2Engine(
         state_change=StateChangeEnum.FLOW,

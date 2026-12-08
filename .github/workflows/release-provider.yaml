@@ -75,6 +75,17 @@ jobs:
           uv run python scripts/release_validate.py \
             --scope provider \
             --github-output "${GITHUB_OUTPUT}"
+      - name: 'Verify existing release tag source'
+        run: |
+          set -euo pipefail
+          if git show-ref --verify --quiet "refs/tags/${RELEASE_TAG}"; then
+            if [ "$(git rev-parse "${RELEASE_TAG}^{commit}")" != "${GITHUB_SHA}" ]; then
+              echo 'Existing release tag does not match the validated source commit.' >&2
+              exit 1
+            fi
+          fi
+        env:
+          RELEASE_TAG: '${{ steps.validate-version.outputs.release-tag }}'
       - name: 'Run provider release build validation'
         run: 'just build-all-provider'
         env:
