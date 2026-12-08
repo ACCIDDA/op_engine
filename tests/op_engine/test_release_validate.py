@@ -188,8 +188,14 @@ def test_public_docs_distinguish_release_lifecycle_from_compatible_pair() -> Non
                 "does not publish a provider release",
             )
         else:
-            # Synchronized release: provider published at the same version as core.
-            required[root_readme] += (f"published provider is `{provider_version}`",)
+            # Matching source versions do not establish PyPI publication.
+            prepared = f"prepared provider is `{provider_version}`"
+            if prepared in " ".join(root_readme.read_text("utf-8").split()):
+                required[root_readme] += (prepared, "separate workflow")
+            else:
+                required[root_readme] += (
+                    f"published provider is `{provider_version}`",
+                )
             required[provider / "README.md"] = (
                 "independent release lifecycles",
                 "depends on the exact matching `op-engine` version",
