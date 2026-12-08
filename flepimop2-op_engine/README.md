@@ -27,6 +27,12 @@ just provider-sync
 ```
 
 The development environment also supplies optional `op_system` integration.
+Published FlepiMoP `0.3.0` and the pinned source revision are qualified separately.
+The newer simulator array-broker interface and native Torch `ParameterValue`
+handling require the newer framework implementation; the minimum dependency does
+not establish those contracts. Coordinate its release before using an entirely
+PyPI-installed stack for those paths. See the repository's provider release guide
+for the compatibility checks and publication gate.
 
 For systems supplied by `flepimop2-op_system`, the provider consumes the
 compiled `state_names`, `initial_state`, and `axis_labels` options to assemble
