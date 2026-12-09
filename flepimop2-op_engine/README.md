@@ -18,9 +18,8 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | How does splitting affect a spatial numerical result? | [Chemostat comparison](https://accidda.github.io/op_engine/latest/guides/chemostat-pde/) | Reproduce the stated model, mesh and error reference. |
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
-The prepared provider version `0.10.0` requires `op-engine==0.10.0`. It has
-not yet been published; the PyPI provider remains `0.8.0`. To work from the
-development source, run from the repository root:
+The published provider version `0.10.0` requires `op-engine==0.10.0`.
+For development from source, run from the repository root:
 
 ```bash
 just provider-sync
