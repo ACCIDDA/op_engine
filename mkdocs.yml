@@ -46,6 +46,7 @@ markdown_extensions:
 # Navigation structure
 nav:
   - Home: index.md
+  - Model-class qualification: guides/model-class-qualification.md
   - Capabilities and example checks: guides/capabilities.md
   - Development:
       - Execution Roadmap: development/execution-roadmap.md

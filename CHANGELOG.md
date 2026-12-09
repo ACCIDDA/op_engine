@@ -5,6 +5,14 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- Qualify the published engine 0.10.0/system 0.11.0 pair with an isolated analytic
+  transfer/inference control, independent SciPy reference, fixed-step and tolerance
+  refinement, frozen-mesh first derivatives and incompatible-replay refusal.
+- Document model-class execution/derivative boundaries and distinguish published
+  provider dependencies from newer framework integration contracts.
+
 ### Fixed
 
 - Restore provider trusted-publisher compatibility by selecting independent core

@@ -150,10 +150,9 @@ enablement, community submission, and acceptance remain manual operations.
 
 ## Provider publication
 
-The prepared provider 0.10.0 pins the already published `op-engine==0.10.0`.
-PyPI currently serves provider 0.8.0; source version declarations alone do not
-mean that the provider is released. The provider fixes on current main belong
-in the first 0.10.0 publication.
+The published provider 0.10.0 pins `op-engine==0.10.0`. Both distributions
+are available on PyPI. Future provider versions still require independent
+qualification and publication; source declarations alone do not establish a release.
 
 Run `python scripts/release_validate.py --scope provider` and
 `just build-all-provider`, obtain independent review and green current-head CI,
