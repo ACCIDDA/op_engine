@@ -19,6 +19,8 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
 The published provider version `0.10.0` requires `op-engine==0.10.0`.
+The prepared provider `0.10.1` requires `op-engine==0.10.1`; publish that core
+first and then publish the provider separately.
 For development from source, run from the repository root:
 
 ```bash
@@ -51,7 +53,7 @@ static NumPy parameters without moving the evolving state back to the host.
 
 The `just provider-sync` source-development environment installs the JAX runtime
 used for portable fixed-step JIT and differentiation. Once published, the
-`flepimop2-op_engine[jax]==0.10.0` extra will install the JAX runtime alongside
+`flepimop2-op_engine[jax]==0.10.1` extra will install the JAX runtime alongside
 the provider.
 
 Diffrax is not required for JAX differentiation of fixed-step Euler, Heun, RK4,

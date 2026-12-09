@@ -5,6 +5,8 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-09
+
 - Expand the model-class matrix with explicit JIT/AD, adaptivity/replay,
   candidate inference-target categories, evidence links and deferred scope (#289).
 
