@@ -5,6 +5,12 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore provider trusted-publisher compatibility by selecting independent core
+  or provider pipelines in `release.yaml`; provider releases skip core uploads
+  and reject core documentation deployment.
+
 ## [0.10.0] - 2026-12-03
 
 ### Added

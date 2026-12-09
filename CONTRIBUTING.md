@@ -100,9 +100,9 @@ core step kernel from framework execution. Describe hardware for GPU reports.
 ## Releases, documentation and citation
 
 `op_engine` can be released independently of its optional
-`flepimop2-op_engine` provider. The core workflow cannot publish the provider.
+`flepimop2-op_engine` provider. The default core scope cannot publish the provider.
 A provider release requires separate coordination with FlepiMoP2 maintainers,
-the exact corresponding `op-engine==X.Y.Z`, and a separate reviewed workflow. See
+the exact corresponding `op-engine==X.Y.Z`, and the reviewed provider scope in `release.yaml`. See
 [creating a release](docs/development/creating-a-release.md); merging readiness
 work is separate from publishing or archiving a release.
 
