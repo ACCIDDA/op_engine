@@ -2261,82 +2261,112 @@
 and <a href="../capabilities/">capability guide</a>. A namespace-preserving callback alone does
 not qualify every solver, transformation or model class. The target descriptions
 below describe numerical outputs, not likelihoods or statistical guarantees.</p>
+<p>The matrix records qualified boundaries, rather than treating an array namespace
+as blanket support. <strong>Selected</strong> means only the methods, dtypes and transforms
+in the linked evidence. Required hardware evidence is CPU; no row qualifies GPU
+execution. A live adaptive discovery path and differentiation of a frozen mesh
+are separate operations.</p>
 <table>
 <thead>
 <tr>
-<th>Class</th>
-<th>Available execution</th>
-<th>Native arrays and transformations</th>
-<th>Numerical target and remaining limits</th>
+<th>Model class</th>
+<th>Methods / namespace boundary</th>
+<th>JIT / differentiation</th>
+<th>Adaptivity / replay</th>
+<th>Candidate inference target / evidence</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Smooth ODE</td>
-<td>Explicit, IMEX, linearly implicit, SDIRK and multistep families</td>
-<td>NumPy/JAX/CPU Torch qualification is method-specific; selected explicit fixed/frozen paths support compiled loops and AD</td>
-<td>Discretized deterministic trajectory. A live adaptive controller and a differentiated frozen mesh have different contracts.</td>
+<td>Explicit, IMEX, linearly implicit, SDIRK and multistep families; selected NumPy/JAX/CPU Torch contracts</td>
+<td>Selected JAX fixed/frozen compiled loops and discrete AD; selected eager Torch AD; live Python controller is not JIT</td>
+<td>Live discovery and frozen replay method-specific; BDF2 fixed uniform grid only</td>
+<td><code>deterministic_approximation</code>; <a href="../backend-qualification/#method-and-execution-matrix">method/dtype/transform matrix</a>, <a href="../solver-methods/">solver constraints</a></td>
 </tr>
 <tr>
-<td>Spatial/operator models</td>
-<td>Structured states, operator actions and splitting</td>
-<td>Operator/backend-specific qualification; see the PDE examples</td>
-<td>Spatial discretization, boundaries and time error remain separate. No generic adaptive mesh claim.</td>
+<td>Spatial/operator-split</td>
+<td>Structured states, native dense operators and splitting; SciPy sparse acceleration is a separate NumPy contract</td>
+<td>Selected JAX/Torch state/coefficient derivatives; static geometry and method choices; host factories need not accept traced step sizes</td>
+<td>Selected adaptive/frozen structured fixtures; no generic adaptive spatial mesh</td>
+<td><code>deterministic_approximation</code> with space, boundary and time controls; <a href="https://github.com/ACCIDDA/op_engine/blob/758c294bde2081f89f47212b062719144376ab4a/tests/op_engine/test_backend_qualification.py">structured matrix-exponential reference</a>, <a href="../backend-qualification/#ad-loops-sparse-acceleration-and-hardware">operator boundaries</a></td>
 </tr>
 <tr>
-<td>Nonlocal/integral structure</td>
-<td>Kernel and quadrature operators; compiler reductions</td>
-<td>Preserve declared axes, weights and namespace</td>
-<td>A finite quadrature approximation. Compiler history expressions do not establish a native delay driver.</td>
+<td>Nonlocal/integral</td>
+<td>Finite kernel/quadrature operators and compiler reductions; preserve declared axes/weights</td>
+<td>Callback/operator-specific, no class-wide JIT or derivative claim</td>
+<td>Time integration follows the chosen deterministic method; no delay driver inferred</td>
+<td><code>deterministic_approximation</code> with quadrature controls; <a href="../solver-methods/">model/solver guide</a>, <a href="../backend-qualification/">backend/operator limits</a></td>
 </tr>
 <tr>
 <td>Known-time impulses</td>
-<td>Explicit eager fixed/adaptive and frozen replay</td>
-<td>NumPy/JAX/CPU Torch values; bounded JAX/Torch derivatives for static times</td>
-<td>Post-map stored outputs; cached stages reset. Scan/sensitivity and unsupported method paths reject. No derivatives of event times.</td>
+<td>All four explicit methods; NumPy/JAX/CPU Torch values in both precisions</td>
+<td>Selected static unrolled JAX JIT/AD and eager Torch AD; no moving-time derivatives or scan claim</td>
+<td>Eager fixed/live adaptive/frozen replay; post-map stored outputs and stage reset</td>
+<td><code>deterministic_approximation</code> with static event policy; <a href="../solver-methods/#state-maps-at-known-times">state-map scope</a>, <a href="https://github.com/ACCIDDA/op_engine/blob/758c294bde2081f89f47212b062719144376ab4a/tests/op_engine/test_impulses.py">independent tests</a></td>
 </tr>
 <tr>
-<td>CTMC and approximate leaps</td>
-<td>Direct/thinning SSA, independent-clock banks, fixed/adaptive tau</td>
-<td>Native support is sampler-specific; independent banks are eager NumPy</td>
-<td>Random paths with method-specific exactness or approximation assumptions. Replay is not pathwise parameter differentiability.</td>
+<td>Jump-process stochastic</td>
+<td>Direct/thinning SSA, fixed/adaptive tau; sampler-specific native support, independent-clock banks eager NumPy</td>
+<td>No class-wide JIT or pathwise derivative qualification; replaying draws is not a derivative</td>
+<td>SSA event simulation or approximate adaptive leaps; stream replay needs method/config/draw-address identity</td>
+<td>No likelihood supplied; a qualified frozen-bank calculation may support <code>frozen_random_approximation</code>; <a href="../solver-methods/">sampler/method semantics</a>, <a href="../random-streams/">stream contracts</a></td>
 </tr>
 <tr>
 <td>Hybrid deterministic/CTMC</td>
-<td>Provider partition and scheduling contract</td>
-<td>See provider tests and hybrid guide</td>
-<td>Explicit splitting/scheduling approximation; not a general PDMP reset-map solver.</td>
+<td>Provider partition/schedule; ordinary hybrid methods retain documented jump/residual choices; forcing support specifically fixed-tau plus fixed explicit residual</td>
+<td>No class-wide JIT/AD claim</td>
+<td>Explicit splitting/scheduling approximation; forcing support limited to the documented path</td>
+<td>No likelihood supplied; deterministic and stochastic approximation identities both needed; <a href="https://github.com/ACCIDDA/op_engine/blob/758c294bde2081f89f47212b062719144376ab4a/flepimop2-op_engine/README.md">provider scope</a></td>
 </tr>
 <tr>
 <td>Constant-lag delay</td>
-<td>Planned: engine #284, system #183/#351</td>
-<td>No qualified native delay integration/JIT/AD path</td>
-<td>Existing compiler convolution/history metadata is insufficient to claim execution.</td>
+<td>Planned <a href="https://github.com/ACCIDDA/op_engine/issues/284">engine #284</a>, <a href="https://github.com/ACCIDDA/op_system/issues/183">system #183</a>/<a href="https://github.com/ACCIDDA/op_system/issues/351">#351</a></td>
+<td>No qualified delay JIT/AD</td>
+<td>No qualified native delay integration/replay contract</td>
+<td>None established; compiler history metadata is insufficient</td>
 </tr>
 <tr>
-<td>Discrete maps/chain-binomial</td>
-<td>Planned: engine #285, system #352</td>
-<td>Not a declared core model-class contract</td>
-<td>Do not silently interpret flow equations as maps or hazards as probabilities.</td>
+<td>Discrete maps / chain-binomial</td>
+<td>Planned <a href="https://github.com/ACCIDDA/op_engine/issues/285">engine #285</a>, <a href="https://github.com/ACCIDDA/op_system/issues/352">system #352</a></td>
+<td>Not qualified as a core model class</td>
+<td>No declared core map execution/replay contract</td>
+<td>None established; flow hazards are not map probabilities</td>
 </tr>
 <tr>
-<td>Diffusion noise/SDE</td>
-<td>Planned: engine #288, system #354</td>
-<td>No general Brownian-path execution/gradient contract</td>
-<td>Separate from PDE diffusion operators.</td>
+<td>Diffusion noise / SDE</td>
+<td>Planned <a href="https://github.com/ACCIDDA/op_engine/issues/288">engine #288</a>, <a href="https://github.com/ACCIDDA/op_system/issues/354">system #354</a></td>
+<td>No qualified Brownian-path or gradient contract</td>
+<td>No general SDE adaptivity/path replay contract</td>
+<td>None established; distinct from deterministic PDE diffusion</td>
 </tr>
 <tr>
-<td>Algebraic constraints, state-triggered resets</td>
-<td>Deferred: #290/#291</td>
-<td>No general DAE or root-found event contract</td>
-<td>Constraints metadata does not make a solver constraint-aware.</td>
+<td>Algebraic constraints / state-triggered resets</td>
+<td>Deferred <a href="https://github.com/ACCIDDA/op_engine/issues/290">#290</a>/<a href="https://github.com/ACCIDDA/op_engine/issues/291">#291</a></td>
+<td>No general DAE/root-found event transformation contract</td>
+<td>No qualified constraint-aware or root-triggered execution/replay</td>
+<td>None established; constraints metadata is not a solver</td>
 </tr>
 </tbody>
 </table>
-<p>The <a href="https://github.com/ACCIDDA/op_engine/issues/283">roadmap</a> tracks the remaining
-classes. For inference, record the selected numerical target, approximation and
-derivative scope explicitly; the table does not substitute for the consuming
-inference package's numerical-contract validation.</p>
+<p>The target names follow op_infer's
+<a href="https://github.com/ACCIDDA/op_infer/blob/b1dedb5edd1a2d8fe193fcb333f25a8a8d6d9a2e/src/op_infer/posterior.py">likelihood target record</a>.
+They are <strong>candidate categories for a separately qualified observation/likelihood
+wrapper</strong>, not engine return types or exactness certificates. A deterministic
+numerical trajectory is not automatically an analytic likelihood. An exact SSA
+path is not an evaluated marginal likelihood. Frozen streams alone do not
+construct an unbiased likelihood estimator or a qualified transition preserving
+the augmented target and its auxiliary state for <code>augmented_pseudo_marginal</code>.
+Qualified correlated auxiliary proposals are possible; rejected proposals must
+retain the current auxiliary state and likelihood estimate. No matrix row establishes
+that target. Parameter-dependent approximations and derivative targets must be
+recorded and qualified by the consumer.</p>
+<p>The <a href="https://github.com/ACCIDDA/op_engine/issues/283">model-class roadmap</a> and
+<a href="https://github.com/ACCIDDA/op_engine/issues/308">adaptive discovery work</a> retain
+separate acceptance criteria. The bounded CPU profiles do not establish the
+reported daily-forced GPU workload, a compiled controller, or production
+calibration performance. This documentation increment changes no solver,
+default, runtime dependency, supported model class or qualification result.</p>
 <h2 id="published-package-combinations">Published package combinations<a class="headerlink" href="#published-package-combinations" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
