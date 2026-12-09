@@ -5,6 +5,11 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-09
+
+- Require the matching `op-engine==0.10.1` core. Publish separately after
+  the core, retaining the existing provider integration contract.
+
 ## [0.10.0] - 2026-12-08
 
 Prepared provider release with `op-engine==0.10.0`.
