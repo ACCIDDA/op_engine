@@ -72,7 +72,8 @@ semantics across namespaces.
 The `flepimop2-op-engine` provider has an independent release lifecycle. The
 prepared provider is `0.10.1` and requires `op-engine==0.10.1`. Provider
 `0.10.0` is already published with its matching core pin. Publish the prepared
-provider through its separate workflow after core `0.10.1`. Run
+provider through `release.yaml` with `release-scope=provider` after core
+`0.10.1`. Run
 `just provider-sync` in this checkout for the source integration environment,
 including optional `op_system` fixtures.
 
