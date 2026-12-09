@@ -154,6 +154,9 @@ The published provider 0.10.0 pins `op-engine==0.10.0`. Both distributions
 are available on PyPI. Future provider versions still require independent
 qualification and publication; source declarations alone do not establish a release.
 
+The prepared provider 0.10.1 requires `op-engine==0.10.1`. Publish that core
+first, then publish the provider independently.
+
 Run `python scripts/release_validate.py --scope provider` and
 `just build-all-provider`, obtain independent review and green current-head CI,
 then dispatch `release.yaml` with `release-scope=provider`, `publish-target=none` and
@@ -162,7 +165,7 @@ Configure the separate PyPI trusted publisher for owner `ACCIDDA`, repository
 `op_engine`, workflow `release.yaml`, without a GitHub environment.
 Coordinate with FlepiMoP2 maintainers before production publication and verify
 that PyPI serves both provider artifacts afterwards. Its tag is
-`flepimop2-op_engine-v0.10.0`; core tags are unchanged.
+`flepimop2-op_engine-v0.10.1`; core tags use the separate `v<version>` namespace.
 
 ### Provider dependency qualification
 
