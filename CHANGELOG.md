@@ -587,3 +587,9 @@ versioning while the project remains pre-1.0.
 ## [0.1.1] - 2026-04-27
 
 - Initial PyPI release of `op-engine` and `flepimop2-op-engine`.
+
+### Manufactured heterogeneous adaptive qualification
+
+- Compare shared-clock, chunked and individual NumPy adaptive trajectories with
+  analytic and independent-solver controls, complete group attempts, actual RHS
+  work and separate setup/execution costs. Retain unresolved shared failures.
