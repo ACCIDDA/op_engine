@@ -5,6 +5,9 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Expand the model-class matrix with explicit JIT/AD, adaptivity/replay,
+  candidate inference-target categories, evidence links and deferred scope (#289).
+
 ### Added
 
 - Qualify the published engine 0.10.0/system 0.11.0 pair with an isolated analytic
