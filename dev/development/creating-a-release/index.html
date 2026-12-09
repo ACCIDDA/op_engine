@@ -658,6 +658,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#shared-trusted-publisher-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared trusted-publisher workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2436,6 +2447,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#shared-trusted-publisher-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared trusted-publisher workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2456,8 +2478,8 @@
 <h1 id="creating-a-release">Creating A Release<a class="headerlink" href="#creating-a-release" title="Permanent link">&para;</a></h1>
 <p>This guide covers releases of the independently usable <code>op_engine</code> core. The
 repository also contains the <code>flepimop2-op_engine</code> provider, but the core release
-workflow does not build or publish it. A provider release requires separate
-coordination with FlepiMoP2's maintainers and a deliberately separate workflow.</p>
+scope does not build or publish it. A provider release requires separate
+coordination with FlepiMoP2's maintainers and <code>release-scope=provider</code> in the same workflow.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>You have write access to the <a href="https://github.com/ACCIDDA/op_engine"><code>ACCIDDA/op_engine</code></a> repository.</li>
@@ -2474,7 +2496,7 @@ coordination with FlepiMoP2's maintainers and a deliberately separate workflow.<
 <li><code>pyproject.toml</code></li>
 </ul>
 <p>The provider's source version and dependency declaration are intentionally not
-part of this release unit. Do not use this workflow to publish the provider.</p>
+part of this release unit. Use <code>release-scope=provider</code> for the separate provider release unit.</p>
 <h2 id="2-run-the-local-release-preflight">2. Run The Local Release Preflight<a class="headerlink" href="#2-run-the-local-release-preflight" title="Permanent link">&para;</a></h2>
 <p>Use the local pre-release target before dispatching the release workflow:</p>
 <pre><code class="language-shell">just release-validate-core
@@ -2491,6 +2513,7 @@ without publishing anything:</p>
 <pre><code class="language-shell">gh workflow run release.yaml \
   --repo ACCIDDA/op_engine \
   --ref &lt;branch-name&gt; \
+  --field release-scope=core \
   --field publish-target=none \
   --field create-github-release=false \
   --field deploy-docs=false
@@ -2502,6 +2525,7 @@ deploying docs:</p>
 <pre><code class="language-shell">gh workflow run release.yaml \
   --repo ACCIDDA/op_engine \
   --ref &lt;branch-name&gt; \
+  --field release-scope=core \
   --field publish-target=testpypi \
   --field create-github-release=false \
   --field deploy-docs=false
@@ -2514,6 +2538,7 @@ deploying docs:</p>
 documentation:</p>
 <pre><code class="language-shell">gh workflow run release.yaml \
   --repo ACCIDDA/op_engine \
+  --field release-scope=core \
   --field publish-target=pypi \
   --field create-github-release=true \
   --field deploy-docs=true
@@ -2544,8 +2569,8 @@ deployment must provide the corresponding <code>v&lt;version&gt;</code> tag in <
 </ul>
 <p>For <code>publish-target=pypi</code>, configure the PyPI trusted publisher entry for the same repository and workflow file.</p>
 <p>The publisher entry applies only to the <code>op-engine</code> distribution. Publishing
-<code>flepimop2-op_engine</code> requires a separate reviewed workflow and its own trusted
-publisher configuration.</p>
+<code>flepimop2-op_engine</code> requires the reviewed <code>release-scope=provider</code> pipeline and its own trusted
+publisher configuration for the same <code>release.yaml</code> filename.</p>
 <h2 id="6-package-metadata">6. Package Metadata<a class="headerlink" href="#6-package-metadata" title="Permanent link">&para;</a></h2>
 <p>Published package metadata must use registry-compatible dependencies.</p>
 <p>Required CPU qualification is a separate release gate: run <code>just qualify</code> and
@@ -2566,10 +2591,10 @@ mean that the provider is released. The provider fixes on current main belong
 in the first 0.10.0 publication.</p>
 <p>Run <code>python scripts/release_validate.py --scope provider</code> and
 <code>just build-all-provider</code>, obtain independent review and green current-head CI,
-then dispatch <code>release-provider.yaml</code> with <code>publish-target=none</code> and
+then dispatch <code>release.yaml</code> with <code>release-scope=provider</code>, <code>publish-target=none</code> and
 <code>create-github-release=false</code>. Production dispatch requires authoritative main.
 Configure the separate PyPI trusted publisher for owner <code>ACCIDDA</code>, repository
-<code>op_engine</code>, workflow <code>release-provider.yaml</code>, without a GitHub environment.
+<code>op_engine</code>, workflow <code>release.yaml</code>, without a GitHub environment.
 Coordinate with FlepiMoP2 maintainers before production publication and verify
 that PyPI serves both provider artifacts afterwards. Its tag is
 <code>flepimop2-op_engine-v0.10.0</code>; core tags are unchanged.</p>
@@ -2585,6 +2610,23 @@ supported dependency range or explicitly narrow the supported contract and its
 metadata. In particular, a successful NumPy run does not qualify Torch parameter
 handling in the underlying framework. Coordinate any necessary FlepiMoP release
 before advertising the newer contract in a published provider.</p>
+<h2 id="shared-trusted-publisher-workflow">Shared trusted-publisher workflow<a class="headerlink" href="#shared-trusted-publisher-workflow" title="Permanent link">&para;</a></h2>
+<p>Both distributions publish through <code>release.yaml</code>; PyPI publisher identity includes
+the workflow filename. Select <code>release-scope=core</code> (the default) or
+<code>release-scope=provider</code>. Each scope has separate validation, artifacts, OIDC
+upload and release-tag jobs. A provider dispatch skips every core job and cannot
+re-upload the existing core. Provider dispatches must set <code>deploy-docs=false</code>;
+only core releases deploy core documentation. The former <code>release-provider.yaml</code>
+entry point has been removed. Existing provider publishers that authorize
+<code>release.yaml</code> can continue to use that identity, without a GitHub environment.</p>
+<p>For a provider dry run, use:</p>
+<pre><code class="language-shell">gh workflow run release.yaml --repo ACCIDDA/op_engine --ref &lt;reviewed-branch&gt; \
+  --field release-scope=provider --field publish-target=none \
+  --field create-github-release=false --field deploy-docs=false
+</code></pre>
+<p>After review, green CI and the dry run, publish from <code>main</code> with
+<code>publish-target=pypi</code> and <code>create-github-release=true</code>, retaining
+<code>release-scope=provider</code> and <code>deploy-docs=false</code>.</p>
 
 
 
