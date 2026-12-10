@@ -31,13 +31,17 @@ jobs:
         with:
           python-version: '3.12'
       - name: 'Qualify the published wheels, not the checkout'
-        run: 'uv run --script scripts/qualify_released_stack.py > released-stack.json'
+        run: |
+          uv run --script scripts/qualify_released_stack.py > released-stack.json
+          uv run --script scripts/qualify_current_released_stack.py > current-released-stack.json
       - name: 'Retain numerical qualification receipt'
         if: '${{ always() }}'
         uses: 'actions/upload-artifact@v7'
         with:
           name: 'released-stack-qualification'
-          path: 'released-stack.json'
+          path: |
+            released-stack.json
+            current-released-stack.json
           if-no-files-found: 'warn'
   published-core-provider:
     name: 'Published core provider compatibility (3.12)'

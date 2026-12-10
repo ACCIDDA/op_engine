@@ -207,14 +207,14 @@ def _qualify_regime(rate: float) -> dict[str, object]:  # noqa: PLR0914
     }
 
 
-def main() -> None:
+def main(*, release_pair: tuple[str, str] = ("0.10.0", "0.11.0")) -> None:
     """Emit a receipt only when every independently specified check passes.
 
     Raises:
         RuntimeError: The imported distributions are not the isolated release pair.
         AssertionError: An analytic or numerical qualification check fails.
     """
-    for name, expected in (("op-engine", "0.10.0"), ("op-system", "0.11.0")):
+    for name, expected in zip(("op-engine", "op-system"), release_pair, strict=True):
         if version(name) != expected:
             msg = f"Expected published {name}=={expected}"
             raise RuntimeError(msg)

@@ -18,9 +18,14 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | How does splitting affect a spatial numerical result? | [Chemostat comparison](https://accidda.github.io/op_engine/latest/guides/chemostat-pde/) | Reproduce the stated model, mesh and error reference. |
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
-The published provider version `0.10.0` requires `op-engine==0.10.0`.
-The prepared provider `0.10.1` requires `op-engine==0.10.1`; publish that core
-first and then publish the provider separately.
+The published provider version `0.10.1` requires `op-engine==0.10.1`.
+The historical provider `0.10.0` pins `op-engine==0.10.0`. Core and provider
+publication remain separate; install the exactly matched pair.
+
+The [published-floor campaign walkthrough](https://accidda.github.io/op_system/dev/guides/provider-campaign/)
+shows YAML module resolution, complete parameter requests, binding, execution and
+independent NumPy trajectory checks with system/provider 0.12.0. Its scalar
+NumPy control does not qualify newer native-array broker contracts.
 For development from source, run from the repository root:
 
 ```bash
