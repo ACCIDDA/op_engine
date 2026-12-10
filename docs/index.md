@@ -5,6 +5,22 @@ nonlocal integrals and mixing, compartmental models, ODEs and stochastic
 reaction networks. PDE and nonlocal fields use numerical grids and operators.
 The separate provider integrates with [`flepimop2`](https://github.com/ACCIDDA/flepimop2).
 
+## Choose a route
+
+| Goal | Start here |
+| --- | --- |
+| Run a first trajectory | [Getting started](guides/getting-started.md) |
+| Select a supported method/backend | [Solver matrix](guides/solver-methods.md) and [model-class map](guides/model-class-qualification.md) |
+| Check inference derivatives | [State and sensitivity accuracy](guides/state-and-sensitivity.md) and [replay scope](guides/replay-provenance.md) |
+| Use compiled adaptive execution | [Optional Diffrax boundary](guides/diffrax.md) |
+| Compare numerical costs | [Backend measurements](guides/backends.md) and [hierarchical measurements](guides/hierarchical-measurements.md) |
+
+Choose `latest` for the published release, an immutable numeric version for a
+specific release, or `dev` for public `main`. New development guides can describe
+interfaces and checks added after 0.10.1. Navigation separates deterministic
+execution, accuracy/derivatives, spatial/stochastic models, qualification and
+measurement, contributor material and API reference.
+
 Start with [Getting Started](guides/getting-started.md), then use
 [Choosing and configuring a solver](guides/solver-methods.md) to select a
 deterministic or stochastic method and its accuracy contract. The

@@ -1,5 +1,15 @@
 # flepimop2-op_engine
 
+[![Core/provider CI](https://github.com/ACCIDDA/op_engine/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/ACCIDDA/op_engine/actions/workflows/ci.yaml)
+[![Provider PyPI](https://img.shields.io/pypi/v/flepimop2-op-engine)](https://pypi.org/project/flepimop2-op-engine/)
+[![Docs](https://img.shields.io/badge/docs-provider-blue)](https://accidda.github.io/op_engine/dev/)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/LICENSE)
+
+Published provider `0.10.1` requires `op-engine==0.10.1`. Use
+[release documentation](https://accidda.github.io/op_engine/latest/) for the
+published pair; development links below can describe newer source interfaces.
+
+
 Provider-specific release notes are maintained in the
 [provider changelog](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/CHANGELOG.md).
 Core `op-engine` releases have an independent lifecycle and do not publish this
@@ -8,7 +18,7 @@ provider.
 The provider connects structured PDE/field and nonlocal operators, compartmental
 dynamics and reaction networks to the numerical core. Model geometry and
 discretization, deterministic/stochastic partitioning and backend qualification
-remain explicit contracts; see the [model-class map](../docs/guides/capabilities.md).
+remain explicit contracts; see the [model-class map](https://accidda.github.io/op_engine/dev/guides/capabilities/).
 
 Provider package that adapts `op_engine` to `flepimop2`.
 
@@ -57,8 +67,8 @@ the state namespace when it evaluates the RHS, so a JAX state can safely consume
 static NumPy parameters without moving the evolving state back to the host.
 
 The `just provider-sync` source-development environment installs the JAX runtime
-used for portable fixed-step JIT and differentiation. Once published, the
-`flepimop2-op_engine[jax]==0.10.1` extra will install the JAX runtime alongside
+used for portable fixed-step JIT and differentiation. The published
+`flepimop2-op-engine[jax]==0.10.1` extra installs that optional runtime alongside
 the provider.
 
 Diffrax is not required for JAX differentiation of fixed-step Euler, Heun, RK4,
@@ -264,7 +274,7 @@ Opt-in `block_schedule: independent` discovers each proven block separately.
 ODE steps; `serial` replays one block per batch. `block_batch_size` limits the
 size of independent batches. Each member retains its own mesh, context and
 array-valued replay evidence, including through prepared execution. See the
-[independent schedule guide](../docs/guides/independent-block-schedules.md) for
+[independent schedule guide](https://accidda.github.io/op_engine/dev/guides/independent-block-schedules/) for
 configuration, freshness checks, memory and compilation costs. Until
 flepimop2 defines a structured engine-result contract, the provider flattens
 only the completed history at its public `(time, state...)` result boundary.
@@ -279,7 +289,7 @@ median runtime, host allocation peaks, and device peak bytes (when reported by
 the JAX backend) as the number of independent blocks grows. The script emits
 CSV so scaling records can be retained alongside migration decisions. The
 phase-separated fixed/adaptive, NumPy/JAX, gradient, SciPy, and optional
-Diffrax matrix is documented in [`benchmarks/README.md`](benchmarks/README.md).
+Diffrax matrix is documented in [`benchmarks/README.md`](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/benchmarks/README.md).
 
 The provider advertises every canonical `CoreSolver` method. Fully nonlinear
 `sdirk2` reads its distinct full flattened Jacobian from
@@ -301,7 +311,7 @@ replay execution. Replay records the union and rejects changes or crossing
 meshes. Other deterministic methods reject nonempty declarations; hybrid
 fixed-tau support is described below. Earlier deterministic paths ignored
 producer metadata. See the core
-[forcing guide](../docs/guides/solver-methods.md#known-deterministic-forcing-jumps)
+[forcing guide](https://accidda.github.io/op_engine/dev/guides/solver-methods/#known-deterministic-forcing-jumps)
 for cache, precision, functional-driver and differentiation limits.
 
 ### Adaptive schedule replay
@@ -766,7 +776,7 @@ channels in replicate mode, with the replicate dimension separate.
 Tau recording requires `op-engine>=0.10.0` for bulk firing-count support.
 With an older installed core, ordinary unrecorded tau runs remain available,
 and requesting tau recording fails early.
-See the core [independent-bank guide](../docs/guides/replicate-ssa.md) for exactness,
+See the core [independent-bank guide](https://accidda.github.io/op_engine/dev/guides/replicate-ssa/) for exactness,
 stream/version boundaries, shapes, tests and standalone measurements.
 
 ### Bounded thinning SSA

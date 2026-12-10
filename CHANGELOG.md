@@ -5,6 +5,9 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Refresh core/provider README status, badges and workflow links; organize user
+  documentation around tasks and distinguish released from development source.
+
 - Connect the equilibrium state/sensitivity counterexample to a reproducible
   five-case plot and clarify released versus historical qualification versions.
 

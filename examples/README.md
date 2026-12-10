@@ -1,5 +1,9 @@
 # Examples
 
+Return to the [repository overview](../README.md),
+[development documentation](https://accidda.github.io/op_engine/dev/) or
+[CI checks](https://github.com/ACCIDDA/op_engine/actions/workflows/ci.yaml).
+
 These executable examples show particular `op_engine` interfaces on small,
 bounded problems. They are demonstrations of those interfaces and fixtures,
 not general validation of a model, discretization, solver, or scientific
@@ -86,3 +90,16 @@ larger examples.
 
 [`illustration_artifacts.py`](illustration_artifacts.py) is a shared helper for
 reproducible documentation artifacts rather than a standalone model example.
+
+## Adaptive accuracy and full costs
+
+The [state and sensitivity guide](../docs/guides/state-and-sensitivity.md) connects
+the five-case compiled adaptive control and its retained adverse equilibrium
+result. Its executable source is
+[`benchmarks/compiled_adaptive.py`](../benchmarks/compiled_adaptive.py), with
+[`plot_equilibrium.py`](../benchmarks/plot_equilibrium.py) for the checked figure.
+State accuracy and agreement between AD modes do not establish sensitivity
+accuracy. See the [Diffrax boundary](../docs/guides/diffrax.md) and the
+[provider benchmark index](../flepimop2-op_engine/benchmarks/README.md) for
+separate qualification and setup/compilation/reuse costs. These newer guides
+and controls follow development source, not the immutable 0.10.1 docs.
