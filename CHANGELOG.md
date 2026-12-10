@@ -5,6 +5,10 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Add a standalone heterogeneous CPU replay lifecycle benchmark and on-site
+  worked vignette preserving own meshes, stage costs, original indices, raw
+  adverse results and refresh controls; add a worked-vignette entry point.
+
 - Refresh core/provider README status, badges and workflow links; organize user
   documentation around tasks and distinguish released from development source.
 

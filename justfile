@@ -106,6 +106,8 @@ build-test-core:
 	cp -R tests "${CLEANROOM}/tests"
 	cp -R scripts "${CLEANROOM}/scripts"
 	cp -R examples "${CLEANROOM}/examples"
+	mkdir -p "${CLEANROOM}/docs/assets"
+	cp -R docs/assets/replay-lifecycle "${CLEANROOM}/docs/assets/"
 	mkdir -p "${CLEANROOM}/.github/workflows"
 	cp .github/workflows/gh-pages.yaml .github/workflows/release.yaml "${CLEANROOM}/.github/workflows/"
 	cp README.md "${CLEANROOM}/README.md"
@@ -189,6 +191,7 @@ docs: api-reference figures-check
 # Verify generated vignette inputs and export identity; no plotting dependency.
 figures-check:
 	uv run python -m examples.illustrate_replicate_ssa --check
+	uv run python -m examples.illustrate_replay_lifecycle --check
 
 # Serve the documentation locally using `mkdocs`
 serve: api-reference

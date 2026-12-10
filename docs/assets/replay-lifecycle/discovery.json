@@ -1,0 +1,114 @@
+[
+  {
+    "index": 0,
+    "rate": 0.5,
+    "status": "completed",
+    "seconds": 0.0019153159810230136,
+    "steps": 5
+  },
+  {
+    "index": 1,
+    "rate": 5.0,
+    "status": "completed",
+    "seconds": 0.007948795013362542,
+    "steps": 34
+  },
+  {
+    "index": 2,
+    "rate": 1.0,
+    "status": "completed",
+    "seconds": 0.0024434600200038403,
+    "steps": 8
+  },
+  {
+    "index": 3,
+    "rate": 50.0,
+    "status": "completed",
+    "seconds": 0.02467988699208945,
+    "steps": 87
+  },
+  {
+    "index": 4,
+    "rate": 0.5,
+    "status": "completed",
+    "seconds": 0.0034712720080278814,
+    "steps": 5
+  },
+  {
+    "index": 5,
+    "rate": 5.0,
+    "status": "completed",
+    "seconds": 0.013338534015929326,
+    "steps": 34
+  },
+  {
+    "index": 6,
+    "rate": 1.0,
+    "status": "completed",
+    "seconds": 0.008059346000663936,
+    "steps": 8
+  },
+  {
+    "index": 7,
+    "rate": 50.0,
+    "status": "completed",
+    "seconds": 0.05090291201486252,
+    "steps": 87
+  },
+  {
+    "index": 8,
+    "rate": 0.5,
+    "status": "completed",
+    "seconds": 0.0032634050003252923,
+    "steps": 5
+  },
+  {
+    "index": 9,
+    "rate": 5.0,
+    "status": "completed",
+    "seconds": 0.00941622699610889,
+    "steps": 34
+  },
+  {
+    "index": 10,
+    "rate": 1.0,
+    "status": "completed",
+    "seconds": 0.0026796070160344243,
+    "steps": 8
+  },
+  {
+    "index": 11,
+    "rate": 50.0,
+    "status": "completed",
+    "seconds": 0.02129949801019393,
+    "steps": 87
+  },
+  {
+    "index": 12,
+    "rate": 0.5,
+    "status": "completed",
+    "seconds": 0.0022245339932851493,
+    "steps": 5
+  },
+  {
+    "index": 13,
+    "rate": 5.0,
+    "status": "completed",
+    "seconds": 0.008546103985281661,
+    "steps": 34
+  },
+  {
+    "index": 14,
+    "rate": 1.0,
+    "status": "completed",
+    "seconds": 0.0027077300183009356,
+    "steps": 8
+  },
+  {
+    "index": 15,
+    "rate": 50.0,
+    "status": "completed",
+    "seconds": 0.020832626993069425,
+    "steps": 87
+  }
+]

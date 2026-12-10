@@ -5,6 +5,9 @@ nonlocal integrals and mixing, compartmental models, ODEs and stochastic
 reaction networks. PDE and nonlocal fields use numerical grids and operators.
 The separate provider integrates with [`flepimop2`](https://github.com/ACCIDDA/flepimop2).
 
+Read the [worked vignettes](guides/worked-vignettes.md) for on-site models,
+figures, interpreted results and reproducible numerical controls.
+
 ## Choose a route
 
 | Goal | Start here |
