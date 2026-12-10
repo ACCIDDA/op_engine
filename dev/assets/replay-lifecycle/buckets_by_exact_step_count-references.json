@@ -1,0 +1,114 @@
+[
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 62
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 278
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 86
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 722
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 62
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 278
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 86
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 722
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 62
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 278
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 86
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 722
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 62
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 278
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 86
+  },
+  {
+    "state": "completed",
+    "success": true,
+    "status": 0,
+    "message": "The solver successfully reached the end of the integration interval.",
+    "nfev": 722
+  }
+]
