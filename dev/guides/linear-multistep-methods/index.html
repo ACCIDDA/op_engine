@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -684,6 +686,34 @@
     
   
     Optional Compiled Diffrax Terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-and-sensitivity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State and Sensitivity Accuracy
   
 
     
@@ -2261,10 +2291,10 @@
 <h1 id="linear-multistep-methods">Linear-multistep methods<a class="headerlink" href="#linear-multistep-methods" title="Permanent link">&para;</a></h1>
 <p><code>op_engine</code> represents constant-coefficient linear-multistep methods with the
 convention</p>
-<p>[
+<div class="arithmatex">\[
   \sum_{j=0}^{k} \alpha_j y_{n+1-j}
   = h \sum_{j=0}^{k} \beta_j f_{n+1-j}.
-]</p>
+\]</div>
 <p>The representation stores the complete <code>alpha</code> and <code>beta</code> vectors, formal
 order, state-history requirement, startup sequence, and uniform-step
 restriction together. The executable kernel currently supports the backward
@@ -2353,11 +2383,11 @@ and lifecycle work below exists.</p>
 <a href="https://sundials.readthedocs.io/en/latest/cvodes/Mathematics_link.html#ivp-solution">SUNDIALS BDF notes</a>
 state that BDF orders one and two are A-stable, while orders three through five
 are not. A NASA stability study reports the familiar BDF3
-(A(86.03^\circ)) sector rather than the full left half-plane
+<span class="arithmatex">\(A(86.03^\circ)\)</span> sector rather than the full left half-plane
 (<a href="https://ntrs.nasa.gov/api/citations/20100002944/downloads/20100002944.pdf">NASA/TM-2010-216189</a>).</p>
 <p>The repository test uses the weakly damped oscillatory mode
-(z=h\lambda=-0.001+i), obtainable from (\lambda=-1+1000i) and
-(h=0.001). A second mode at <code>-10000</code> makes the system stiff without changing
+<span class="arithmatex">\(z=h\lambda=-0.001+i\)</span>, obtainable from <span class="arithmatex">\(\lambda=-1+1000i\)</span> and
+<span class="arithmatex">\(h=0.001\)</span>. A second mode at <code>-10000</code> makes the system stiff without changing
 this recurrence calculation. The largest BDF2 recurrence root is about
 <code>0.9328</code>; BDF3's is about <code>1.0429</code>. Thus BDF3 grows this mode while both the
 exact solution and BDF2 damp it. BDF2 is strongly dissipative here, so the
@@ -2430,6 +2460,12 @@ that incomplete interface safe.</p>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
       
     
   </body>

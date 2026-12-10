@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -684,6 +686,34 @@
     
   
     Optional Compiled Diffrax Terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-and-sensitivity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State and Sensitivity Accuracy
   
 
     
@@ -3037,9 +3067,9 @@ output is not currently exposed; the solver lands on and stores the requested
 output times instead of interpolating between accepted internal steps.</p>
 <h2 id="imex-methods-and-operator-factories">IMEX methods and operator factories<a class="headerlink" href="#imex-methods-and-operator-factories" title="Permanent link">&para;</a></h2>
 <p>IMEX methods solve a split system</p>
-<p>[
+<div class="arithmatex">\[
   y' = A(t, y)y + F(t, y),
-]</p>
+\]</div>
 <p>where the RHS callable supplies <code>F</code> and an operator factory supplies the
 implicit part. A resolved operator tuple is either <code>(L, R)</code> or
 <code>(predictor, L, R)</code>, with the core solving <code>L @ y_next = R @ x</code> along the
@@ -3308,6 +3338,12 @@ for a larger IMEX splitting example.</p>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
       
     
   </body>

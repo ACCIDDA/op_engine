@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -786,6 +788,34 @@
     
   
     Optional Compiled Diffrax Terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/state-and-sensitivity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State and Sensitivity Accuracy
   
 
     
@@ -2310,20 +2340,20 @@ element, or quadrature framework to <code>op_engine</code> core and not to creat
 systems can already use the stage-operator interface.</p>
 <h2 id="supported-semi-discrete-form">Supported semi-discrete form<a class="headerlink" href="#supported-semi-discrete-form" title="Permanent link">&para;</a></h2>
 <p>Consider the linear system</p>
-<p>[
+<div class="arithmatex">\[
   M \dot y = K y + g(t, y).
-]</p>
+\]</div>
 <p>An operator factory can map its implicit linear part into the existing solve</p>
-<p>[
+<div class="arithmatex">\[
   L y_{n+1} = R x.
-]</p>
-<p>For example, the factory for a trapezoidal stage of size (h) returns</p>
-<p>[
+\]</div>
+<p>For example, the factory for a trapezoidal stage of size <span class="arithmatex">\(h\)</span> returns</p>
+<div class="arithmatex">\[
   L = M - \tfrac{h}{2}K,
   \qquad
   R = M + \tfrac{h}{2}K.
-]</p>
-<p>An implicit-Euler stage instead returns (L=M-hK) and (R=M). This supports
+\]</div>
+<p>An implicit-Euler stage instead returns <span class="arithmatex">\(L=M-hK\)</span> and <span class="arithmatex">\(R=M\)</span>. This supports
 fixed or variable stage sizes and permits the existing IMEX Euler,
 Heun--trapezoidal, and TR-BDF2 control flow to advance an externally assembled
 mass/stiffness pair.</p>
@@ -2362,7 +2392,7 @@ explicit inverse-preconditioner/context inputs through the existing adapter
 registry. It owns any preparation/cache lifecycle. The explicit
 <a href="../../guides/scipy-operators/">banded/GMRES adapters</a> have scoped eager CPU
 qualification; native differentiable implicit solves need separate qualification.
-Nonlinear forms such as (M(y,t)\dot y=r(t,y)) and differential-algebraic
+Nonlinear forms such as <span class="arithmatex">\(M(y,t)\dot y=r(t,y)\)</span> and differential-algebraic
 constraints remain separate, use-case-led work.</p>
 <h2 id="proof-of-concept">Proof of concept<a class="headerlink" href="#proof-of-concept" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/ACCIDDA/op_engine/blob/main/examples/fem_diffusion.py"><code>examples/fem_diffusion.py</code></a>
@@ -2445,6 +2475,12 @@ FEM abstraction would add dependencies and policy without a validated user.</p>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
       
     
   </body>

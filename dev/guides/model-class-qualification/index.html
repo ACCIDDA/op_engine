@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -334,6 +336,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Published package combinations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#historical-fixture-and-framework-floor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historical fixture and framework floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -762,6 +781,34 @@
     
   
     Optional Compiled Diffrax Terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-and-sensitivity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State and Sensitivity Accuracy
   
 
     
@@ -2215,6 +2262,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Published package combinations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#historical-fixture-and-framework-floor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historical fixture and framework floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2368,11 +2432,16 @@ reported daily-forced GPU workload, a compiled controller, or production
 calibration performance. This documentation increment changes no solver,
 default, runtime dependency, supported model class or qualification result.</p>
 <h2 id="published-package-combinations">Published package combinations<a class="headerlink" href="#published-package-combinations" title="Permanent link">&para;</a></h2>
+<p>The current released cores are engine 0.10.1 and system 0.12.0, with matching
+provider releases that pin their respective cores exactly. The numerical fixture
+below intentionally retains its earlier qualified pair. New features on <code>main</code>
+are development source until included in a later release.</p>
+<h3 id="historical-fixture-and-framework-floor">Historical fixture and framework floor<a class="headerlink" href="#historical-fixture-and-framework-floor" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>Distribution</th>
-<th>Published version</th>
+<th>Historical fixture version</th>
 <th>Dependency boundary</th>
 </tr>
 </thead>
@@ -2414,7 +2483,11 @@ success cannot establish Torch compatibility.</p>
 <h2 id="isolated-numerical-acceptance-fixture">Isolated numerical acceptance fixture<a class="headerlink" href="#isolated-numerical-acceptance-fixture" title="Permanent link">&para;</a></h2>
 <p>Run from the source checkout with uv:</p>
 <pre><code class="language-shell">uv run --script scripts/qualify_released_stack.py &gt; released-stack.json
+uv run --script scripts/qualify_current_released_stack.py &gt; current-released-stack.json
 </code></pre>
+<p>The first recipe retains engine 0.10.0/system 0.11.0. The second uses the same
+independent controls with engine 0.10.1/system 0.12.0. Provider/framework
+qualification is separate.</p>
 <p>The PEP 723 dependencies install the exact published core versions into a separate
 script environment. The checkout is not installed as the runtime engine or
 compiler. CI runs the same command independently of source/provider tests and
@@ -2497,6 +2570,12 @@ reimplementing their existing functionality.</p>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
       
     
   </body>

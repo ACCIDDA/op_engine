@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -773,6 +775,34 @@
     
   
     Optional Compiled Diffrax Terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state-and-sensitivity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State and Sensitivity Accuracy
   
 
     
@@ -2344,6 +2374,16 @@ for its scope and restrictions.</p>
 <td><a href="../solver-methods/">Solver methods</a>: explicit, IMEX and linearly implicit methods; select an accuracy policy for the problem.</td>
 </tr>
 <tr>
+<td>Compile a smooth ODE for native adaptive execution</td>
+<td><code>compiled_diffrax_term</code></td>
+<td><a href="../diffrax/">Diffrax boundary</a>; optional native controller, status and adjoint contracts; state accuracy alone does not qualify sensitivities.</td>
+</tr>
+<tr>
+<td>Compare heterogeneous adaptive schedules</td>
+<td>shared, chunked and independent execution recipes</td>
+<td><a href="../independent-block-schedules/">Independent block schedules</a>; retain per-attempt work and total costs, with no universal speedup claim.</td>
+</tr>
+<tr>
 <td>Differentiate a bounded smooth fixed ODE</td>
 <td><code>SensitivitySystem</code>, <code>solve_sensitivities</code></td>
 <td><a href="../sensitivities/">Forward sensitivities</a>; explicit initial derivatives and measurement maps, native CPU arrays and bounded retained output.</td>
@@ -2484,6 +2524,12 @@ specified in <a href="../../development/contributing/">Contributing</a>.</p>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
       
     
   </body>
