@@ -339,3 +339,34 @@ independent costs; asynchronous work can be charged at a later synchronization.
 The profile is CPU-only and does not establish the cost on a particular GPU.
 Use this evidence before selecting a compiled controller; neither this profile
 nor fixed replay implements independent live clocks or qualifies GPU speed.
+
+### Small heterogeneous adaptive batches
+
+Run `python -m benchmarks.heterogeneous_adaptive --directory NEW` for a
+manufactured NumPy CPU comparison of four transfer trajectories with rates
+0.05, 0.5, 5 and 50. The same DOPRI5 method, output grid and tolerances are used
+for one shared batch, two-lane chunks and individual schedules. Each path is
+checked against the analytic solution and SciPy DOP853; reversed order and
+three executions retain every group, including deliberately limited attempts.
+Output agreement has a declared absolute tolerance; different shared norms
+need not produce identical meshes or floating-point trajectories.
+
+Each attempt records group membership, status, setup and execution time,
+actual NumPy RHS callback calls, lane evaluations and the completed schedule's
+accepted steps. A shared-clock refusal leaves the entire group unresolved.
+Partial accepted/rejected-step counts are unavailable through the public
+schedule after refusal and remain unknown. Recognized step-budget, rejection
+and step-underflow errors are recorded; unrelated RuntimeError faults propagate.
+This recipe uses a narrow exact-message compatibility boundary, not a general
+public numerical-exception API. It does not change solver behavior.
+
+The first execution and the two subsequent executions are labelled separately
+in the raw records; NumPy eager execution has no compilation phase. Costs are
+measured per group, not charged repeatedly per lane. The independent reference,
+validation and reporting costs lie outside the recorded solver setup/execution
+phases. Timings have no pass threshold and do not establish a speedup for an
+applied model. This fixture adds no compiled controller, GPU profile or claim
+about adaptive-program derivatives. Use the existing fixed/replay compilation
+benchmark for those execution paths. Provider independent-block schedules and
+length bucketing remain the existing option for proven compiler block layouts;
+this standalone recipe does not infer such a layout from arbitrary arrays.
