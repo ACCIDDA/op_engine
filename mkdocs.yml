@@ -48,8 +48,40 @@ markdown_extensions:
 # Navigation structure
 nav:
   - Home: index.md
-  - Model-class qualification: guides/model-class-qualification.md
-  - Capabilities and example checks: guides/capabilities.md
+  - Start here:
+      - Getting Started: guides/getting-started.md
+      - Capabilities and example checks: guides/capabilities.md
+      - Model-class qualification: guides/model-class-qualification.md
+      - Choosing a Solver: guides/solver-methods.md
+  - Run deterministic models:
+      - Compiled Fixed Explicit Loops: guides/fixed-scan.md
+      - Optional Torch Compiled Loops: guides/torch-loop.md
+      - Named Observations: guides/observations.md
+      - Output-state Checks: guides/output-state-checks.md
+      - Linear Multistep Methods: guides/linear-multistep-methods.md
+      - Nonlinear Solvers: guides/nonlinear-solvers.md
+      - Linear Actions and External Solves: guides/linear-operators.md
+      - Eager SciPy Operator Adapters: guides/scipy-operators.md
+      - Steady States: guides/steady-states.md
+  - Accuracy and differentiation:
+      - Optional Compiled Diffrax Terms: guides/diffrax.md
+      - State and Sensitivity Accuracy: guides/state-and-sensitivity.md
+      - Forward Parameter Sensitivities: guides/sensitivities.md
+      - Replay Provenance: guides/replay-provenance.md
+      - Independent Block Schedules: guides/independent-block-schedules.md
+  - Spatial and stochastic models:
+      - Biogeochemical Network: guides/biogeochemical-network.md
+      - Trait-Structured Chemostat: guides/chemostat-pde.md
+      - Stochastic Simulation From op_system: guides/op-system-reactions.md
+      - Bounded Thinning SSA: guides/bounded-thinning.md
+      - Independent SSA Banks: guides/replicate-ssa.md
+      - Per-run Random Streams: guides/random-streams.md
+  - Backend qualification and measurements:
+      - Backend Qualification: guides/backend-qualification.md
+      - Backend Strategies: guides/backends.md
+      - Stochastic CPU Measurements: guides/stochastic-performance.md
+      - Hierarchical ODE Evidence: guides/hierarchical-ode.md
+      - Hierarchical Measurements: guides/hierarchical-measurements.md
   - Development:
       - Execution Roadmap: development/execution-roadmap.md
       - Representative Baselines: development/execution-baselines.md
@@ -57,37 +89,6 @@ nav:
       - Citation and Archiving: development/citation-and-archiving.md
       - Creating A Release: development/creating-a-release.md
       - Finite-Element Assembly Boundary: development/fem-assembly-boundary.md
-  - Guides:
-      - Getting Started: guides/getting-started.md
-      - Compiled Fixed Explicit Loops: guides/fixed-scan.md
-      - Optional Torch Compiled Loops: guides/torch-loop.md
-      - Optional Compiled Diffrax Terms: guides/diffrax.md
-      - State and Sensitivity Accuracy: guides/state-and-sensitivity.md
-      - Stochastic CPU Measurements: guides/stochastic-performance.md
-      - Forward Parameter Sensitivities: guides/sensitivities.md
-      - Output-state Checks: guides/output-state-checks.md
-      - Choosing a Solver: guides/solver-methods.md
-      - Bounded Thinning SSA: guides/bounded-thinning.md
-      - Independent SSA Banks: guides/replicate-ssa.md
-      - Stochastic Simulation From op_system: guides/op-system-reactions.md
-      - Per-run Random Streams: guides/random-streams.md
-      - Linear Multistep Methods: guides/linear-multistep-methods.md
-      - Nonlinear Solvers: guides/nonlinear-solvers.md
-      - Linear Actions and External Solves: guides/linear-operators.md
-      - Eager SciPy Operator Adapters: guides/scipy-operators.md
-      - Steady States: guides/steady-states.md
-      - Biogeochemical Network: guides/biogeochemical-network.md
-      - Trait-Structured Chemostat: guides/chemostat-pde.md
-      - Backend Qualification: guides/backend-qualification.md
-      - Named Observations: guides/observations.md
-
-      - Replay Provenance: guides/replay-provenance.md
-      - Independent Block Schedules: guides/independent-block-schedules.md
-
-      - Hierarchical ODE Evidence: guides/hierarchical-ode.md
-
-      - Hierarchical Measurements: guides/hierarchical-measurements.md
-      - Backend Strategies: guides/backends.md
   - API Reference:
       - OP Engine: api-reference/op-engine.md
       - Adaptive Tau: api-reference/adaptive_tau.md

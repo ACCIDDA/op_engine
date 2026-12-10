@@ -1,5 +1,11 @@
 # op_engine
 
+[![CI](https://github.com/ACCIDDA/op_engine/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/ACCIDDA/op_engine/actions/workflows/ci.yaml)
+[![Docs](https://github.com/ACCIDDA/op_engine/actions/workflows/gh-pages.yaml/badge.svg?branch=main)](https://accidda.github.io/op_engine/latest/)
+[![PyPI](https://img.shields.io/pypi/v/op-engine)](https://pypi.org/project/op-engine/)
+[![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue)](https://github.com/ACCIDDA/op_engine/blob/main/pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](https://github.com/ACCIDDA/op_engine/blob/main/LICENSE)
+
 Public alpha software. Released solvers have executable examples and
 method-specific numerical and backend tests; interfaces and coverage are still
 evolving. The alpha classifier describes software maturity, separately from
@@ -12,6 +18,27 @@ reaction networks. It provides explicit and implicit time stepping, operator
 splitting, exact SSA and approximate tau-leaping. PDE and nonlocal models
 use specified discretizations and operators. The documentation lists the
 tested methods and array backends.
+
+
+Published core and provider versions are both `0.10.1`. They are separate
+distributions; the provider pins its matching core exactly. Read
+[stable documentation](https://accidda.github.io/op_engine/latest/) for the
+published release and [development documentation](https://accidda.github.io/op_engine/dev/)
+for public `main`. Use the version selector for an immutable numeric release,
+and record a commit when running source that has newer interfaces.
+
+## Start with a task
+
+| Task | Guide |
+| --- | --- |
+| Select a method, layout and backend | [Solver matrix](https://accidda.github.io/op_engine/dev/guides/solver-methods/) and [model-class map](https://accidda.github.io/op_engine/dev/guides/model-class-qualification/) |
+| Check values and derivatives independently | [State and sensitivity accuracy](https://accidda.github.io/op_engine/dev/guides/state-and-sensitivity/), [forward sensitivities](https://accidda.github.io/op_engine/dev/guides/sensitivities/) and [replay](https://accidda.github.io/op_engine/dev/guides/replay-provenance/) |
+| Use a compiled adaptive boundary | [Optional Diffrax terms](https://accidda.github.io/op_engine/dev/guides/diffrax/), with explicit native status and derivative scope |
+| Simulate spatial or stochastic systems | [Chemostat](https://accidda.github.io/op_engine/dev/guides/chemostat-pde/), [operator splitting](https://accidda.github.io/op_engine/dev/guides/biogeochemical-network/) and [SSA banks](https://accidda.github.io/op_engine/dev/guides/replicate-ssa/) |
+| Inspect runnable source | [Examples](https://github.com/ACCIDDA/op_engine/blob/main/examples/README.md), [provider](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md) and [profiling recipes](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/benchmarks/README.md) |
+
+The sensitivity and provider walkthrough additions are on development source;
+they do not rewrite the published 0.10.1 documentation or qualify an application.
 
 ## Methods and interfaces
 - State, operator and observation interfaces for structured fields and populations.
@@ -69,13 +96,13 @@ consult the [backend guide](https://accidda.github.io/op_engine/latest/guides/ba
 automatic differentiation, adaptivity, or stochastic sampling have identical
 semantics across namespaces.
 
-The `flepimop2-op-engine` provider has an independent release lifecycle. The
-prepared provider is `0.10.1` and requires `op-engine==0.10.1`. Provider
-`0.10.0` is already published with its matching core pin. Publish the prepared
-provider through `release.yaml` with `release-scope=provider` after core
-`0.10.1`. Run
-`just provider-sync` in this checkout for the source integration environment,
-including optional `op_system` fixtures.
+The published provider is `0.10.1` and requires `op-engine==0.10.1`. The
+[`flepimop2-op-engine` README](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md) describes its
+independent release lifecycle, which does
+not make a core release publish the provider. Run `just provider-sync` for the
+source integration environment, including optional `op_system` fixtures. The
+[provider campaign walkthrough](https://accidda.github.io/op_system/dev/guides/provider-campaign/)
+records the published framework floor separately from newer source contracts.
 
 ## Quickstart
 

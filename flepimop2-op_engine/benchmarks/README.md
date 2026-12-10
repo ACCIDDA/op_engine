@@ -105,3 +105,12 @@ quantities have different meanings; see the
 Keep benchmark output outside the repository unless a result is intentionally
 curated for documentation. The scripts are reproducibility tools; their timings
 are not test thresholds.
+
+## Read accuracy evidence before throughput
+
+The [compiled adaptive guide](../../docs/guides/diffrax.md) and
+[state/sensitivity control](../../docs/guides/state-and-sensitivity.md) describe
+the current bounded CPU qualification. They are separate from these opt-in
+provider timing recipes. Accurate nominal states, fewer trajectory steps and
+fast warm calls are insufficient by themselves to justify an inference solver
+or a campaign speedup. Use the matching source commit and complete costs.
