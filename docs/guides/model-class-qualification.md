@@ -46,7 +46,14 @@ default, runtime dependency, supported model class or qualification result.
 
 ## Published package combinations
 
-| Distribution | Published version | Dependency boundary |
+The current released cores are engine 0.10.1 and system 0.12.0, with matching
+provider releases that pin their respective cores exactly. The numerical fixture
+below intentionally retains its earlier qualified pair. New features on `main`
+are development source until included in a later release.
+
+### Historical fixture and framework floor
+
+| Distribution | Historical fixture version | Dependency boundary |
 | --- | --- | --- |
 | `op-engine` | 0.10.0 | Independent numerical core; no simulator required |
 | `op-system` | 0.11.0 | Independent compiler; no simulator required |
@@ -68,7 +75,12 @@ Run from the source checkout with uv:
 
 ```shell
 uv run --script scripts/qualify_released_stack.py > released-stack.json
+uv run --script scripts/qualify_current_released_stack.py > current-released-stack.json
 ```
+
+The first recipe retains engine 0.10.0/system 0.11.0. The second uses the same
+independent controls with engine 0.10.1/system 0.12.0. Provider/framework
+qualification is separate.
 
 The PEP 723 dependencies install the exact published core versions into a separate
 script environment. The checkout is not installed as the runtime engine or

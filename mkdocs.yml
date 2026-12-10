@@ -35,6 +35,8 @@ extra:
 
 # Markdown extensions
 markdown_extensions:
+  - pymdownx.arithmatex:
+      generic: true
   - toc:
       permalink: true
       toc_depth: 4
@@ -60,6 +62,7 @@ nav:
       - Compiled Fixed Explicit Loops: guides/fixed-scan.md
       - Optional Torch Compiled Loops: guides/torch-loop.md
       - Optional Compiled Diffrax Terms: guides/diffrax.md
+      - State and Sensitivity Accuracy: guides/state-and-sensitivity.md
       - Stochastic CPU Measurements: guides/stochastic-performance.md
       - Forward Parameter Sensitivities: guides/sensitivities.md
       - Output-state Checks: guides/output-state-checks.md
@@ -112,3 +115,9 @@ nav:
       - Stochastic Solver: api-reference/stochastic_solver.md
       - Thinning Ssa: api-reference/thinning_ssa.md
       - Torch Loop: api-reference/torch_loop.md
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js
+  - javascripts/katex.js
+extra_css:
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css

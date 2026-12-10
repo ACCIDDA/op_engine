@@ -5,6 +5,9 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Connect the equilibrium state/sensitivity counterexample to a reproducible
+  five-case plot and clarify released versus historical qualification versions.
+
 - Extend native compiled Diffrax CPU qualification to released system 0.12.0,
   adaptive forward derivatives and per-trajectory batch outcomes. Retain an
   equilibrium counterexample separating state and sensitivity accuracy, with a
