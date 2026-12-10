@@ -205,9 +205,18 @@ jobs:
         run: |
           uv venv --python 3.12
           uv pip install -e '.[diffrax]' pytest 'diffrax==0.7.2' 'jax==${{ matrix.jax }}' 'numpy==${{ matrix.numpy }}' 'array-api-compat==${{ matrix.compat }}'
-          uv pip install 'op-system @ git+https://github.com/ACCIDDA/op_system.git@38cc97721922597310cf6e2049f206ade224e0be'
+          uv pip install 'op-system==0.12.0'
       - name: 'Require current compiler values and each claimed transform without skips'
         run: 'uv run --no-sync python scripts/qualify_backend.py jax --diffrax'
+      - name: 'Retain adverse and augmented equilibrium sensitivity controls'
+        run: >-
+          uv run --no-sync python -m benchmarks.compiled_adaptive
+          --directory /tmp/compiled-adaptive-qualification
+      - uses: 'actions/upload-artifact@v7'
+        if: 'always()'
+        with:
+          name: 'compiled-adaptive-${{ matrix.contract }}'
+          path: '/tmp/compiled-adaptive-qualification/'
       - name: 'Require native operator actions on the selected JAX contract'
         run: 'uv run --no-sync python scripts/qualify_backend.py jax --linear-operators'
       - name: 'Require JVP-only stages and finite-iteration transformations'

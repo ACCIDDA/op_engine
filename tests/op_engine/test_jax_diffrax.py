@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
@@ -19,6 +21,7 @@ from op_engine.diffrax import compiled_diffrax_term
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     from op_engine import Array
 
@@ -156,11 +159,12 @@ def test_current_compiler_values_changed_args_and_initial_gradients(
 
 @pytest.mark.parametrize("layout", ["flat", "pytree"])
 @pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("adaptive", [False, True])
 def test_forward_mode_and_independent_parameter_batches(
-    layout: str, dtype: str
+    layout: str, dtype: str, *, adaptive: bool
 ) -> None:
-    """Explicit ForwardMode JVP and vmap agree with independent analytic derivatives."""
-    solve, reference = _functions(layout, dtype)
+    """Fixed/live ForwardMode and independent vmap match analytic derivatives."""
+    solve, reference = _functions(layout, dtype, adaptive=adaptive)
     p = jnp.asarray([0.7, 1.1, 0.2, 2.0, 3.0], dtype=getattr(jnp, dtype))
 
     def evaluate(values: Array) -> Array:
@@ -339,3 +343,177 @@ def test_nonlinear_hierarchical_compiler_rhs_matches_independent_cells(
     np.testing.assert_allclose(
         jnp.stack((result["A"], result["B"])), expected, rtol=tolerance, atol=tolerance
     )
+
+
+@pytest.mark.parametrize("layout", ["flat", "pytree"])
+def test_adaptive_independent_batches_retain_mixed_native_results(layout: str) -> None:
+    """An easy trajectory succeeds while a hard lane retains its own step refusal."""
+    term = compiled_diffrax_term(_compiled(), state_layout=layout)
+    initial = {"X": jnp.ones(2), "Z": jnp.zeros(2)}
+    y0 = initial if layout == "pytree" else jnp.concatenate(tuple(initial.values()))
+
+    def solve(rate: Array) -> Any:  # noqa: ANN401 - native result/counters
+        result = d.diffeqsolve(
+            term,
+            d.Dopri5(scan_kind="bounded"),
+            t0=0.0,
+            t1=1.0,
+            dt0=1.0,
+            y0=y0,
+            args={"rate": jnp.full(2, rate), "back": jnp.asarray(0.0)},
+            stepsize_controller=d.PIDController(rtol=1e-9, atol=1e-12),
+            saveat=d.SaveAt(t1=True),
+            max_steps=1,
+            throw=False,
+        )
+        return result.ys, result.result, result.stats
+
+    rates = jnp.asarray([0.0, 50.0])
+    histories, results, stats = jax.jit(jax.vmap(solve))(rates)
+    np.testing.assert_array_equal(results == d.RESULTS.successful, [True, False])
+    np.testing.assert_array_equal(results == d.RESULTS.max_steps_reached, [False, True])
+    np.testing.assert_array_equal(stats["num_accepted_steps"], [1, 0])
+    np.testing.assert_array_equal(stats["num_rejected_steps"], [0, 1])
+    for index, rate in enumerate(rates):
+        expected_history, expected_result, expected_stats = jax.jit(solve)(rate)
+        assert bool((results == expected_result)[index])
+        for key in stats:
+            np.testing.assert_array_equal(stats[key][index], expected_stats[key])
+        if layout == "pytree":
+            for key, values in histories.items():
+                np.testing.assert_array_equal(values[index], expected_history[key])
+        else:
+            np.testing.assert_array_equal(histories[index], expected_history)
+
+
+def test_equilibrium_state_control_does_not_qualify_sensitivities() -> None:
+    """Retain a wrong one-step derivative and qualify a caller-augmented solve."""
+    equations = {"x": "a*x-x*y", "y": "-a*y+x*y"}
+    base = compiler.compile_spec({
+        "kind": "expr",
+        "state": ["x", "y"],
+        "equations": equations,
+    })
+    augmented = compiler.compile_spec({
+        "kind": "expr",
+        "state": ["x", "y", "sx", "sy"],
+        "equations": {
+            **equations,
+            "sx": "(a-y)*sx-x*sy+x",
+            "sy": "y*sx+(x-a)*sy-y",
+        },
+    })
+    expected = np.asarray([
+        np.sin(10.0) + 1 - np.cos(10.0),
+        1 - np.cos(10.0) - np.sin(10.0),
+    ])
+
+    def functions(compiled: Any) -> tuple[Any, Any]:  # noqa: ANN401 - optional native terms
+        term = compiled_diffrax_term(compiled)
+        initial = {
+            name: jnp.asarray(1.0 if name in {"x", "y"} else 0.0)
+            for name in compiled.template_shapes
+        }
+
+        def solve(rate: Array, adjoint: object) -> Any:  # noqa: ANN401 - native solution
+            return d.diffeqsolve(
+                term,
+                d.Dopri5(scan_kind="bounded"),
+                t0=0.0,
+                t1=10.0,
+                dt0=10.0,
+                y0=initial,
+                args={"a": rate},
+                stepsize_controller=d.PIDController(rtol=1e-9, atol=1e-12),
+                saveat=d.SaveAt(t1=True),
+                adjoint=adjoint,
+                max_steps=512,
+                throw=False,
+            )
+
+        def states(rate: Array, adjoint: object) -> Array:
+            result = solve(rate, adjoint)
+            return jnp.stack([result.ys[name][-1] for name in ("x", "y")])
+
+        return solve, states
+
+    solve, states = functions(base)
+    rate = jnp.asarray(1.0)
+    raw = solve(rate, d.RecursiveCheckpointAdjoint())
+    assert raw.result == d.RESULTS.successful
+    assert int(raw.stats["num_accepted_steps"]) == 1
+    np.testing.assert_array_equal(states(rate, d.RecursiveCheckpointAdjoint()), [1, 1])
+    wrong_forward = jax.jit(jax.jacfwd(lambda a: states(a, d.ForwardMode())))(rate)
+    wrong_reverse = jax.jit(
+        jax.jacrev(lambda a: states(a, d.RecursiveCheckpointAdjoint()))
+    )(rate)
+    np.testing.assert_allclose(wrong_forward, wrong_reverse, rtol=1e-12, atol=1e-12)
+    assert np.max(np.abs(np.asarray(wrong_forward) - expected)) > 100
+    augmented_solve, augmented_states = functions(augmented)
+    for tolerance_adjoint, derivative in [
+        (d.ForwardMode(), jax.jacfwd),
+        (d.RecursiveCheckpointAdjoint(), jax.jacrev),
+    ]:
+        gradient = jax.jit(
+            derivative(partial(augmented_states, adjoint=tolerance_adjoint))
+        )(rate)
+        np.testing.assert_allclose(gradient, expected, rtol=0, atol=2e-7)
+    qualified = augmented_solve(rate, d.RecursiveCheckpointAdjoint())
+    assert qualified.result == d.RESULTS.successful
+    np.testing.assert_allclose(
+        [qualified.ys[name][-1] for name in ("sx", "sy")],
+        expected,
+        rtol=0,
+        atol=2e-7,
+    )
+
+
+@pytest.mark.parametrize("native_status", ["refusal", "nonfinite"])
+def test_equilibrium_recipe_retains_refusal_and_continues_planned_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, native_status: str
+) -> None:
+    """Nonfinite native refusal remains inspectable and cannot abort later cases."""
+    import json  # noqa: PLC0415 - bounded artifact inspection
+
+    from benchmarks import compiled_adaptive  # noqa: PLC0415 - optional recipe
+
+    original = compiled_adaptive._functions  # noqa: SLF001 - injected numerical boundary
+
+    def functions(name: str) -> Any:  # noqa: ANN401 - native optional functions
+        solve, values = original(name)
+        if name != "primal-adaptive":
+            return solve, values
+
+        def failed(*_args: object) -> SimpleNamespace:
+            return SimpleNamespace(
+                ys={key: jnp.asarray([jnp.inf]) for key in ("x", "y")},
+                result=(
+                    d.RESULTS.max_steps_reached
+                    if native_status == "refusal"
+                    else d.RESULTS.successful
+                ),
+                stats={
+                    "num_steps": 1,
+                    "num_accepted_steps": 0,
+                    "num_rejected_steps": 1,
+                },
+            )
+
+        return failed, values
+
+    monkeypatch.setattr(compiled_adaptive, "_functions", functions)
+    output = tmp_path / "refused-native"
+    with pytest.raises(RuntimeError, match="qualification failed"):
+        compiled_adaptive.qualification(output)
+    rows = json.loads((output / "rows.json").read_text())
+    assert len(rows) == 5
+    assert rows[0]["successful"] is (native_status == "nonfinite")
+    assert rows[0]["state_error"] is None
+    assert rows[0]["control_passed"] is False
+    assert all(row["control_passed"] for row in rows[1:])
+    assert rows[1]["sensitivity_state_error"] < 2e-7
+    assert not (output / "fault.json").exists()
+    with np.load(output / "primal-adaptive-solution.npz") as raw:
+        assert np.isinf(raw["x"]).all()
+    status = json.loads((output / "qualification.json").read_text())
+    assert status == {"planned": 5, "recorded": 5, "passed": False}

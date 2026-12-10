@@ -5,6 +5,11 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Extend native compiled Diffrax CPU qualification to released system 0.12.0,
+  adaptive forward derivatives and per-trajectory batch outcomes. Retain an
+  equilibrium counterexample separating state and sensitivity accuracy, with a
+  caller-augmented sensitivity control.
+
 ### Manufactured heterogeneous adaptive qualification
 
 - Compare shared-clock, chunked and individual NumPy adaptive trajectories with
