@@ -50,6 +50,7 @@ nav:
   - Home: index.md
   - Start here:
       - Getting Started: guides/getting-started.md
+      - Worked vignettes: guides/worked-vignettes.md
       - Capabilities and example checks: guides/capabilities.md
       - Model-class qualification: guides/model-class-qualification.md
       - Choosing a Solver: guides/solver-methods.md
@@ -69,6 +70,7 @@ nav:
       - Forward Parameter Sensitivities: guides/sensitivities.md
       - Replay Provenance: guides/replay-provenance.md
       - Independent Block Schedules: guides/independent-block-schedules.md
+      - CPU Replay Lifecycle: guides/replay-lifecycle.md
   - Spatial and stochastic models:
       - Biogeochemical Network: guides/biogeochemical-network.md
       - Trait-Structured Chemostat: guides/chemostat-pde.md

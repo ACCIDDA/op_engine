@@ -224,3 +224,6 @@ core and provider version-specific identifiers.
 
 The [capability guide](https://accidda.github.io/op_engine/latest/guides/capabilities/) maps deterministic and
 stochastic solvers, observations, replay, runnable examples and CI checks.
+
+Read the [worked vignettes](https://accidda.github.io/op_engine/dev/guides/worked-vignettes/)
+for state/sensitivity controls, stochastic records and heterogeneous CPU replay lifecycle measurements.

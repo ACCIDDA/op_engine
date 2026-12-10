@@ -311,6 +311,7 @@ jobs:
       - name: 'Validate citation schema and shared metadata'
         run: 'just citation'
   benchmark-smoke:
+    timeout-minutes: 20
     name: 'Hierarchical comparison correctness (3.12)'
     runs-on: 'ubuntu-latest'
     steps:
@@ -336,12 +337,19 @@ jobs:
           --groups 1 --local-dimensions 1 --steps 4 --solvers diffrax-fixed
           --derivatives hessian logdet-grad --repeats 1 --timeout 180
           --require-success --output /tmp/hierarchical-higher-order.jsonl
+      - name: 'Check complete standalone CPU replay lifecycle'
+        run: |
+          uv run --no-sync python -m pytest tests/test_replay_lifecycle_vignette.py
+          timeout 600 uv run --no-sync python -m benchmarks.replay_lifecycle /tmp/replay-lifecycle-native
+          uv run --no-sync python -m examples.illustrate_replay_lifecycle --check
       - name: 'Retain correctness/protocol evidence'
         if: 'always()'
         uses: 'actions/upload-artifact@v7'
         with:
           name: 'hierarchical-comparison-correctness'
-          path: '/tmp/hierarchical-*.jsonl'
+          path: |
+            /tmp/hierarchical-*.jsonl
+            /tmp/replay-lifecycle-native/
   backend:
     name: 'Solver qualification (${{ matrix.backend }}, 3.12)'
     runs-on: 'ubuntu-latest'
