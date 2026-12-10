@@ -5,6 +5,12 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+### Manufactured heterogeneous adaptive qualification
+
+- Compare shared-clock, chunked and individual NumPy adaptive trajectories with
+  analytic and independent-solver controls, complete group attempts, actual RHS
+  work and separate setup/execution costs. Retain unresolved shared failures.
+
 ## [0.10.1] - 2026-12-09
 
 - Expand the model-class matrix with explicit JIT/AD, adaptivity/replay,
@@ -587,9 +593,3 @@ versioning while the project remains pre-1.0.
 ## [0.1.1] - 2026-04-27
 
 - Initial PyPI release of `op-engine` and `flepimop2-op-engine`.
-
-### Manufactured heterogeneous adaptive qualification
-
-- Compare shared-clock, chunked and individual NumPy adaptive trajectories with
-  analytic and independent-solver controls, complete group attempts, actual RHS
-  work and separate setup/execution costs. Retain unresolved shared failures.
