@@ -780,6 +780,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#state-accuracy-and-sensitivity-accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State accuracy and sensitivity accuracy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#representative-measurements" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2275,6 +2286,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#state-accuracy-and-sensitivity-accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State accuracy and sensitivity accuracy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#representative-measurements" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2309,12 +2331,11 @@ runtime parameters. Diffrax owns numerical integration, output storage, the
 controller, adjoint and result handling. Python, NumPy and the core solver do
 not acquire a Diffrax or compiler runtime dependency.</p>
 <p>Install the <code>diffrax</code> extra from the checkout containing this adapter. The
-qualified producer is the merged op_system compiler contract at
-<code>38cc97721922597310cf6e2049f206ade224e0be</code>; the required CI installs that source
-explicitly. Consumer plugins written against older compiler releases are design
+qualified producer is released <code>op-system==0.12.0</code>; the required CI installs
+that exact distribution explicitly. Consumer plugins written against older compiler releases are design
 references and need fresh qualification against the current fields and outputs.</p>
 <pre><code class="language-sh">python -m pip install '.[diffrax]'
-python -m pip install 'op-system @ git+https://github.com/ACCIDDA/op_system.git@38cc97721922597310cf6e2049f206ade224e0be'
+python -m pip install 'op-system==0.12.0'
 </code></pre>
 <h2 id="native-input-and-output-contract">Native input and output contract<a class="headerlink" href="#native-input-and-output-contract" title="Permanent link">&para;</a></h2>
 <table>
@@ -2419,20 +2440,52 @@ The factory does not accept or silently translate an OP Engine <code>RunConfig</
 <h2 id="required-cpu-evidence">Required CPU evidence<a class="headerlink" href="#required-cpu-evidence" title="Permanent link">&para;</a></h2>
 <p>The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
-array-api-compat 1.12.0, both with Diffrax 0.7.2 and the same current compiler.
-Run <code>python scripts/qualify_backend.py jax --diffrax</code>; 31 selected cases must
+array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.12.0.
+Run <code>python scripts/qualify_backend.py jax --diffrax</code>; 40 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
 blocked, including an actionable missing-extra error.</p>
 <p>Closed-form reversible-transfer values and derivatives cover flat/PyTree,
 float32/64, fixed and live adaptive values/reverse gradients, changed runtime
 parameters and parameter-dependent initial states. Forward derivatives and
-independent batches use fixed meshes. A fixed float64 PyTree Hessian has an
+independent batches cover fixed and adaptive meshes. A mixed adaptive batch
+retains each trajectory's success or step-limit refusal and native work counters;
+it is never summarized after dropping the failed lane. Independent adaptive
+decisions under <code>vmap</code> do not establish independent physical scheduling or a
+throughput improvement. A fixed float64 PyTree Hessian has an
 independent analytic reference. Different models with equal names/shapes remain
 isolated; invalid shapes, keys, host arrays and dtypes fail explicitly. Current
 compiler aliases, shaped rates and global reductions also match independently
 written nonlinear cell balances. No application training/calibration or device
 speedup follows from these synthetic contracts.</p>
+<h2 id="state-accuracy-and-sensitivity-accuracy">State accuracy and sensitivity accuracy<a class="headerlink" href="#state-accuracy-and-sensitivity-accuracy" title="Permanent link">&para;</a></h2>
+<p>The equilibrium control <code>x'=a*x-x*y</code>, <code>y'=-a*y+x*y</code>, initial <code>(1,1)</code> at
+<code>a=1</code>, is intentionally adverse. Its nominal state is constant, but the
+sensitivities are <code>sin(t)+1-cos(t)</code> and <code>1-cos(t)-sin(t)</code>. State-only error
+control accepts a single DOPRI5 step over <code>[0,10]</code>; forward and reverse AD
+agree on an inaccurate derivative. This is a retained numerical counterexample,
+not a qualified derivative. <a href="https://epubs.siam.org/doi/full/10.1137/24M1669062">The differentiable differential-equations
+review</a> explains why primal
+accuracy and sensitivity accuracy are separate requirements.</p>
+<p>The executable recipe then uses the actual compiler term for a caller-declared
+augmented state containing the analytic sensitivity equations. Native adaptive
+control now includes those sensitivity states. It checks the resulting first
+derivatives against the analytic solution and an independent SciPy DOP853
+augmented reference. Separate frozen-grid refinements remain derivatives of
+their respective numerical maps. No primal-only mesh is retroactively qualified,
+and no automatic sensitivity controller, general model guarantee or new solver
+wrapper is supplied.</p>
+<pre><code class="language-sh">JAX_PLATFORMS=cpu python -m benchmarks.compiled_adaptive --directory NEW
+</code></pre>
+<p>The recipe refuses existing output, records its complete plan before native
+callbacks, saves raw state/derivative outputs and native statuses/work counters
+before assessment, and retains the wrong coarse derivative. Native refusals/nonfinite states remain
+failed controls with raw arrays and unavailable JSON diagnostics; later planned
+cases continue. An injected native-refusal control checks this path. Both native AD
+paths must succeed; forward/reverse agreement alone does not pass the augmented
+accuracy control. The dedicated current/minimum CPU jobs retain these artifacts.
+Its results supply no timing comparison; the existing isolated benchmark below
+separates trajectory and derivative costs, compilation and warm execution.</p>
 <h2 id="representative-measurements">Representative measurements<a class="headerlink" href="#representative-measurements" title="Permanent link">&para;</a></h2>
 <p>The <a href="../../assets/compiled-diffrax-cpu/workers.json.gz">complete receipt</a> contains
 88 serial fresh CPU workers: two shapes (1×1, 4×2), coupled/independent and
