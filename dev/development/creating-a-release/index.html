@@ -1628,6 +1628,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#current-preparation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current preparation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prerequisites" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2635,6 +2646,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#current-preparation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current preparation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prerequisites" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2811,6 +2833,12 @@
 repository also contains the <code>flepimop2-op_engine</code> provider, but the core release
 scope does not build or publish it. A provider release requires separate
 coordination with FlepiMoP2's maintainers and <code>release-scope=provider</code> in the same workflow.</p>
+<h2 id="current-preparation">Current preparation<a class="headerlink" href="#current-preparation" title="Permanent link">&para;</a></h2>
+<p>Core/provider 0.10.2 are nonpublishing candidates for the reviewed CPU
+qualification and worked examples added since 0.10.1. No core/provider runtime
+source or numerical defaults changed in that delta. Publication, tag creation
+and release-documentation alias promotion require a separate maintainer decision.
+The published baseline remains 0.10.1; candidate metadata alone is not a release.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>You have write access to the <a href="https://github.com/ACCIDDA/op_engine"><code>ACCIDDA/op_engine</code></a> repository.</li>
@@ -2916,10 +2944,10 @@ licenses, source archive, exact DOI, and concept DOI. Submit the published
 record to the ACCIDDA community for curator review. Account linking, repository
 enablement, community submission, and acceptance remain manual operations.</p>
 <h2 id="provider-publication">Provider publication<a class="headerlink" href="#provider-publication" title="Permanent link">&para;</a></h2>
-<p>The published provider 0.10.0 pins <code>op-engine==0.10.0</code>. Both distributions
+<p>The published provider 0.10.1 pins <code>op-engine==0.10.1</code>. Both distributions
 are available on PyPI. Future provider versions still require independent
 qualification and publication; source declarations alone do not establish a release.</p>
-<p>The prepared provider 0.10.1 requires <code>op-engine==0.10.1</code>. Publish that core
+<p>The prepared provider 0.10.2 requires <code>op-engine==0.10.2</code>. Publish that core
 first, then publish the provider independently.</p>
 <p>Run <code>python scripts/release_validate.py --scope provider</code> and
 <code>just build-all-provider</code>, obtain independent review and green current-head CI,
@@ -2929,7 +2957,7 @@ Configure the separate PyPI trusted publisher for owner <code>ACCIDDA</code>, re
 <code>op_engine</code>, workflow <code>release.yaml</code>, without a GitHub environment.
 Coordinate with FlepiMoP2 maintainers before production publication and verify
 that PyPI serves both provider artifacts afterwards. Its tag is
-<code>flepimop2-op_engine-v0.10.1</code>; core tags use the separate <code>v&lt;version&gt;</code> namespace.</p>
+<code>flepimop2-op_engine-v0.10.2</code>; core tags use the separate <code>v&lt;version&gt;</code> namespace.</p>
 <h3 id="provider-dependency-qualification">Provider dependency qualification<a class="headerlink" href="#provider-dependency-qualification" title="Permanent link">&para;</a></h3>
 <p>The declared FlepiMoP floor and the pinned development revision exercise different
 contracts. Run the installed-wheel baseline at the published floor, then the
