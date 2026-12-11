@@ -511,6 +511,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#agent-based-and-contact-network-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agent-based and contact-network scope
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2607,6 +2618,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#agent-based-and-contact-network-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agent-based and contact-network scope
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2821,6 +2843,18 @@ spatial balances, operator fluxes or conservation after external resets. See the
 <a href="https://accidda.github.io/op_system/latest/guides/reaction-balances/">compiler balance guide</a>.
 Extend these contracts only for a concrete unsupported consumer, rather than
 reimplementing their existing functionality.</p>
+<h2 id="agent-based-and-contact-network-scope">Agent-based and contact-network scope<a class="headerlink" href="#agent-based-and-contact-network-scope" title="Permanent link">&para;</a></h2>
+<p>The standalone core advances array-valued states through declared numerical
+operators, RHS callbacks and reaction channels. It does not provide individual
+agent identities, contact-network updates, event queues for agent interactions,
+or a general agent-based simulation driver. Vectorized individual/cohort axes
+and independent reaction replicates remain array-model interfaces; they do not
+establish those agent/network capabilities.</p>
+<p>A framework may coordinate a separate agent/network simulator at the provider
+boundary, with an explicitly qualified coupling, state exchange and time policy.
+That is a consumer-owned integration, not a supported core network API. Revisit
+this boundary only for a demonstrated shared consumer requirement that cannot
+be met by provider-level interoperation. See the <a href="https://github.com/ACCIDDA/op_engine/issues/283">model-class roadmap #283</a>.</p>
 
 
 

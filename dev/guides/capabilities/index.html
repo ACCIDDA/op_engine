@@ -477,6 +477,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#core-and-provider-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core and provider scope
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2595,6 +2606,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#core-and-provider-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Core and provider scope
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2775,6 +2797,13 @@ covered by their dedicated regression tests. When editing an API, keep its
 complete example executable and assert an independent reference or invariant.
 Before a PR, run <code>just ci</code>, <code>just docs</code>, <code>just qualify</code> and <code>just build-all</code> as
 specified in <a href="../../development/contributing/">Contributing</a>.</p>
+<h2 id="core-and-provider-scope">Core and provider scope<a class="headerlink" href="#core-and-provider-scope" title="Permanent link">&para;</a></h2>
+<p>The core does not implement an agent-based or contact-network simulator.
+Structured cohort arrays and independent reaction banks do not imply individual
+agent/contact semantics. Coupling a separate simulator belongs at a framework
+provider boundary and needs its own state/time/coupling qualification. See the
+<a href="../model-class-qualification/#agent-based-and-contact-network-scope">model-class boundary</a>
+and <a href="https://github.com/ACCIDDA/op_engine/issues/283">roadmap #283</a>.</p>
 
 
 
