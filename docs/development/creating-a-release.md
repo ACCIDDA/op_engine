@@ -5,6 +5,14 @@ repository also contains the `flepimop2-op_engine` provider, but the core releas
 scope does not build or publish it. A provider release requires separate
 coordination with FlepiMoP2's maintainers and `release-scope=provider` in the same workflow.
 
+## Current preparation
+
+Core/provider 0.10.2 are nonpublishing candidates for the reviewed CPU
+qualification and worked examples added since 0.10.1. No core/provider runtime
+source or numerical defaults changed in that delta. Publication, tag creation
+and release-documentation alias promotion require a separate maintainer decision.
+The published baseline remains 0.10.1; candidate metadata alone is not a release.
+
 ## Prerequisites
 
 - You have write access to the [`ACCIDDA/op_engine`](https://github.com/ACCIDDA/op_engine) repository.
@@ -150,11 +158,11 @@ enablement, community submission, and acceptance remain manual operations.
 
 ## Provider publication
 
-The published provider 0.10.0 pins `op-engine==0.10.0`. Both distributions
+The published provider 0.10.1 pins `op-engine==0.10.1`. Both distributions
 are available on PyPI. Future provider versions still require independent
 qualification and publication; source declarations alone do not establish a release.
 
-The prepared provider 0.10.1 requires `op-engine==0.10.1`. Publish that core
+The prepared provider 0.10.2 requires `op-engine==0.10.2`. Publish that core
 first, then publish the provider independently.
 
 Run `python scripts/release_validate.py --scope provider` and
@@ -165,7 +173,7 @@ Configure the separate PyPI trusted publisher for owner `ACCIDDA`, repository
 `op_engine`, workflow `release.yaml`, without a GitHub environment.
 Coordinate with FlepiMoP2 maintainers before production publication and verify
 that PyPI serves both provider artifacts afterwards. Its tag is
-`flepimop2-op_engine-v0.10.1`; core tags use the separate `v<version>` namespace.
+`flepimop2-op_engine-v0.10.2`; core tags use the separate `v<version>` namespace.
 
 ### Provider dependency qualification
 

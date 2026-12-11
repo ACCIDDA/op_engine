@@ -18,6 +18,9 @@ figures, interpreted results and reproducible numerical controls.
 | Use compiled adaptive execution | [Optional Diffrax boundary](guides/diffrax.md) |
 | Compare numerical costs | [Backend measurements](guides/backends.md) and [hierarchical measurements](guides/hierarchical-measurements.md) |
 
+Core/provider 0.10.2 are prepared candidates; published versions remain 0.10.1.
+The candidate adds qualification and documentation for existing runtime APIs.
+
 Choose `latest` for the published release, an immutable numeric version for a
 specific release, or `dev` for public `main`. New development guides can describe
 interfaces and checks added after 0.10.1. Navigation separates deterministic

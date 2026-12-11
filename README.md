@@ -20,7 +20,8 @@ use specified discretizations and operators. The documentation lists the
 tested methods and array backends.
 
 
-Published core and provider versions are both `0.10.1`. They are separate
+Published core and provider versions are both `0.10.1`. Core and provider
+`0.10.2` are prepared candidates, not published releases. They are separate
 distributions; the provider pins its matching core exactly. Read
 [stable documentation](https://accidda.github.io/op_engine/latest/) for the
 published release and [development documentation](https://accidda.github.io/op_engine/dev/)
@@ -97,6 +98,9 @@ automatic differentiation, adaptivity, or stochastic sampling have identical
 semantics across namespaces.
 
 The published provider is `0.10.1` and requires `op-engine==0.10.1`. The
+prepared provider is `0.10.2` and requires `op-engine==0.10.2`.
+Preparation uses the shared `release.yaml` workflow with independent
+`release-scope=provider` nonpublishing checks; this does not authorize an upload. The
 [`flepimop2-op-engine` README](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md) describes its
 independent release lifecycle, which does
 not make a core release publish the provider. Run `just provider-sync` for the

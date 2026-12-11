@@ -5,7 +5,8 @@
 [![Docs](https://img.shields.io/badge/docs-provider-blue)](https://accidda.github.io/op_engine/dev/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/LICENSE)
 
-Published provider `0.10.1` requires `op-engine==0.10.1`. Use
+Published provider `0.10.1` requires `op-engine==0.10.1`. Prepared provider
+`0.10.2` requires `op-engine==0.10.2`; it has not been published. Use
 [release documentation](https://accidda.github.io/op_engine/latest/) for the
 published pair; development links below can describe newer source interfaces.
 
