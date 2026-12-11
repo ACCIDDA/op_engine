@@ -25,15 +25,7 @@ class ObservationEvaluator(Protocol):
 
 
 class ObservationMeasure(NamedTuple):
-    """Describe weights already applied by an evaluator, without applying them again.
-
-    Attributes:
-        kind: Caller-declared measure kind, such as a spatial cell measure.
-        weights: Static weights in evaluator order; this record does not apply
-            them to values or infer their geometry.
-        units: Declared measure units, or None when unspecified. Units are not
-            dimensionally verified or converted.
-    """
+    """Describe weights already applied by an evaluator, without applying them again."""
 
     kind: str
     weights: tuple[float, ...]
@@ -70,13 +62,6 @@ class ObservationSpec(NamedTuple):
     Custom evaluators receive each state in the trajectory's natural shape.
     Use :func:`observation_from_compiled` to flatten each state for an op_system
     compiled observable, preserving that compiler's state ordering.
-
-    Attributes:
-        name: Unique key within one observation selection.
-        eval_fn: Callback receiving time, one native state and keyword parameters.
-            Its result must preserve the state namespace/dtype and metadata shape.
-        metadata: Static output description; no automatic unit conversion,
-            coordinate interpolation or extra physical weighting is performed.
     """
 
     name: str
@@ -85,15 +70,7 @@ class ObservationSpec(NamedTuple):
 
 
 class ObservationSeries(NamedTuple):
-    """Native ``(n_output_times, *output_shape)`` values with their specification.
-
-    Attributes:
-        spec: Evaluator and static metadata used to construct this series.
-        values: Stacked native output values with a leading stored-time axis.
-            Scalar outputs have shape (n_output_times,). Units are declared by
-            spec.metadata.units. Treat arrays as immutable; the record does not
-            make native buffers read-only or detach autodiff history.
-    """
+    """Native ``(n_output_times, *output_shape)`` values with their specification."""
 
     spec: ObservationSpec
     values: Array
@@ -106,14 +83,6 @@ class ObservationDiagnostics(NamedTuple):
     a qualified continuous extension through this interface yet. Spatial
     evaluation is owned by the callback; the compiler adapter selects declared
     nodes and applies declared measures without interpolation.
-
-    Attributes:
-        evaluation_count: Number of instantaneous callback invocations, not
-            solver steps or scalar output elements.
-        temporal_interpolation: Always "none"; only supplied states are evaluated.
-        dense_output_order: Always None; no continuous extension is provided.
-        error_estimate: Always None; absence is not a zero error estimate or an
-            accuracy certificate for the supplied trajectory or callback.
     """
 
     evaluation_count: int
@@ -123,17 +92,7 @@ class ObservationDiagnostics(NamedTuple):
 
 
 class ObservationResult(NamedTuple):
-    """Static times, read-only named series mapping, and evaluation diagnostics.
-
-    Attributes:
-        times: Detached host tuple of stored output times in the producer's time
-            units; this is not an accepted/rejected internal-step history.
-        series: Read-only name-to-series mapping. Its native value buffers retain
-            their backend/autodiff semantics and must be treated as immutable;
-            mapping immutability does not freeze the buffers.
-        diagnostics: Evaluation coverage and explicit absence of interpolation
-            and numerical error estimates. No statistical uncertainty is added.
-    """
+    """Static times, read-only named series mapping, and evaluation diagnostics."""
 
     times: tuple[float, ...]
     series: Mapping[str, ObservationSeries]

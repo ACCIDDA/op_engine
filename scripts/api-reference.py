@@ -111,6 +111,10 @@ def generate_api_doc(item_path: Path, src_root: Path, output_dir: Path) -> str:
             submodule_name = get_module_name(subpkg, src_root)
             lines.extend((f"### ::: {submodule_name}", ""))
 
+    supplement = Path(__file__).parent / "api_reference_notes" / f"{doc_name}.md"
+    if supplement.is_file():
+        lines.extend((supplement.read_text(encoding="utf-8"), ""))
+
     # Write the file
     output_file.write_text("\n".join(lines))
     print(f"Generated: {output_file}")

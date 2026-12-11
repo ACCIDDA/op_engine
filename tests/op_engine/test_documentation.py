@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
 import re
 import runpy
 from doctest import DocTestParser, DocTestRunner
@@ -99,10 +98,14 @@ def test_scipy_operator_guide_preserves_known_solution() -> None:
     ],
 )
 def test_observation_record_fields_have_explicit_reference_entries(name: str) -> None:
-    """Returned records must document every named field, not only its annotation."""
+    """Generated reference supplements must cover every named record field."""
     record = getattr(observations, name)
-    documentation = inspect.getdoc(record) or ""
+    supplement = (ROOT / "scripts/api_reference_notes/observations.md").read_text()
+    sections = re.split(r"^### ", supplement, flags=re.MULTILINE)
+    documentation = next(
+        section for section in sections if section.startswith(name + "\n")
+    )
     for field in record._fields:
-        assert re.search(rf"^\s*{re.escape(field)}:", documentation, re.MULTILINE), (
-            f"{name}.{field} has no explicit reference entry"
-        )
+        assert re.search(
+            rf"^\| `{re.escape(field)}` \|", documentation, re.MULTILINE
+        ), f"{name}.{field} has no explicit reference entry"

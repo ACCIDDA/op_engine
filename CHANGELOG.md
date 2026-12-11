@@ -5,7 +5,8 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
-- Document every observation-record field, native buffer ownership and absent
+- Document every observation-record field in the generated reference, including
+  native buffer ownership and absent
   error estimates; execute the guide with explicit metadata and measure records.
 
 - Add a standalone heterogeneous CPU replay lifecycle benchmark and on-site
