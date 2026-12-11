@@ -5,6 +5,10 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Document every observation-record field in the generated reference, including
+  native buffer ownership and absent error estimates; execute the guide with
+  explicit metadata and measure records.
+
 ## [0.10.2] - 2026-12-11
 
 Prepared release candidate; not yet published. This patch adds qualification

@@ -9,18 +9,43 @@ array shaped `(n_output_times, *output_shape)`.
 
 ```python
 import numpy as np
-from op_engine import ObservationSpec, observe_solution
+from op_engine import (
+    ObservationMeasure, ObservationMetadata, ObservationSpec, observe_solution,
+)
 
 def total(t, y, **params):
     return np.sum(y) * params["gain"] + t
 
 times = np.array([0.0, 0.2, 0.9])
 trajectory = np.arange(6.0).reshape(3, 2)
-observed = observe_solution(
-    times, trajectory, [ObservationSpec("total", total)], params={"gain": 2.0}
+metadata = ObservationMetadata(
+    units="illustrative output units",
+    measure_requirements=(("state_entries", ObservationMeasure("unit_sum", (1.0, 1.0))),),
+    time_dependent=True,
 )
+spec = ObservationSpec("total", total, metadata)
+observed = observe_solution(times, trajectory, [spec], params={"gain": 2.0})
 assert np.allclose(observed.series["total"].values, [2.0, 10.2, 18.9])
+assert observed.series["total"].values.shape == (3,)
+assert observed.series["total"].spec.metadata is metadata
+assert observed.diagnostics.evaluation_count == 3
+assert observed.diagnostics.error_estimate is None
 ```
+
+The measure record describes the two unit weights already applied by `sum`;
+engine does not apply them again. Units are caller-declared labels in this
+illustrative callback, without dimensional verification. The immutable records
+and read-only series mapping do not freeze their native array buffers. Treat
+those buffers as immutable; no autodiff history is detached by this interface.
+
+| Public record | Meaning in this example |
+| --- | --- |
+| `ObservationMeasure` | Static weights already applied by the callback |
+| `ObservationMetadata` | Scalar output shape, declared units and explicit time use |
+| `ObservationSpec` | Name, callback and metadata |
+| `ObservationSeries` | Specification and stacked native values, here shape `(3,)` |
+| `ObservationDiagnostics` | Three callback evaluations; no interpolation or error estimate |
+| `ObservationResult` | Detached host time tuple and read-only mapping of series |
 
 Times must be finite, strictly increasing, one dimensional, and nonempty. They
 are the supplied trajectory's **stored output times**, not solver internal

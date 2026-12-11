@@ -11,6 +11,8 @@ from typing import Any
 import numpy as np
 import pytest
 
+from op_engine import observations
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -82,3 +84,28 @@ def test_scipy_operator_guide_preserves_known_solution() -> None:
     exec(blocks[0], namespace)  # noqa: S102 - trusted repository documentation
     for name in ("banded_result", "matrix_free_result"):
         np.testing.assert_allclose(namespace[name], np.ones(3), rtol=1e-12, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "ObservationMeasure",
+        "ObservationMetadata",
+        "ObservationSpec",
+        "ObservationSeries",
+        "ObservationDiagnostics",
+        "ObservationResult",
+    ],
+)
+def test_observation_record_fields_have_explicit_reference_entries(name: str) -> None:
+    """Generated reference supplements must cover every named record field."""
+    record = getattr(observations, name)
+    supplement = (ROOT / "scripts/api_reference_notes/observations.md").read_text()
+    sections = re.split(r"^### ", supplement, flags=re.MULTILINE)
+    documentation = next(
+        section for section in sections if section.startswith(name + "\n")
+    )
+    for field in record._fields:
+        assert re.search(
+            rf"^\| `{re.escape(field)}` \|", documentation, re.MULTILINE
+        ), f"{name}.{field} has no explicit reference entry"
