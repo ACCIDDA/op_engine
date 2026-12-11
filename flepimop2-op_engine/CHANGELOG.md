@@ -5,6 +5,10 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+- Qualify existing per-individual time-table intervention windows against analytic
+  and one-individual controls, including prepared JAX execution; document shared
+  boundary-union costs without introducing a new forcing API.
+
 ## [0.10.2] - 2026-12-11
 
 Prepared candidate, not published. Require the matching `op-engine==0.10.2`

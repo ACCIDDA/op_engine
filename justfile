@@ -136,6 +136,7 @@ build-test-provider:
 	cp -R flepimop2-op_engine/src "${CLEANROOM}/src"
 	cp -R flepimop2-op_engine/benchmarks "${CLEANROOM}/benchmarks"
 	cp -R flepimop2-op_engine/tests "${CLEANROOM}/tests"
+	cp -R flepimop2-op_engine/examples "${CLEANROOM}/examples"
 	cd "${CLEANROOM}"
 	"${CLEANROOM}/venv/bin/pytest" --import-mode=importlib tests/test_config.py tests/test_engine.py --quiet --exitfirst
 	uv pip install --python "${CLEANROOM}/venv/bin/python" -r "${CLEANROOM}/dev-requirements.txt"

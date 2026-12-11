@@ -5,6 +5,10 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Qualify existing per-individual time-table intervention windows against analytic
+  and one-individual controls, including prepared JAX execution; document shared
+  boundary-union costs without introducing a new forcing API.
+
 - Document every observation-record field in the generated reference, including
   native buffer ownership and absent error estimates; execute the guide with
   explicit metadata and measure records.
