@@ -116,3 +116,18 @@ spatial balances, operator fluxes or conservation after external resets. See the
 [compiler balance guide](https://accidda.github.io/op_system/latest/guides/reaction-balances/).
 Extend these contracts only for a concrete unsupported consumer, rather than
 reimplementing their existing functionality.
+
+## Agent-based and contact-network scope
+
+The standalone core advances array-valued states through declared numerical
+operators, RHS callbacks and reaction channels. It does not provide individual
+agent identities, contact-network updates, event queues for agent interactions,
+or a general agent-based simulation driver. Vectorized individual/cohort axes
+and independent reaction replicates remain array-model interfaces; they do not
+establish those agent/network capabilities.
+
+A framework may coordinate a separate agent/network simulator at the provider
+boundary, with an explicitly qualified coupling, state exchange and time policy.
+That is a consumer-owned integration, not a supported core network API. Revisit
+this boundary only for a demonstrated shared consumer requirement that cannot
+be met by provider-level interoperation. See the [model-class roadmap #283](https://github.com/ACCIDDA/op_engine/issues/283).
