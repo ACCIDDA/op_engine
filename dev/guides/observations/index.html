@@ -2648,18 +2648,67 @@ native state trajectory. <code>observe_model</code> uses a completed <code>Model
 and evaluation diagnostics. Each series contains its specification and a native
 array shaped <code>(n_output_times, *output_shape)</code>.</p>
 <pre><code class="language-python">import numpy as np
-from op_engine import ObservationSpec, observe_solution
+from op_engine import (
+    ObservationMeasure, ObservationMetadata, ObservationSpec, observe_solution,
+)
 
 def total(t, y, **params):
     return np.sum(y) * params[&quot;gain&quot;] + t
 
 times = np.array([0.0, 0.2, 0.9])
 trajectory = np.arange(6.0).reshape(3, 2)
-observed = observe_solution(
-    times, trajectory, [ObservationSpec(&quot;total&quot;, total)], params={&quot;gain&quot;: 2.0}
+metadata = ObservationMetadata(
+    units=&quot;illustrative output units&quot;,
+    measure_requirements=((&quot;state_entries&quot;, ObservationMeasure(&quot;unit_sum&quot;, (1.0, 1.0))),),
+    time_dependent=True,
 )
+spec = ObservationSpec(&quot;total&quot;, total, metadata)
+observed = observe_solution(times, trajectory, [spec], params={&quot;gain&quot;: 2.0})
 assert np.allclose(observed.series[&quot;total&quot;].values, [2.0, 10.2, 18.9])
+assert observed.series[&quot;total&quot;].values.shape == (3,)
+assert observed.series[&quot;total&quot;].spec.metadata is metadata
+assert observed.diagnostics.evaluation_count == 3
+assert observed.diagnostics.error_estimate is None
 </code></pre>
+<p>The measure record describes the two unit weights already applied by <code>sum</code>;
+engine does not apply them again. Units are caller-declared labels in this
+illustrative callback, without dimensional verification. The immutable records
+and read-only series mapping do not freeze their native array buffers. Treat
+those buffers as immutable; no autodiff history is detached by this interface.</p>
+<table>
+<thead>
+<tr>
+<th>Public record</th>
+<th>Meaning in this example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ObservationMeasure</code></td>
+<td>Static weights already applied by the callback</td>
+</tr>
+<tr>
+<td><code>ObservationMetadata</code></td>
+<td>Scalar output shape, declared units and explicit time use</td>
+</tr>
+<tr>
+<td><code>ObservationSpec</code></td>
+<td>Name, callback and metadata</td>
+</tr>
+<tr>
+<td><code>ObservationSeries</code></td>
+<td>Specification and stacked native values, here shape <code>(3,)</code></td>
+</tr>
+<tr>
+<td><code>ObservationDiagnostics</code></td>
+<td>Three callback evaluations; no interpolation or error estimate</td>
+</tr>
+<tr>
+<td><code>ObservationResult</code></td>
+<td>Detached host time tuple and read-only mapping of series</td>
+</tr>
+</tbody>
+</table>
 <p>Times must be finite, strictly increasing, one dimensional, and nonempty. They
 are the supplied trajectory's <strong>stored output times</strong>, not solver internal
 steps. The trajectory must have one leading row per time and a real floating

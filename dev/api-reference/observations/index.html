@@ -2406,6 +2406,89 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#observation-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observation record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Observation record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#observationmeasure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationMeasure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationmetadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationMetadata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationspec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationseries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationSeries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationdiagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationDiagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2966,6 +3049,89 @@
     <span class="md-ellipsis">
       
         observe_solution
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observation-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observation record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Observation record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#observationmeasure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationMeasure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationmetadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationMetadata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationspec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationseries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationSeries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationdiagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationDiagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observationresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservationResult
       
     </span>
   </a>
@@ -4395,7 +4561,167 @@ Inputs and returned arrays should be treated as immutable.</p>
 
     </div>
 
-</div>
+</div><h2 id="observation-record-fields">Observation record fields<a class="headerlink" href="#observation-record-fields" title="Permanent link">&para;</a></h2>
+<p>These records retain native values and static scientific metadata. Record or mapping
+immutability does not make native array buffers read-only.</p>
+<h3 id="observationmeasure">ObservationMeasure<a class="headerlink" href="#observationmeasure" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kind</code></td>
+<td>Caller-declared measure kind, such as a spatial cell measure.</td>
+</tr>
+<tr>
+<td><code>weights</code></td>
+<td>Static weights in evaluator order; this record does not apply them to values or infer their geometry.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>Declared measure units, or None when unspecified. Units are not dimensionally verified or converted.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observationmetadata">ObservationMetadata<a class="headerlink" href="#observationmetadata" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output_shape</code></td>
+<td>Shape after evaluator reductions, excluding time.</td>
+</tr>
+<tr>
+<td><code>coordinates</code></td>
+<td>Ordered output axis names and coordinate labels.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>Declared output units; no dimensional verification is implied.</td>
+</tr>
+<tr>
+<td><code>state_dependencies</code></td>
+<td>Direct state base dependencies.</td>
+</tr>
+<tr>
+<td><code>parameter_shapes</code></td>
+<td>Direct parameters and complete input shapes.</td>
+</tr>
+<tr>
+<td><code>measure_requirements</code></td>
+<td>Named measures already applied by the evaluator.</td>
+</tr>
+<tr>
+<td><code>time_dependent</code></td>
+<td>Whether the expression explicitly references time.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>Optional scientific interpretation.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observationspec">ObservationSpec<a class="headerlink" href="#observationspec" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Unique key within one observation selection.</td>
+</tr>
+<tr>
+<td><code>eval_fn</code></td>
+<td>Callback receiving time, one native state and keyword parameters. Its result must preserve the state namespace/dtype and metadata shape.</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Static output description; no automatic unit conversion, coordinate interpolation or extra physical weighting is performed.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observationseries">ObservationSeries<a class="headerlink" href="#observationseries" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec</code></td>
+<td>Evaluator and static metadata used to construct this series.</td>
+</tr>
+<tr>
+<td><code>values</code></td>
+<td>Stacked native output values with a leading stored-time axis. Scalar outputs have shape (n_output_times,). Units are declared by spec.metadata.units. Treat arrays as immutable; the record does not make native buffers read-only or detach autodiff history.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observationdiagnostics">ObservationDiagnostics<a class="headerlink" href="#observationdiagnostics" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evaluation_count</code></td>
+<td>Number of instantaneous callback invocations, not solver steps or scalar output elements.</td>
+</tr>
+<tr>
+<td><code>temporal_interpolation</code></td>
+<td>Always "none"; only supplied states are evaluated.</td>
+</tr>
+<tr>
+<td><code>dense_output_order</code></td>
+<td>Always None; no continuous extension is provided.</td>
+</tr>
+<tr>
+<td><code>error_estimate</code></td>
+<td>Always None; absence is not a zero error estimate or an accuracy certificate for the supplied trajectory or callback.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observationresult">ObservationResult<a class="headerlink" href="#observationresult" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>times</code></td>
+<td>Detached host tuple of stored output times in the producer's time units; this is not an accepted/rejected internal-step history.</td>
+</tr>
+<tr>
+<td><code>series</code></td>
+<td>Read-only name-to-series mapping. Its native value buffers retain their backend/autodiff semantics and must be treated as immutable; mapping immutability does not freeze the buffers.</td>
+</tr>
+<tr>
+<td><code>diagnostics</code></td>
+<td>Evaluation coverage and explicit absence of interpolation and numerical error estimates. No statistical uncertainty is added.</td>
+</tr>
+</tbody>
+</table>
 
 
 
