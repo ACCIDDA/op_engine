@@ -9,6 +9,9 @@ versioning while the project remains pre-1.0.
   and one-individual controls, including prepared JAX execution; document shared
   boundary-union costs without introducing a new forcing API.
 
+- Clarify the agent/contact-network core scope and separately qualified
+  provider-level interoperation, without advertising a network simulator API.
+
 - Document every observation-record field in the generated reference, including
   native buffer ownership and absent error estimates; execute the guide with
   explicit metadata and measure records.

@@ -82,3 +82,12 @@ covered by their dedicated regression tests. When editing an API, keep its
 complete example executable and assert an independent reference or invariant.
 Before a PR, run `just ci`, `just docs`, `just qualify` and `just build-all` as
 specified in [Contributing](../development/contributing.md).
+
+## Core and provider scope
+
+The core does not implement an agent-based or contact-network simulator.
+Structured cohort arrays and independent reaction banks do not imply individual
+agent/contact semantics. Coupling a separate simulator belongs at a framework
+provider boundary and needs its own state/time/coupling qualification. See the
+[model-class boundary](model-class-qualification.md#agent-based-and-contact-network-scope)
+and [roadmap #283](https://github.com/ACCIDDA/op_engine/issues/283).
