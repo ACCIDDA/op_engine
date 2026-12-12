@@ -1,0 +1,622 @@
+{
+  "schema_version": 1,
+  "records": {
+    "op_engine.observation_reductions.ObservationSummary": {
+      "reference": "api-reference/observation_reductions/index.html#fields-op_engine-observation_reductions-observationsummary",
+      "fields": {
+        "window": "First and last supplied static times, in the producer's time unit; a single sample gives equal endpoints.",
+        "sample_count": "Number of supplied samples, including both endpoints; positive even with no selected observations.",
+        "values": "Read-only name mapping to ObservationSummaryValue records; native output buffers retain their computation graphs and must be treated as immutable.",
+        "diagnostics": "Callback count and explicit absence of temporal interpolation, dense output order and independent error estimate.",
+        "quadrature": "The literal trapezoid identifies composite trapezoidal integration of sampled outputs, without solver dense output."
+      }
+    },
+    "op_engine.batched_ssa.BatchedSSAConfig": {
+      "reference": "api-reference/batched_ssa/index.html#fields-op_engine-batched_ssa-batchedssaconfig",
+      "fields": {
+        "max_events": "Positive event budget per replicate per output interval; exhaustion raises rather than silently truncating.",
+        "forcing_breakpoints": "Shared known forcing-change times, in simulation time units; empty means no declared boundaries.",
+        "replicate_breakpoints": "Optional per-replicate forcing boundaries in bank order; these supplement shared boundaries rather than infer arbitrary time dependence."
+      }
+    },
+    "op_engine.core_solver.CoreSolver": {
+      "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-coresolver",
+      "fields": {
+        "core": "The mutable ModelCore whose current state and history this solver advances; functional step methods retain their documented separate mutation boundary.",
+        "dtype": "Native state floating dtype used for the solver's numerical arrays.",
+        "state_ndim": "Number of state axes, excluding the stored output-time axis.",
+        "state_shape": "Native current-state shape, excluding output time; changing layout requires a compatible solver/core."
+      }
+    },
+    "op_engine.core_solver.AdaptiveScheduleProvenance": {
+      "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-adaptivescheduleprovenance",
+      "fields": {
+        "method": "Producing numerical method identifier used in replay compatibility checks.",
+        "state_shape": "Native state dimensions, excluding the output-time axis.",
+        "axis_names": "Ordered scientific state-axis names used for structural layout checks.",
+        "operator_axis": "Resolved operator axis index, or None when not applicable.",
+        "gamma": "Method-specific TR-BDF2 splitting parameter, or None when not applicable.",
+        "nonlinear_signature": "Static nonlinear solver/kernel configuration signature, not retained iteration arrays.",
+        "discovery_settings": "Ordered descriptive name/value strings for discovery controls; not a support-wide accuracy certificate.",
+        "array_namespace": "Descriptive producing backend namespace name; runtime arrays are not stored here.",
+        "dtype": "Descriptive producing dtype string.",
+        "model_id": "Optional caller structural model identity; callback semantics are not inferred from it.",
+        "reference_regime": "Optional descriptive producing parameter-regime label; not an automatic bound for other regimes.",
+        "forcing_breakpoints": "Declared forcing boundaries in simulation time units, used for compatible replay.",
+        "impulse_signature": "Ordered impulse time/name pairs; replay must retain compatible intervention structure."
+      }
+    },
+    "op_engine.core_solver.NonlinearWorkDiagnostics": {
+      "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-nonlinearworkdiagnostics",
+      "fields": {
+        "solves_per_stage": "Native int32 counts mapping flattened nonlinear stages to their inner linear solves.",
+        "columns_per_solve": "Native int32 counts mapping each inner solve to its flattened per-column evidence.",
+        "converged": "Native Boolean convergence flags per inner-solve column, checked before diagnostic dtype conversion.",
+        "iterations": "Native int32 callback iteration count per inner solve; its unit follows the concrete solver.",
+        "residual_norm": "Flattened true L2 residuals per inner-solve column in integration diagnostic dtype.",
+        "tolerance": "Flattened per-column checked residual thresholds in integration diagnostic dtype; same residual units.",
+        "termination": "Native int32 termination codes per nonlinear stage; zero means unspecified for the dense default.",
+        "jvp_evaluations": "Native int32 Jacobian-vector product counts per nonlinear stage.",
+        "backtracks": "Native int32 backtracking counts per nonlinear stage."
+      }
+    },
+    "op_engine.core_solver.NonlinearIntegrationDiagnostics": {
+      "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-nonlinearintegrationdiagnostics",
+      "fields": {
+        "converged": "Native scalar Boolean aggregate for accepted/replayed nonlinear steps; validate explicitly with require_converged outside compiled execution.",
+        "step_converged": "Native Boolean convergence flag per attempted step, including rejected adaptive attempts.",
+        "step_accepted": "Native Boolean acceptance flag per attempted step; rejected attempts remain visible.",
+        "step_sizes": "Native attempted step sizes in simulation time units, in attempted-step order.",
+        "stages_per_step": "Native integer counts mapping attempted steps to flattened stage evidence.",
+        "stage_converged": "Native Boolean flags per flattened nonlinear stage.",
+        "iterations": "Native nonlinear iteration counts per flattened stage.",
+        "residual_evaluations": "Native residual callback counts per flattened stage.",
+        "jacobian_evaluations": "Native Jacobian callback counts per flattened stage.",
+        "initial_residual_norm": "Native starting residual norm per flattened stage, using the nonlinear solver's norm convention.",
+        "residual_norm": "Native final residual norm per flattened stage; failures are not dropped.",
+        "step_norm": "Native final nonlinear update norm per flattened stage.",
+        "work": "Optional ragged NonlinearWorkDiagnostics for inner solves; None means no attached detailed work record."
+      }
+    },
+    "op_engine.impulses.StateImpulse": {
+      "reference": "api-reference/impulses/index.html#fields-op_engine-impulses-stateimpulse",
+      "fields": {
+        "time": "Finite intervention time in the same unit as the integration grid.",
+        "update": "Caller-owned instantaneous native state-update callback; its shape, namespace and scientific meaning must satisfy the impulse contract.",
+        "name": "Optional stable descriptive intervention name used in provenance; not a substitute for callback/model identity."
+      }
+    },
+    "op_engine.linear_operator.LinearSolveOptions": {
+      "reference": "api-reference/linear_operator/index.html#fields-op_engine-linear_operator-linearsolveoptions",
+      "fields": {
+        "rtol": "Finite nonnegative relative true-residual tolerance; threshold is max(atol,rtol*L2(rhs)) per column.",
+        "atol": "Finite nonnegative absolute true-residual threshold in RHS residual units.",
+        "max_iterations": "Positive callback iteration budget; concrete adapters declare whether iterations mean inner steps or restart cycles."
+      }
+    },
+    "op_engine.linear_operator.LinearSolveRequest": {
+      "reference": "api-reference/linear_operator/index.html#fields-op_engine-linear_operator-linearsolverequest",
+      "fields": {
+        "operator": "Caller-owned square linear operator for the original system, with matching native shape and dtype.",
+        "rhs": "Real floating NumPy vector or matrix of independent RHS columns; output must preserve its shape.",
+        "options": "True-residual thresholds and callback iteration budget.",
+        "preconditioner": "Optional approximate-inverse ActionOperator with matching shape/namespace/dtype; the concrete solver declares its side/use or rejects it.",
+        "context": "Optional caller-owned preparation/cache identity payload; engine does not infer invalidation or own a callback cache."
+      }
+    },
+    "op_engine.linear_operator.LinearSolveCandidate": {
+      "reference": "api-reference/linear_operator/index.html#fields-op_engine-linear_operator-linearsolvecandidate",
+      "fields": {
+        "value": "Solver candidate with the original RHS shape; this has not yet passed the engine's true-residual check.",
+        "success": "The callback's own termination status; a false status is not overridden by a small true residual.",
+        "iterations": "Callback-reported iteration count in its documented units.",
+        "message": "Optional callback termination explanation, retained independently of residual validation."
+      }
+    },
+    "op_engine.linear_operator.LinearSolveDiagnostics": {
+      "reference": "api-reference/linear_operator/index.html#fields-op_engine-linear_operator-linearsolvediagnostics",
+      "fields": {
+        "converged": "NumPy Boolean flags, shape (1,) for vector RHS or (n_columns,) for matrix RHS; require callback success, finite candidate/norms and original true-residual acceptance.",
+        "residual_norm": "NumPy true L2 residual per RHS column for the original operator, not a preconditioned residual.",
+        "tolerance": "NumPy acceptance threshold per RHS column in the same residual units.",
+        "iterations": "Callback-reported iteration count in concrete solver units.",
+        "message": "Optional retained callback termination explanation."
+      }
+    },
+    "op_engine.linear_operator.LinearSolveResult": {
+      "reference": "api-reference/linear_operator/index.html#fields-op_engine-linear_operator-linearsolveresult",
+      "fields": {
+        "value": "Checked candidate solution preserving RHS shape; inspect diagnostics or require convergence before use.",
+        "diagnostics": "Per-column original-residual acceptance and callback work/status evidence."
+      }
+    },
+    "op_engine.newton_krylov.NewtonLinearization": {
+      "reference": "api-reference/newton_krylov/index.html#fields-op_engine-newton_krylov-newtonlinearization",
+      "fields": {
+        "iteration": "Zero-based current outer Newton iteration used for this linearization.",
+        "iterate": "Native current nonlinear iterate supplied to the preconditioner factory; treat as immutable.",
+        "problem_context": "Caller-provided nonlinear problem context, without inferred cache identity or scientific validation."
+      }
+    },
+    "op_engine.nonlinear_solver.NonlinearStageContext": {
+      "reference": "api-reference/nonlinear_solver/index.html#fields-op_engine-nonlinear_solver-nonlinearstagecontext",
+      "fields": {
+        "time": "Physical stage time in integration time units.",
+        "step_size": "Current attempted integration step size in time units.",
+        "diagonal_step": "Method diagonal coefficient multiplied by step size, used in the stage residual/Jacobian.",
+        "stage_index": "Zero-based method stage index for this nonlinear problem."
+      }
+    },
+    "op_engine.nonlinear_solver.NonlinearSolveResult": {
+      "reference": "api-reference/nonlinear_solver/index.html#fields-op_engine-nonlinear_solver-nonlinearsolveresult",
+      "fields": {
+        "value": "Native candidate nonlinear solution in the problem's state shape/namespace/dtype.",
+        "residual": "Native final residual at the returned candidate, retaining unsuccessful outcomes.",
+        "diagnostics": "Nonlinear convergence and work evidence; obtaining a result alone does not assert convergence."
+      }
+    },
+    "op_engine.scipy_operator.BandedOperator": {
+      "reference": "api-reference/scipy_operator/index.html#fields-op_engine-scipy_operator-bandedoperator",
+      "fields": {
+        "bands": "Caller-owned real NumPy compact band array with shape (lower+upper+1,n); treat buffers as immutable during solves.",
+        "lower": "Nonnegative number of subdiagonals in SciPy band storage.",
+        "upper": "Nonnegative number of superdiagonals in SciPy band storage."
+      }
+    },
+    "op_engine.scipy_operator.ScipyGmresSolver": {
+      "reference": "api-reference/scipy_operator/index.html#fields-op_engine-scipy_operator-scipygmressolver",
+      "fields": {
+        "restart": "Optional positive Krylov restart length; max_iterations in the request counts SciPy GMRES restart cycles for this adapter."
+      }
+    },
+    "op_engine.thinning_ssa.ThinningSample": {
+      "reference": "api-reference/thinning_ssa/index.html#fields-op_engine-thinning_ssa-thinningsample",
+      "fields": {
+        "waiting_time": "Finite positive real floating native scalar exponential candidate wait, in simulation time units.",
+        "uniform": "Independent finite real floating native scalar uniform variate in [0,1), used for candidate acceptance."
+      }
+    },
+    "op_engine.sensitivities.SensitivitySystem": {
+      "reference": "api-reference/sensitivities/index.html#fields-op_engine-sensitivities-sensitivitysystem",
+      "fields": {
+        "rhs": "Smooth deterministic RHS callback bound to the same physical coordinates/model as the derivative artifact.",
+        "derivatives": "Structural derivative producer declaring ordered state, RHS/measurement parameter and observable coordinates.",
+        "initial_parameters": "Distinct initial-only parameter names appended to derivative parameters; excluded from RHS/derivative callbacks and represented by explicit initial derivatives."
+      }
+    },
+    "op_engine.sensitivities.SensitivityInitial": {
+      "reference": "api-reference/sensitivities/index.html#fields-op_engine-sensitivities-sensitivityinitial",
+      "fields": {
+        "state": "Native initial state vector of shape (N,) in declared state order.",
+        "parameter_derivatives": "Required native initial derivative matrix (N,P), including explicit zeros for parameter-independent initial conditions."
+      }
+    },
+    "op_engine.sensitivities.SensitivityOptions": {
+      "reference": "api-reference/sensitivities/index.html#fields-op_engine-sensitivities-sensitivityoptions",
+      "fields": {
+        "solver": "RunConfig for the supported smooth fixed explicit method; adaptive, impulse and unsupported operator paths are refused.",
+        "store_history": "Whether to retain each requested output; False retains only the final output.",
+        "max_augmented_states": "Positive bound on state plus sensitivity augmented dimension; not a process-memory bound.",
+        "max_output_bytes": "Positive bound on retained numerical output bytes; excludes temporary arrays, AD graphs and compiler memory."
+      }
+    },
+    "op_engine.sensitivities.SensitivitySolution": {
+      "reference": "api-reference/sensitivities/index.html#fields-op_engine-sensitivities-sensitivitysolution",
+      "fields": {
+        "source_model": "Derivative producer's source model digest; not an independent scientific-adequacy certificate.",
+        "state_names": "Ordered N physical state coordinates.",
+        "parameter_names": "Ordered P total parameter names: derivative-artifact RHS/measurement parameters followed by initial-only names.",
+        "observable_names": "Ordered M scalar observation coordinates.",
+        "times": "Static retained output times; final-only unless history was requested.",
+        "mesh": "Requested fixed solver mesh, including outputs not retained in final-only mode.",
+        "states": "Native retained states, shape (T,N), in physical coordinates.",
+        "parameter_derivatives": "Native forward sensitivities, shape (T,N,P), including initial-condition effects.",
+        "observable_derivatives": "Native total measurement sensitivities, shape (T,M,P); excludes observation noise/prior curvature/nuisance elimination.",
+        "augmented_dimension": "Number of scalar state and sensitivity variables evolved together.",
+        "options": "Validated integration/storage options used for this solve."
+      }
+    },
+    "op_engine.equilibrium_stability.SymbolicDerivativeArtifact": {
+      "reference": "api-reference/equilibrium_stability/index.html#fields-op_engine-equilibrium_stability-symbolicderivativeartifact",
+      "fields": {
+        "state_names": "Ordered physical state coordinates expected by the derivative producer.",
+        "model": "Structural model identity object exposing the producer digest; no runtime compiler dependency is required."
+      }
+    },
+    "op_engine.equilibrium_stability.LocalStabilityConfig": {
+      "reference": "api-reference/equilibrium_stability/index.html#fields-op_engine-equilibrium_stability-localstabilityconfig",
+      "fields": {
+        "residual_tolerance": "Positive scalar or length-N residual scale in RHS units; active residual scaled RMS must be at most one.",
+        "spectral_absolute_tolerance": "Finite nonnegative absolute eigenvalue-real-part tolerance, in inverse time units.",
+        "spectral_relative_tolerance": "Finite nonnegative relative spectral tolerance, combined with the Jacobian/eigenvalue scale.",
+        "boundary_tolerance": "Nonnegative scalar or length-N distance scale for declared nonnegative coordinates, in state units.",
+        "finite_difference_step": "Optional positive scalar or length-N finite-difference increment in state units; None selects the implementation's scale-aware steps."
+      }
+    },
+    "op_engine.equilibrium_stability.LocalStabilityResult": {
+      "reference": "api-reference/equilibrium_stability/index.html#fields-op_engine-equilibrium_stability-localstabilityresult",
+      "fields": {
+        "status": "Validation/analysis status; inspect before interpreting an optional classification.",
+        "classification": "Optional local tangent-space spectrum classification; None when the analysis cannot establish it.",
+        "message": "Human-readable retained status explanation.",
+        "state": "Owned host NumPy copy of the length-N candidate equilibrium state; not a posterior sample.",
+        "time": "Linearization time in the caller's time unit.",
+        "coordinates": "Ordered N coordinate labels matching state and full Jacobian rows/columns.",
+        "coordinate_system": "Caller-declared coordinate-system label; no automatic coordinate conversion.",
+        "time_unit": "Optional caller-declared time-unit label; eigenvalues have inverse-time units.",
+        "jacobian_source": "Declared finite-difference, callback or symbolic derivative source.",
+        "jacobian_reference": "Optional caller reference identifying the Jacobian producer.",
+        "model_digest": "Optional structural model digest from a symbolic derivative artifact.",
+        "solver_converged": "Optional originating solver convergence declaration; absence is not inferred success.",
+        "residual_tolerance": "Expanded length-N positive host residual scales in RHS units.",
+        "boundary_tolerance": "Expanded length-N nonnegative host boundary scales in state units.",
+        "fixed_mask": "Length-N Boolean mask of fixed coordinates excluded from active perturbations.",
+        "nonnegative_mask": "Length-N Boolean declaration of one-sided nonnegative coordinates.",
+        "domain": "Derived INTERIOR, BOUNDARY, INFEASIBLE or UNSPECIFIED domain status under the declared nonnegative-coordinate and boundary tolerances.",
+        "raw_residual": "Optional length-N evaluated RHS, retained before active-coordinate selection.",
+        "active_residual": "Optional host RHS restricted to A non-fixed coordinates, shape (A,).",
+        "residual_scaled_rms": "Optional RMS of active RHS divided by its declared tolerance; values above one fail the equilibrium gate.",
+        "boundary_coordinates": "Names of declared nonnegative coordinates lying at the supplied boundary tolerance.",
+        "finite_difference_steps": "Optional length-N actual host differentiation increments; None for non-finite-difference sources or work not reached.",
+        "jacobian": "Optional full (N,N) host Jacobian in declared physical coordinates.",
+        "full_eigenvalues": "Optional complex full-Jacobian spectrum, including constrained/fixed modes.",
+        "active_jacobian": "Optional host Jacobian restricted to A non-fixed coordinates, shape (A,A).",
+        "active_eigenvalues": "Optional complex spectrum of the active Jacobian, before conservation tangent reduction.",
+        "invariant_rows": "Row-normalized host float64 covectors, shape (k,N); absent declarations become an empty (0,N) array when evaluated. Jointly dependent fixed/invariant constraints are refused.",
+        "invariant_rank": "Independent normalized invariant-row count after successful combined constraint analysis; remains its default zero if that stage was not reached.",
+        "constraint_rank": "Rank of the combined fixed-coordinate and invariant constraints.",
+        "constraint_svd_tolerance": "Optional numerical singular-value threshold used for constraint rank.",
+        "tangent_basis": "Optional orthonormal host basis (N,K) for the K admissible tangent directions under fixed and invariant constraints.",
+        "tangent_jacobian": "Optional host Jacobian projected into the tangent basis, shape (K,K).",
+        "tangent_eigenvalues": "Optional complex spectrum used for tangent-space stability classification.",
+        "conservation_error": "Optional measured invariant/Jacobian compatibility discrepancy; compare with its retained tolerance.",
+        "conservation_tolerance": "Optional numerical threshold for invariant/Jacobian compatibility.",
+        "invariant_flow_error": "Optional discrepancy in invariant flow at the candidate; compare with its retained tolerance.",
+        "invariant_flow_tolerance": "Optional numerical threshold for invariant flow compatibility.",
+        "expected_conservation_neutral_modes": "Expected neutral-mode count associated with independent declared conservation rows.",
+        "observed_active_neutral_modes": "Optional count with complex eigenvalue magnitude below the active absolute/relative spectral threshold; this differs from tangent real-part classification.",
+        "effective_spectral_tolerance": "Optional combined absolute/relative real-part threshold in inverse time units.",
+        "spectral_abscissa": "Optional maximum real part of the tangent spectrum, in inverse time units.",
+        "leading_eigenvalue": "Optional leading tangent eigenvalue, populated only for strictly unstable or asymptotically stable analyses.",
+        "leading_timescale": "Optional positive reciprocal leading real-part magnitude, populated for strict growth/decay; None for neutral, nonhyperbolic, boundary or failed analysis.",
+        "timescale_kind": "Optional GROWTH or DECAY designation accompanying a strictly classified leading timescale."
+      }
+    },
+    "op_engine.replicate_network.ReplicateReactionNetwork": {
+      "reference": "api-reference/replicate_network/index.html#fields-op_engine-replicate_network-replicatereactionnetwork",
+      "fields": {
+        "stoichiometry": "Shared eager NumPy matrix (local species,local channels), with the compiler replicate axis removed; this bank adapter is NumPy-only.",
+        "channel_names": "Ordered expanded channel labels shared across the replicate bank.",
+        "channel_reactions": "Ordered parent-reaction names for those channels.",
+        "n_replicates": "Number of independent replicate lanes declared by the compiler layout.",
+        "forcing_breakpoints": "Shared declared forcing-change times in simulation time units, not a per-replicate nested schedule."
+      }
+    },
+    "op_engine.reactions.ReactionArtifact": {
+      "reference": "api-reference/reactions/index.html#fields-op_engine-reactions-reactionartifact",
+      "fields": {
+        "name": "Compiler-declared parent reaction name retained in channel provenance.",
+        "from_base": "Optional source state-template name; None represents an external input.",
+        "from_axes": "Ordered source-template axes.",
+        "full_axes": "Ordered expanded reaction axes used to evaluate the propensity.",
+        "to_base": "Required destination state-template name; this adapter does not infer an absent-destination external loss.",
+        "to_axes": "Ordered destination-template axes.",
+        "sum_axes": "Axes reduced when accumulating expanded propensity contributions.",
+        "pinned": "Declared reaction-axis/index selections in the compiler artifact.",
+        "from_pinned": "Declared source-axis/index selections.",
+        "reactants": "Ordered molecular reactant declarations; not inferred from a rate formula.",
+        "reactants_complete": "Whether the compiler declares complete molecular state dependence for this reaction.",
+        "propensity_fn": "Caller/compiler native propensity callback; it must represent stochastic count propensities in the declared layout."
+      }
+    },
+    "op_engine.reactions.ReactionReactantArtifact": {
+      "reference": "api-reference/reactions/index.html#fields-op_engine-reactions-reactionreactantartifact",
+      "fields": {
+        "state_base": "Reactant state-template name.",
+        "state_axes": "Ordered axes of that state template.",
+        "full_axes": "Ordered reaction axes used for broadcasting the reactant.",
+        "pinned": "Explicit axis/index restrictions for this reactant.",
+        "order": "Declared molecular reaction order for this reactant; used for count-state stochastic semantics."
+      }
+    },
+    "op_engine.reactions.CompiledRhsLike": {
+      "reference": "api-reference/reactions/index.html#fields-op_engine-reactions-compiledrhslike",
+      "fields": {
+        "reactions": "Ordered typed reaction artifacts selected from the compiler output.",
+        "template_shapes": "Optional state-template shape mapping used to expand and flatten state cells.",
+        "meta": "Compiler metadata describing state layout and scientific identities; not arbitrary inferred biology.",
+        "reaction_gaps": "Compiler-declared unsupported/incomplete reaction extraction findings, preserved rather than silently filled."
+      }
+    },
+    "op_engine.reactions.CompiledReactionNetwork": {
+      "reference": "api-reference/reactions/index.html#fields-op_engine-reactions-compiledreactionnetwork",
+      "fields": {
+        "stoichiometry": "Host integer state-change matrix (n_state,n_channels), in flattened state/channel order.",
+        "reactant_stoichiometry": "Host molecular reactant count matrix in the same state/channel layout.",
+        "channel_reactions": "Parent reaction name per expanded source-cell channel.",
+        "channel_names": "Diagnostic channel labels including integer coordinates; not replacement model identities.",
+        "reactants_complete": "True when every selected reaction has complete declared state dependence, through reactants or dependencies/order.",
+        "incomplete_reactions": "Names of selected reactions lacking complete declared state dependence.",
+        "dependency_incidence": "Optional (n_state,n_channels) zero/one incidence for dependency-described propensity reads; None when no channel uses this representation.",
+        "propensity_orders": "Optional (n_channels,) elasticity bounds for dependency-described channels, with zero entries for reactant-described channels."
+      }
+    },
+    "flepimop2.engine.op_engine.AdaptiveSchedule": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-adaptiveschedule",
+      "fields": {
+        "method": "Provider numerical method identifier used to validate replay configuration.",
+        "step_schedule": "Core immutable accepted-step schedule with output grid and optional provenance.",
+        "rtol": "Discovery relative error tolerance, retained for configuration compatibility.",
+        "atol": "Discovery absolute error tolerance in state units.",
+        "dt_init": "Optional initial discovery step size in time units.",
+        "max_reject": "Discovery rejected-attempt budget per adaptive advance.",
+        "max_steps": "Discovery total internal-step budget.",
+        "dt_min": "Discovery minimum step-size control in time units.",
+        "dt_max": "Discovery maximum step-size control in time units.",
+        "safety": "Discovery controller safety multiplier.",
+        "fac_min": "Discovery minimum proposed step-size multiplier.",
+        "fac_max": "Discovery maximum proposed step-size multiplier.",
+        "gamma": "Optional method-specific TR-BDF2 split coefficient.",
+        "strict": "Retained strict numerical-contract policy.",
+        "state_layout": "Producing flat, pytree or compiler-proven block state representation.",
+        "block_axis": "Optional declared independent block axis.",
+        "context_signature": "Optional structural system/layout/parameter-shape/tag signature; not a hash of dynamic parameter values.",
+        "forcing_breakpoints": "Declared forcing-change times that the frozen schedule must respect."
+      }
+    },
+    "flepimop2.engine.op_engine.IndependentBlockSchedule": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-independentblockschedule",
+      "fields": {
+        "blocks": "Nonempty tuple of separately discovered compatible AdaptiveSchedule objects, in compiler-axis order.",
+        "block_axis": "Compiler-proven independent state axis name.",
+        "context_signature": "Structural whole-system/layout signature; per-block contexts additionally bind axis and block position."
+      }
+    },
+    "flepimop2.engine.op_engine.AdaptiveReplayDiagnostics": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-adaptivereplaydiagnostics",
+      "fields": {
+        "accurate": "Native Boolean aggregate(s) indicating whether checked frozen steps meet the declared local-error policy; not a global solution-error bound.",
+        "max_error_norm": "Native maximum scaled embedded local-error norm over replayed steps.",
+        "inaccurate_steps": "Native count of replayed steps exceeding the local-error threshold.",
+        "step_count": "Native count of checked replayed steps.",
+        "error_factor": "Declared multiplier on the unit local-error threshold, at least one."
+      }
+    },
+    "flepimop2.engine.op_engine.AdaptiveRunResult": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-adaptiverunresult",
+      "fields": {
+        "trajectory": "Public native two-dimensional output array: first column is time, remaining columns are flattened state coordinates, with one row per requested output. Structured internal layouts are formatted before return.",
+        "schedule": "Frozen shared or independent-block schedule used/produced by this run.",
+        "diagnostics": "Optional nonlinear convergence/work diagnostics; None for paths without attached nonlinear solves.",
+        "replay_diagnostics": "Optional aggregate frozen local-error diagnostics; absence is not an accuracy certificate.",
+        "block_replay_diagnostics": "Optional AdaptiveReplayDiagnostics with per-block vector fields in original compiler-axis order; not a tuple of diagnostic objects."
+      }
+    },
+    "flepimop2.engine.op_engine.PreparedExecution": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-preparedexecution",
+      "fields": {
+        "signature": "Static execution-plan/cache signature; dynamic array contents remain outside the key.",
+        "method": "Prepared numerical method identifier.",
+        "output_times": "Immutable tuple of requested output times, in simulation time units.",
+        "internal_step_count": "Number of internal steps retained by the prepared plan, distinct from output count.",
+        "adaptive": "Whether the prepared plan uses a frozen adaptive schedule; invocation does not differentiate live controller decisions."
+      }
+    },
+    "flepimop2.engine.op_engine.OpEngineFlepimop2Engine": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-opengineflepimop2engine",
+      "fields": {
+        "module": "Provider module identity used by the FlepiMoP engine registry.",
+        "state_change": "Framework state-change semantics declared by this engine.",
+        "config": "Validated provider configuration; changes affecting prepared/replay context require compatible preparation or rediscovery."
+      }
+    },
+    "op_engine.matrix_ops.SparseAdapter": {
+      "reference": "api-reference/matrix_ops/index.html#fields-op_engine-matrix_ops-sparseadapter",
+      "fields": {
+        "ecosystem_id": "Nonempty stripped registry identifier for this sparse/operator ecosystem.",
+        "issparse": "Structural predicate selecting supported left operators; also selects right operators unless accepts_right is supplied.",
+        "factorize": "Optional legacy left-operator factorization callback; supplied together with solve/cache_key and mutually exclusive with linear_solver.",
+        "solve": "Optional legacy callback applying a prepared factorization/right operator to native RHS values.",
+        "cache_key": "Optional legacy callback giving left/right identity-cache keys; cached entries retain operators and guard shape/dtype.",
+        "linear_solver": "Optional checked uncached eager NumPy solver callback, mutually exclusive with the legacy callback trio.",
+        "solve_options": "True-residual thresholds/budget for linear_solver; custom values require that route.",
+        "preconditioner": "Optional inverse action for linear_solver; legacy factorization route refuses it.",
+        "context": "Optional caller-owned linear_solver context/preparation identity; engine infers no invalidation.",
+        "accepts_right": "Optional mixed-right-operator predicate; None requires issparse to accept both operators."
+      }
+    },
+    "op_engine.model_core.ModelCore": {
+      "reference": "api-reference/model_core/index.html#fields-op_engine-model_core-modelcore",
+      "fields": {
+        "axis_coords": "Host floating coordinate arrays keyed by state-axis name; conversion can alias already compatible inputs. Numerical layout remains authoritative.",
+        "axis_names": "Ordered state-axis names used for named-axis lookup.",
+        "current_state": "Native mutable current state buffer, excluding stored output time.",
+        "current_step": "Current output-grid index advanced by the core's public mutation methods.",
+        "dt": "Mean of output-grid differences as a host float, or zero for a single output; use get_dt for a particular nonuniform interval.",
+        "dt_grid": "Host NumPy differences between requested output times, converted to core dtype; empty for a single output.",
+        "dtype": "Native floating dtype selected for state allocation.",
+        "n_states": "Declared primary state-axis size.",
+        "n_subgroups": "Declared subgroup-axis size for the conventional two-axis layout.",
+        "n_timesteps": "Number of requested output grid points.",
+        "state_array": "Optional stored native output history with leading output-time axis; None when history is disabled.",
+        "state_shape": "Current native state shape, excluding output time.",
+        "store_history": "Whether core advancement retains requested output states.",
+        "time_grid": "Host NumPy requested output times; conversion may alias compatible caller input. These are not all accepted/rejected adaptive internal steps."
+      }
+    },
+    "flepimop2.engine.op_engine.config.OpEngineEngineConfig": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-config-opengineengineconfig",
+      "fields": {
+        "mode": "Deterministic, stochastic or hybrid execution mode; selects the applicable numerical controls.",
+        "method": "Deterministic numerical method identifier.",
+        "stochastic_method": "Discrete reaction solver identifier for stochastic/hybrid execution.",
+        "stochastic_reactions": "Explicit selected reaction names for the jump component; scientific partitioning remains the caller's responsibility.",
+        "hybrid_split_order": "Drift-first or jump-first operator composition for hybrid execution.",
+        "random_seed": "Optional nonnegative root random seed; stream ownership and replicate addresses retain their separate contracts.",
+        "replicate_axis": "Optional compiler-declared independent stochastic replicate axis name.",
+        "replicate_breakpoints": "Optional forcing-boundary tuple per replicate, in replicate order and simulation time units.",
+        "tau_max_step": "Optional positive tau-leaping maximum step in simulation time units.",
+        "tau_negative_policy": "Explicit negative-count refusal or fractional-clip policy; clipping is not an exact SSA claim.",
+        "stochastic_max_steps": "Positive stochastic leap/step budget.",
+        "tau_leap_tolerance": "Finite adaptive tau-leap tolerance strictly between zero and one; controls the declared heuristic.",
+        "tau_critical_threshold": "Nonnegative count threshold for identifying critical reaction channels.",
+        "tau_exact_fallback_multiplier": "Nonnegative multiplier controlling declared exact fallback in adaptive tau execution.",
+        "tau_max_retries": "Nonnegative adaptive leap retry budget.",
+        "ssa_max_events": "Positive exact SSA event budget.",
+        "thinning_rate_bound": "Optional finite nonnegative total-rate envelope used by bounded thinning; the caller establishes validity.",
+        "thinning_max_candidates": "Positive bound on all thinning candidates, including rejected/expired candidates.",
+        "forcing_breakpoints": "Strictly ordered known forcing-change times shared by the execution.",
+        "state_layout": "Flat, pytree or compiler-proven block native state representation.",
+        "block_axis": "Optional compiler-proven independent deterministic block axis.",
+        "block_schedule": "Shared mesh or independently discovered per-block meshes.",
+        "block_batching": "Group independent frozen plans by equal total length or execute serially; an execution policy, not a speed guarantee.",
+        "block_batch_size": "Optional positive cap on independent-block batch size.",
+        "adaptive": "Whether to discover/use adaptive deterministic step schedules.",
+        "adaptive_replay": "Automatic, unrolled or compact frozen-schedule execution strategy.",
+        "replay_checkpoint": "Rematerialization policy for compact JAX adaptive replay; none, step or chunk.",
+        "fixed_checkpoint": "Legacy fixed DOPRI5 rematerialization enum, distinct from fixed_scan_checkpoint.",
+        "fixed_loop": "Optional auto/scan/unroll fixed explicit loop choice; None preserves legacy dispatch.",
+        "fixed_scan_checkpoint": "Strict Boolean requesting JAX scan-body rematerialization; requires fixed_loop='scan'.",
+        "checkpoint_chunk_size": "Positive number of internal steps per rematerialization chunk.",
+        "schedule_tag": "Optional caller structural context tag; update for relevant external model/context changes.",
+        "replay_error_factor": "Finite multiplier at least one for checked scaled local replay errors; not a global accuracy bound.",
+        "fixed_max_step": "Optional finite positive fixed internal-step upper bound, in simulation time units.",
+        "strict": "Whether numerical method/kernel contracts must be enforced rather than permissively adapted.",
+        "rtol": "Nonnegative relative adaptive error tolerance.",
+        "atol": "Nonnegative absolute adaptive error tolerance in state units.",
+        "dt_init": "Optional finite positive discovery initial step in simulation time units.",
+        "max_reject": "Positive rejection guard for adaptive advancement.",
+        "max_steps": "Positive adaptive internal-step budget.",
+        "dt_min": "Nonnegative minimum controller step in simulation time units.",
+        "dt_max": "Positive maximum controller step in simulation time units; infinity means no finite cap.",
+        "safety": "Positive adaptive-controller safety factor.",
+        "fac_min": "Positive minimum step-size update multiplier.",
+        "fac_max": "Positive maximum step-size update multiplier.",
+        "gamma": "Optional TR-BDF2 split coefficient strictly between zero and one.",
+        "operator_axis": "State-axis name or index along which applicable implicit operators act.",
+        "operators": "Caller/provider operator specifications keyed by configured stages; validity depends on the selected method/layout."
+      }
+    },
+    "op_engine.batched_ssa.BatchedDirectSSASolver": {
+      "reference": "api-reference/batched_ssa/index.html#fields-op_engine-batched_ssa-batcheddirectssasolver",
+      "fields": {
+        "core": "Mutable NumPy ModelCore storing (local species,replicate) state and optional output history.",
+        "stoichiometry": "Copied finite integer-valued NumPy matrix (local species,channel), shared by replicate lanes.",
+        "sweeps": "Count of vectorized event-loop sweeps retained from execution; not the sum of replicate event counts.",
+        "events": "Retained total accepted reaction-event count across the replicate bank."
+      }
+    },
+    "op_engine.firing.FiringRecorder": {
+      "reference": "api-reference/firing/index.html#fields-op_engine-firing-firingrecorder",
+      "fields": {
+        "channel_indices": "Selected local reaction-channel indices in recorded row order, initialized when attached to a run; recording does not consume random numbers."
+      }
+    },
+    "op_engine.newton_krylov.NewtonKrylovConfig": {
+      "reference": "api-reference/newton_krylov/index.html#fields-op_engine-newton_krylov-newtonkrylovconfig",
+      "fields": {
+        "rtol": "Nonnegative relative outer RMS residual tolerance, scaled by the initial RMS residual.",
+        "atol": "Nonnegative absolute outer RMS residual tolerance in residual units.",
+        "max_iterations": "Maximum number of applied outer Newton updates; not an exact unroll count.",
+        "damping": "Initial Newton trial step multiplier before Armijo backtracking.",
+        "linear_options": "Independent inner checked true-L2-residual tolerances and concrete iteration budget.",
+        "max_backtracks": "Maximum step-length reductions after the initial damped trial.",
+        "backtrack_factor": "Multiplicative step reduction strictly between zero and one.",
+        "armijo": "Required fractional RMS decrease per unit step, strictly between zero and one."
+      }
+    },
+    "op_engine.linear_operator.LinearSolveError": {
+      "reference": "api-reference/linear_operator/index.html#fields-op_engine-linear_operator-linearsolveerror",
+      "fields": {
+        "result": "Complete failed LinearSolveResult, including candidate and per-column true-residual evidence; failure remains unsuccessful."
+      }
+    },
+    "op_engine.nonlinear_solver.NonlinearConvergenceError": {
+      "reference": "api-reference/nonlinear_solver/index.html#fields-op_engine-nonlinear_solver-nonlinearconvergenceerror",
+      "fields": {
+        "result": "Complete failed NonlinearSolveResult; candidate, residual and diagnostics remain available without asserting convergence."
+      }
+    },
+    "op_engine.steady_state.SteadyStateConvergenceError": {
+      "reference": "api-reference/steady_state/index.html#fields-op_engine-steady_state-steadystateconvergenceerror",
+      "fields": {
+        "result": "Complete failed SteadyStateResult with its retained status and residual evidence."
+      }
+    },
+    "op_engine.core_solver.NonlinearIntegrationConvergenceError": {
+      "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-nonlinearintegrationconvergenceerror",
+      "fields": {
+        "diagnostics": "Complete nonlinear integration diagnostic record, retaining rejected attempts and failed accepted stages."
+      }
+    },
+    "flepimop2.engine.op_engine.AdaptiveScheduleAccuracyError": {
+      "reference": "api-reference/provider/index.html#fields-flepimop2-engine-op_engine-adaptivescheduleaccuracyerror",
+      "fields": {
+        "diagnostics": "Failed frozen-mesh local-error diagnostic record; rediscovery or an independently justified policy is required before relying on this replay."
+      }
+    },
+    "op_engine.observations.ObservationMeasure": {
+      "reference": "api-reference/observations/index.html#fields-op_engine-observations-observationmeasure",
+      "fields": {
+        "kind": "Caller-declared measure kind, such as a spatial cell measure.",
+        "weights": "Static weights in evaluator order; this record does not apply them to values or infer their geometry.",
+        "units": "Declared measure units, or None when unspecified. Units are not dimensionally verified or converted."
+      }
+    },
+    "op_engine.observations.ObservationMetadata": {
+      "reference": "api-reference/observations/index.html#fields-op_engine-observations-observationmetadata",
+      "fields": {
+        "output_shape": "Shape after evaluator reductions, excluding time.",
+        "coordinates": "Ordered output axis names and coordinate labels.",
+        "units": "Declared output units; no dimensional verification is implied.",
+        "state_dependencies": "Direct state base dependencies.",
+        "parameter_shapes": "Direct parameters and complete input shapes.",
+        "measure_requirements": "Named measures already applied by the evaluator.",
+        "time_dependent": "Whether the expression explicitly references time.",
+        "description": "Optional scientific interpretation."
+      }
+    },
+    "op_engine.observations.ObservationSpec": {
+      "reference": "api-reference/observations/index.html#fields-op_engine-observations-observationspec",
+      "fields": {
+        "name": "Unique key within one observation selection.",
+        "eval_fn": "Callback receiving time, one native state and keyword parameters. Its result must preserve the state namespace/dtype and metadata shape.",
+        "metadata": "Static output description; no automatic unit conversion, coordinate interpolation or extra physical weighting is performed."
+      }
+    },
+    "op_engine.observations.ObservationSeries": {
+      "reference": "api-reference/observations/index.html#fields-op_engine-observations-observationseries",
+      "fields": {
+        "spec": "Evaluator and static metadata used to construct this series.",
+        "values": "Stacked native output values with a leading stored-time axis. Scalar outputs have shape (n_output_times,). Units are declared by spec.metadata.units. Treat arrays as immutable; the record does not make native buffers read-only or detach autodiff history."
+      }
+    },
+    "op_engine.observations.ObservationDiagnostics": {
+      "reference": "api-reference/observations/index.html#fields-op_engine-observations-observationdiagnostics",
+      "fields": {
+        "evaluation_count": "Number of instantaneous callback invocations, not solver steps or scalar output elements.",
+        "temporal_interpolation": "Always \"none\"; only supplied states are evaluated.",
+        "dense_output_order": "Always None; no continuous extension is provided.",
+        "error_estimate": "Always None; absence is not a zero error estimate or an accuracy certificate for the supplied trajectory or callback."
+      }
+    },
+    "op_engine.observations.ObservationResult": {
+      "reference": "api-reference/observations/index.html#fields-op_engine-observations-observationresult",
+      "fields": {
+        "times": "Detached host tuple of stored output times in the producer's time units; this is not an accepted/rejected internal-step history.",
+        "series": "Read-only name-to-series mapping. Its native value buffers retain their backend/autodiff semantics and must be treated as immutable; mapping immutability does not freeze the buffers.",
+        "diagnostics": "Evaluation coverage and explicit absence of interpolation and numerical error estimates. No statistical uncertainty is added."
+      }
+    },
+    "op_engine.observation_reductions.ObservationSummaryValue": {
+      "reference": "api-reference/observation_reductions/index.html#fields-op_engine-observation_reductions-observationsummaryvalue",
+      "fields": {
+        "spec": "Original instantaneous observation specification, including output shape, coordinates and output units; no time axis is added.",
+        "initial": "Native snapshot of the first supplied output, in instantaneous output shape and units; record immutability does not freeze its buffer.",
+        "final": "Native snapshot of the last supplied output, in instantaneous output shape and units.",
+        "change": "Native final-minus-initial output, in instantaneous output units; appropriate for a declared cumulative counter, not an inferred event history.",
+        "integral": "Native composite-trapezoid integral of sampled outputs, in output units multiplied by producer time units; no dense output or independent error estimate is supplied."
+      }
+    }
+  }
+}

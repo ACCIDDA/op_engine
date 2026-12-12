@@ -65,6 +65,9 @@ legacy randomness lives in the injected NumPy sampler.
 Use stable, nonnegative identifiers to initialize a stream independently of
 worker launch order:
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 stream = np.random.SeedSequence([replicate_id, unit_id, stage_id, root_seed])
 core.set_initial_state(initial)

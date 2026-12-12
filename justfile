@@ -112,7 +112,10 @@ build-test-core:
 	cp .github/workflows/gh-pages.yaml .github/workflows/release.yaml "${CLEANROOM}/.github/workflows/"
 	cp README.md "${CLEANROOM}/README.md"
 	mkdir -p "${CLEANROOM}/docs/guides"
-	cp docs/guides/getting-started.md docs/guides/observations.md docs/guides/linear-operators.md docs/guides/scipy-operators.md "${CLEANROOM}/docs/guides/"
+	cp docs/guides/*.md "${CLEANROOM}/docs/guides/"
+	mkdir -p "${CLEANROOM}/flepimop2-op_engine"
+	cp -R flepimop2-op_engine/src flepimop2-op_engine/tests flepimop2-op_engine/examples "${CLEANROOM}/flepimop2-op_engine/"
+	cp flepimop2-op_engine/README.md flepimop2-op_engine/pyproject.toml "${CLEANROOM}/flepimop2-op_engine/"
 	cp -R benchmarks "${CLEANROOM}/benchmarks"
 	cd "${CLEANROOM}"
 	"${CLEANROOM}/venv/bin/pytest" --import-mode=importlib tests --quiet --exitfirst
@@ -188,6 +191,8 @@ api-reference:
 # Build the documentation using `mkdocs`
 docs: api-reference figures-check
 	uv run mkdocs build --verbose --strict
+	uv run python -m scripts.check_api_reference
+	uv run pytest tests/op_engine/test_api_audit.py -q
 
 # Verify generated vignette inputs and export identity; no plotting dependency.
 figures-check:

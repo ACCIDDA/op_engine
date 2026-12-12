@@ -39,6 +39,9 @@ GPU execution, implicit integration or controller derivatives.
 
 ## Discover and validate
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 from flepimop2.engine.op_engine import IndependentBlockSchedule
 
