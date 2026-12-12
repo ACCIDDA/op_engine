@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributor and support guidance
+    url: https://github.com/ACCIDDA/op_engine/blob/main/CONTRIBUTING.md
+    about: Development setup, required checks and information useful in reports.
+  - name: Search existing issues
+    url: https://github.com/ACCIDDA/op_engine/issues
+    about: Check whether your question or problem is already being discussed.
