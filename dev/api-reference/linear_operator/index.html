@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2002,6 +2032,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolver
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.linear_operator.ActionOperator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2025,10 +2066,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.ActionOperator.__matmul__" class="md-nav__link">
+  <a href="#op_engine.linear_operator.ActionOperator.dtype" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __matmul__
+        dtype
       
     </span>
   </a>
@@ -2036,10 +2077,43 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.ActionOperator.__post_init__" class="md-nav__link">
+  <a href="#op_engine.linear_operator.ActionOperator.matvec" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        matvec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.ActionOperator.namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.ActionOperator.shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shape
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.ActionOperator.transpose_matvec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transpose_matvec
       
     </span>
   </a>
@@ -2085,17 +2159,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.ApplicableOperator.__matmul__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __matmul__
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -2110,6 +2173,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="LinearSolveCandidate">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.iterations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iterations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        message
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.success" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        success
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        value
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2121,6 +2234,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="LinearSolveDiagnostics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.converged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        converged
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.iterations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iterations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        message
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.residual_norm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        residual_norm
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.tolerance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tolerance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2131,6 +2305,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="LinearSolveError">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveError.result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        result
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2147,10 +2338,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.LinearSolveOptions.__post_init__" class="md-nav__link">
+  <a href="#op_engine.linear_operator.LinearSolveOptions.atol" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        atol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveOptions.max_iterations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        max_iterations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveOptions.rtol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rtol
       
     </span>
   </a>
@@ -2171,6 +2384,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="LinearSolveRequest">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.preconditioner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preconditioner
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.rhs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rhs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2181,6 +2455,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="LinearSolveResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveResult.diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveResult.value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        value
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2200,6 +2502,89 @@
     <span class="md-ellipsis">
       
         solve_linear
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-field-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record field contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Record field contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#linearsolveoptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveOptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolverequest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveRequest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolvecandidate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveCandidate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolvediagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveDiagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolveresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolveerror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveError
       
     </span>
   </a>
@@ -2403,6 +2788,34 @@
     
   
     Observations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2742,6 +3155,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolver
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.linear_operator.ActionOperator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2765,10 +3189,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.ActionOperator.__matmul__" class="md-nav__link">
+  <a href="#op_engine.linear_operator.ActionOperator.dtype" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __matmul__
+        dtype
       
     </span>
   </a>
@@ -2776,10 +3200,43 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.ActionOperator.__post_init__" class="md-nav__link">
+  <a href="#op_engine.linear_operator.ActionOperator.matvec" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        matvec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.ActionOperator.namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.ActionOperator.shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shape
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.ActionOperator.transpose_matvec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transpose_matvec
       
     </span>
   </a>
@@ -2825,17 +3282,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.ApplicableOperator.__matmul__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __matmul__
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -2850,6 +3296,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="LinearSolveCandidate">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.iterations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iterations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        message
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.success" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        success
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveCandidate.value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        value
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2861,6 +3357,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="LinearSolveDiagnostics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.converged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        converged
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.iterations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iterations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        message
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.residual_norm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        residual_norm
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveDiagnostics.tolerance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tolerance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2871,6 +3428,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="LinearSolveError">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveError.result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        result
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2887,10 +3461,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_engine.linear_operator.LinearSolveOptions.__post_init__" class="md-nav__link">
+  <a href="#op_engine.linear_operator.LinearSolveOptions.atol" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        atol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveOptions.max_iterations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        max_iterations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveOptions.rtol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rtol
       
     </span>
   </a>
@@ -2911,6 +3507,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="LinearSolveRequest">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.preconditioner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preconditioner
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveRequest.rhs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rhs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2921,6 +3578,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="LinearSolveResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveResult.diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.linear_operator.LinearSolveResult.value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        value
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2940,6 +3625,89 @@
     <span class="md-ellipsis">
       
         solve_linear
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-field-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record field contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Record field contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#linearsolveoptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveOptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolverequest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveRequest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolvecandidate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveCandidate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolvediagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveDiagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolveresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearsolveerror" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LinearSolveError
       
     </span>
   </a>
@@ -3005,6 +3773,26 @@ arrays between devices. No action is materialized by probing basis vectors.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="op_engine.linear_operator.LinearSolver" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">LinearSolver</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">LinearSolveRequest</span><span class="p">],</span> <span class="n">LinearSolveCandidate</span><span class="p">]</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolver" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 <div class="doc doc-object doc-class">
@@ -3045,7 +3833,11 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.linear_operator.ActionOperator.shape">shape</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="shape
+
+  
+      instance-attribute
+   (op_engine.linear_operator.ActionOperator.shape)" href="#op_engine.linear_operator.ActionOperator.shape">shape</a></code></td>
             <td>
                   <code><span title="tuple">tuple</span>[<span title="int">int</span>, <span title="int">int</span>]</code>
             </td>
@@ -3056,7 +3848,11 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.linear_operator.ActionOperator.dtype">dtype</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="dtype
+
+  
+      instance-attribute
+   (op_engine.linear_operator.ActionOperator.dtype)" href="#op_engine.linear_operator.ActionOperator.dtype">dtype</a></code></td>
             <td>
                   <code><span title="object">object</span></code>
             </td>
@@ -3067,7 +3863,11 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.linear_operator.ActionOperator.namespace">namespace</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="namespace
+
+  
+      instance-attribute
+   (op_engine.linear_operator.ActionOperator.namespace)" href="#op_engine.linear_operator.ActionOperator.namespace">namespace</a></code></td>
             <td>
                   <code><span title="typing.Any">Any</span></code>
             </td>
@@ -3078,7 +3878,11 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.linear_operator.ActionOperator.matvec">matvec</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="matvec
+
+  
+      instance-attribute
+   (op_engine.linear_operator.ActionOperator.matvec)" href="#op_engine.linear_operator.ActionOperator.matvec">matvec</a></code></td>
             <td>
                   <code><span title="collections.abc.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a>], <a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a>]</code>
             </td>
@@ -3089,7 +3893,12 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.linear_operator.ActionOperator.transpose_matvec">transpose_matvec</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="transpose_matvec = None
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.linear_operator.ActionOperator.transpose_matvec)" href="#op_engine.linear_operator.ActionOperator.transpose_matvec">transpose_matvec</a></code></td>
             <td>
                   <code><span title="collections.abc.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a>], <a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a>] | None</code>
             </td>
@@ -3165,204 +3974,109 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
 
 </div>
 
+<div class="doc doc-object doc-attribute">
 
 
 
-<div class="doc doc-object doc-function">
+<h4 id="op_engine.linear_operator.ActionOperator.dtype" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">dtype</span></code>
 
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
 
-<h4 id="op_engine.linear_operator.ActionOperator.__matmul__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="fm">__matmul__</span><span class="p">(</span><span class="n">other</span><span class="p">)</span></code>
-
-<a href="#op_engine.linear_operator.ActionOperator.__matmul__" class="headerlink" title="Permanent link">&para;</a></h4>
-
-
-    <div class="doc doc-contents ">
-
-        <p>Apply the action without densifying or coercing the input.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Vector or matrix of independent output columns.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_engine/linear_operator.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">121</span>
-<span class="normal">122</span>
-<span class="normal">123</span>
-<span class="normal">124</span>
-<span class="normal">125</span>
-<span class="normal">126</span>
-<span class="normal">127</span>
-<span class="normal">128</span>
-<span class="normal">129</span>
-<span class="normal">130</span>
-<span class="normal">131</span>
-<span class="normal">132</span>
-<span class="normal">133</span>
-<span class="normal">134</span>
-<span class="normal">135</span>
-<span class="normal">136</span>
-<span class="normal">137</span>
-<span class="normal">138</span>
-<span class="normal">139</span>
-<span class="normal">140</span>
-<span class="normal">141</span>
-<span class="normal">142</span>
-<span class="normal">143</span>
-<span class="normal">144</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__matmul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Apply the action without densifying or coercing the input.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        Vector or matrix of independent output columns.</span>
-<span class="sd">    """</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_validate</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vector</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
-    <span class="n">xp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">namespace</span>
-    <span class="k">if</span> <span class="n">other</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
-            <span class="s2">"Array"</span><span class="p">,</span>
-            <span class="n">xp</span><span class="o">.</span><span class="n">broadcast_to</span><span class="p">(</span>
-                <span class="n">xp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
-    <span class="c1"># Snapshot each output before the next call can reuse its storage.</span>
-    <span class="c1"># A neutral native operation retains AD graphs in all supported namespaces.</span>
-    <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">xp</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_vector</span><span class="p">(</span><span class="n">other</span><span class="p">[:,</span> <span class="n">index</span><span class="p">]),</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># type: ignore[index]</span>
-        <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-    <span class="p">]</span>
-    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s2">"Array"</span><span class="p">,</span> <span class="n">xp</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
-</code></pre></div></td></tr></table></div>
-            </details>
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="op_engine.linear_operator.ActionOperator.__post_init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__post_init__</span><span class="p">()</span></code>
-
-<a href="#op_engine.linear_operator.ActionOperator.__post_init__" class="headerlink" title="Permanent link">&para;</a></h4>
+<a href="#op_engine.linear_operator.ActionOperator.dtype" class="headerlink" title="Permanent link">&para;</a></h4>
 
 
     <div class="doc doc-contents ">
 
-        <p>Validate static metadata and callback availability.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If dimensions are invalid.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="TypeError">TypeError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If dtype or callbacks are unsupported.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_engine/linear_operator.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">69</span>
-<span class="normal">70</span>
-<span class="normal">71</span>
-<span class="normal">72</span>
-<span class="normal">73</span>
-<span class="normal">74</span>
-<span class="normal">75</span>
-<span class="normal">76</span>
-<span class="normal">77</span>
-<span class="normal">78</span>
-<span class="normal">79</span>
-<span class="normal">80</span>
-<span class="normal">81</span>
-<span class="normal">82</span>
-<span class="normal">83</span>
-<span class="normal">84</span>
-<span class="normal">85</span>
-<span class="normal">86</span>
-<span class="normal">87</span>
-<span class="normal">88</span>
-<span class="normal">89</span>
-<span class="normal">90</span>
-<span class="normal">91</span>
-<span class="normal">92</span>
-<span class="normal">93</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Validate static metadata and callback availability.</span>
-
-<span class="sd">    Raises:</span>
-<span class="sd">        ValueError: If dimensions are invalid.</span>
-<span class="sd">        TypeError: If dtype or callbacks are unsupported.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span>
-        <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
-            <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">Integral</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="mi">1</span>
-            <span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">shape</span>
-        <span class="p">)</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"action shape must contain two positive integer dimensions"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtype</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">namespace</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">namespace</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>  <span class="c1"># noqa: PLR6201 - equal NumPy dtype objects can have different hashes</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"actions require native real float32 or float64 dtype"</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matvec</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">transpose_matvec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transpose_matvec</span><span class="p">)</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"action callbacks must be callable"</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
     </div>
 
 </div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.ActionOperator.matvec" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">matvec</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.ActionOperator.matvec" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.ActionOperator.namespace" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">namespace</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.ActionOperator.namespace" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.ActionOperator.shape" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">shape</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.ActionOperator.shape" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.ActionOperator.transpose_matvec" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">transpose_matvec</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.ActionOperator.transpose_matvec" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
 
 
 
@@ -3456,33 +4170,6 @@ a numerical probe. Only real float32/float64 actions are supported.</p>
 
 
 
-<div class="doc doc-object doc-function">
-
-
-<h4 id="op_engine.linear_operator.ApplicableOperator.__matmul__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="fm">__matmul__</span><span class="p">(</span><span class="n">other</span><span class="p">)</span></code>
-
-<a href="#op_engine.linear_operator.ApplicableOperator.__matmul__" class="headerlink" title="Permanent link">&para;</a></h4>
-
-
-    <div class="doc doc-contents ">
-
-        <p>Apply the operator to a vector or matrix of independent columns.</p>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_engine/linear_operator.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">39</span>
-<span class="normal">40</span>
-<span class="normal">41</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__matmul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Apply the operator to a vector or matrix of independent columns."""</span>
-    <span class="o">...</span>
-</code></pre></div></td></tr></table></div>
-            </details>
-    </div>
-
-</div>
-
 
 
   </div>
@@ -3532,6 +4219,87 @@ callback's declared unit and must fit its requested budget.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveCandidate.iterations" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">iterations</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveCandidate.iterations" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveCandidate.message" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">message</span> <span class="o">=</span> <span class="s1">''</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveCandidate.message" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveCandidate.success" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">success</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveCandidate.success" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveCandidate.value" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">value</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveCandidate.value" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3580,6 +4348,106 @@ callback's declared unit and must fit its requested budget.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveDiagnostics.converged" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">converged</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveDiagnostics.converged" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveDiagnostics.iterations" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">iterations</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveDiagnostics.iterations" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveDiagnostics.message" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">message</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveDiagnostics.message" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveDiagnostics.residual_norm" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">residual_norm</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveDiagnostics.residual_norm" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveDiagnostics.tolerance" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">tolerance</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveDiagnostics.tolerance" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
 
 
 
@@ -3649,6 +4517,26 @@ callback's declared unit and must fit its requested budget.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveError.result" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">result</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveError.result" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3701,84 +4589,71 @@ concrete adapter must declare whether this means inner steps or cycles.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
 
 
 
-<div class="doc doc-object doc-function">
+<h4 id="op_engine.linear_operator.LinearSolveOptions.atol" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">atol</span> <span class="o">=</span> <span class="mf">1e-10</span></code>
 
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
 
-<h4 id="op_engine.linear_operator.LinearSolveOptions.__post_init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__post_init__</span><span class="p">()</span></code>
-
-<a href="#op_engine.linear_operator.LinearSolveOptions.__post_init__" class="headerlink" title="Permanent link">&para;</a></h4>
+<a href="#op_engine.linear_operator.LinearSolveOptions.atol" class="headerlink" title="Permanent link">&para;</a></h4>
 
 
     <div class="doc doc-contents ">
 
-        <p>Validate static tolerances and iteration budget.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If a tolerance or iteration budget is invalid.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_engine/linear_operator.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">178</span>
-<span class="normal">179</span>
-<span class="normal">180</span>
-<span class="normal">181</span>
-<span class="normal">182</span>
-<span class="normal">183</span>
-<span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
-<span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Validate static tolerances and iteration budget.</span>
-
-<span class="sd">    Raises:</span>
-<span class="sd">        ValueError: If a tolerance or iteration budget is invalid.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="ow">or</span> <span class="n">v</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rtol</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">atol</span><span class="p">)):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"linear solve tolerances must be finite and non-negative"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">Integral</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_iterations</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_iterations</span> <span class="o">&lt;</span> <span class="mi">1</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"max_iterations must be a positive integer"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
     </div>
 
 </div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveOptions.max_iterations" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">max_iterations</span> <span class="o">=</span> <span class="mi">100</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveOptions.max_iterations" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveOptions.rtol" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">rtol</span> <span class="o">=</span> <span class="mf">1e-08</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveOptions.rtol" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
 
 
 
@@ -3832,6 +4707,109 @@ change. The engine creates no cache for this callback path.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveRequest.context" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">context</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveRequest.context" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveRequest.operator" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">operator</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveRequest.operator" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveRequest.options" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">options</span> <span class="o">=</span> <span class="n">LinearSolveOptions</span><span class="p">()</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveRequest.options" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveRequest.preconditioner" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">preconditioner</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveRequest.preconditioner" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveRequest.rhs" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">rhs</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveRequest.rhs" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3880,6 +4858,46 @@ change. The engine creates no cache for this callback path.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveResult.diagnostics" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">diagnostics</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveResult.diagnostics" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.linear_operator.LinearSolveResult.value" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">value</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.linear_operator.LinearSolveResult.value" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
 
 
 
@@ -4176,7 +5194,154 @@ change. The engine creates no cache for this callback path.</p>
 
     </div>
 
-</div>
+</div><h2 id="record-field-contracts">Record field contracts<a class="headerlink" href="#record-field-contracts" title="Permanent link">&para;</a></h2>
+<p>Native buffers retain their namespace, dtype and computation graphs unless the API explicitly states a host copy. Frozen records do not make array buffers read-only. Treat retained numerical buffers as immutable. Optional diagnostic fields mean work/path evidence is absent or was not reached; they are not zero errors or successful results. Invalid inputs can raise without returning a record. Failed numerical outcomes remain explicit in the applicable status/diagnostics. These fields describe one computation, not independent statistical uncertainty.</p>
+<h3 id="linearsolveoptions">LinearSolveOptions <a id="fields-op_engine-linear_operator-linearsolveoptions"></a><a class="headerlink" href="#linearsolveoptions" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rtol</code></td>
+<td>Finite nonnegative relative true-residual tolerance; threshold is max(atol,rtol*L2(rhs)) per column.</td>
+</tr>
+<tr>
+<td><code>atol</code></td>
+<td>Finite nonnegative absolute true-residual threshold in RHS residual units.</td>
+</tr>
+<tr>
+<td><code>max_iterations</code></td>
+<td>Positive callback iteration budget; concrete adapters declare whether iterations mean inner steps or restart cycles.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="linearsolverequest">LinearSolveRequest <a id="fields-op_engine-linear_operator-linearsolverequest"></a><a class="headerlink" href="#linearsolverequest" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>operator</code></td>
+<td>Caller-owned square linear operator for the original system, with matching native shape and dtype.</td>
+</tr>
+<tr>
+<td><code>rhs</code></td>
+<td>Real floating NumPy vector or matrix of independent RHS columns; output must preserve its shape.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>True-residual thresholds and callback iteration budget.</td>
+</tr>
+<tr>
+<td><code>preconditioner</code></td>
+<td>Optional approximate-inverse ActionOperator with matching shape/namespace/dtype; the concrete solver declares its side/use or rejects it.</td>
+</tr>
+<tr>
+<td><code>context</code></td>
+<td>Optional caller-owned preparation/cache identity payload; engine does not infer invalidation or own a callback cache.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="linearsolvecandidate">LinearSolveCandidate <a id="fields-op_engine-linear_operator-linearsolvecandidate"></a><a class="headerlink" href="#linearsolvecandidate" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value</code></td>
+<td>Solver candidate with the original RHS shape; this has not yet passed the engine's true-residual check.</td>
+</tr>
+<tr>
+<td><code>success</code></td>
+<td>The callback's own termination status; a false status is not overridden by a small true residual.</td>
+</tr>
+<tr>
+<td><code>iterations</code></td>
+<td>Callback-reported iteration count in its documented units.</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>Optional callback termination explanation, retained independently of residual validation.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="linearsolvediagnostics">LinearSolveDiagnostics <a id="fields-op_engine-linear_operator-linearsolvediagnostics"></a><a class="headerlink" href="#linearsolvediagnostics" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>converged</code></td>
+<td>NumPy Boolean flags, shape (1,) for vector RHS or (n_columns,) for matrix RHS; require callback success, finite candidate/norms and original true-residual acceptance.</td>
+</tr>
+<tr>
+<td><code>residual_norm</code></td>
+<td>NumPy true L2 residual per RHS column for the original operator, not a preconditioned residual.</td>
+</tr>
+<tr>
+<td><code>tolerance</code></td>
+<td>NumPy acceptance threshold per RHS column in the same residual units.</td>
+</tr>
+<tr>
+<td><code>iterations</code></td>
+<td>Callback-reported iteration count in concrete solver units.</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>Optional retained callback termination explanation.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="linearsolveresult">LinearSolveResult <a id="fields-op_engine-linear_operator-linearsolveresult"></a><a class="headerlink" href="#linearsolveresult" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value</code></td>
+<td>Checked candidate solution preserving RHS shape; inspect diagnostics or require convergence before use.</td>
+</tr>
+<tr>
+<td><code>diagnostics</code></td>
+<td>Per-column original-residual acceptance and callback work/status evidence.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="linearsolveerror">LinearSolveError <a id="fields-op_engine-linear_operator-linearsolveerror"></a><a class="headerlink" href="#linearsolveerror" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>result</code></td>
+<td>Complete failed LinearSolveResult, including candidate and per-column true-residual evidence; failure remains unsuccessful.</td>
+</tr>
+</tbody>
+</table>
 
 
 

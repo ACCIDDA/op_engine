@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2245,6 +2275,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api-reference/provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api-reference/reactions/" class="md-nav__link">
         
   
@@ -2646,6 +2704,8 @@ or preparation. CPU tests cover the stated first-derivative transforms.
 This does not qualify Torch full-solve transforms,
 GPU execution, implicit integration or controller derivatives.</p>
 <h2 id="discover-and-validate">Discover and validate<a class="headerlink" href="#discover-and-validate" title="Permanent link">&para;</a></h2>
+<p>Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.</p>
 <pre><code class="language-python">from flepimop2.engine.op_engine import IndependentBlockSchedule
 
 discovered = engine.run_adaptive(

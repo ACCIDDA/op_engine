@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -1958,6 +1988,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.firing.FiringRecorder.channel_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        channel_indices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.firing.FiringRecorder.counts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2014,6 +2055,34 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-field-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record field contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Record field contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#firingrecorder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FiringRecorder
+      
+    </span>
+  </a>
   
 </li>
         
@@ -2270,6 +2339,34 @@
     
   
     Observations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2621,6 +2718,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.firing.FiringRecorder.channel_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        channel_indices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.firing.FiringRecorder.counts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2677,6 +2785,34 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-field-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record field contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Record field contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#firingrecorder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FiringRecorder
+      
+    </span>
+  </a>
   
 </li>
         
@@ -2862,6 +2998,26 @@ starts a fresh record. Recording never consumes random numbers.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.firing.FiringRecorder.channel_indices" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">channel_indices</span> <span class="o">=</span> <span class="p">()</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.firing.FiringRecorder.channel_indices" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-attribute">
 
@@ -3337,7 +3493,23 @@ selected channels are copied to the host; no random draws are made.</p>
 
     </div>
 
-</div>
+</div><h2 id="record-field-contracts">Record field contracts<a class="headerlink" href="#record-field-contracts" title="Permanent link">&para;</a></h2>
+<p>Native buffers retain their namespace, dtype and computation graphs unless the API explicitly states a host copy. Frozen records do not make array buffers read-only. Treat retained numerical buffers as immutable. Optional diagnostic fields mean work/path evidence is absent or was not reached; they are not zero errors or successful results. Invalid inputs can raise without returning a record. Failed numerical outcomes remain explicit in the applicable status/diagnostics. These fields describe one computation, not independent statistical uncertainty.</p>
+<h3 id="firingrecorder">FiringRecorder <a id="fields-op_engine-firing-firingrecorder"></a><a class="headerlink" href="#firingrecorder" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channel_indices</code></td>
+<td>Selected local reaction-channel indices in recorded row order, initialized when attached to a run; recording does not consume random numbers.</td>
+</tr>
+</tbody>
+</table>
 
 
 

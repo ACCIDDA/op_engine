@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -382,6 +384,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2373,6 +2403,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api-reference/provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api-reference/reactions/" class="md-nav__link">
         
   
@@ -3218,6 +3276,10 @@ reaction consumes.</p>
     NumpySSASampler,
 )
 
+# Start a fresh two-state model for this independent adaptive-leap run.
+core = ModelCore(2, 1, np.linspace(0.0, 4.0, 41))
+core.set_initial_state(np.asarray([[20.0], [0.0]]))
+
 # Net A -&gt; B changes and consumed reactants, respectively.
 stoichiometry = np.asarray([[-1], [1]])
 reactants = np.asarray([[1], [0]])
@@ -3294,6 +3356,8 @@ each leap.</p>
 <p>The core solver does not own random-number state. Instead, it receives a
 <code>PoissonSampler</code>, keeping PRNG details outside the numerical method. A JAX run
 can use an explicit key and the stable leap index:</p>
+<p>Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.</p>
 <pre><code class="language-python">key = jax.random.key(2026)
 
 
@@ -3525,7 +3589,15 @@ public reference semantics, while stepping methods remain in <code>op_engine</co
 <p>The methods historically named <code>implicit-euler</code>, <code>trapezoidal</code>, and <code>bdf2</code>, as
 well as the Rosenbrock method, take a Jacobian callable. The callable returns an
 operator acting along <code>operator_axis</code>:</p>
-<pre><code class="language-python">from op_engine import array_namespace
+<pre><code class="language-python">import numpy as np
+from op_engine import CoreSolver, ModelCore, array_namespace
+from op_engine.core_solver import RunConfig
+
+core = ModelCore(1, 1, np.linspace(0.0, 4.0, 41))
+core.set_initial_state(np.ones((1, 1)))
+
+def rhs(_time, state):
+    return -0.5 * state
 
 
 def jacobian(_time, state):
@@ -3563,6 +3635,8 @@ accepted sequence of native steps, but the live controller is not itself
 JIT-compatible.</p>
 <p>For compiled differentiation, record the accepted mesh at representative
 parameters and replay it:</p>
+<p>Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.</p>
 <pre><code class="language-python">solver = CoreSolver(reference_core)
 solver.run(rhs, config=config)
 schedule = solver.last_adaptive_schedule

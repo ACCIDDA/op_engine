@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2030,6 +2060,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopBody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LoopBody
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.ScanFunction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ScanFunction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.loop_ops.LoopAdapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2037,6 +2089,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="LoopAdapter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopAdapter.checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopAdapter.scan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2231,6 +2311,34 @@
     
   
     Observations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2570,6 +2678,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopBody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LoopBody
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.ScanFunction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ScanFunction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.loop_ops.LoopAdapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2577,6 +2707,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="LoopAdapter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopAdapter.checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopAdapter.scan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2658,6 +2816,46 @@
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="op_engine.loop_ops.LoopBody" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">LoopBody</span> <span class="o">=</span> <span class="s1">'Callable[[Any, Any], tuple[Any, Any]]'</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#op_engine.loop_ops.LoopBody" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="op_engine.loop_ops.ScanFunction" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">ScanFunction</span> <span class="o">=</span> <span class="s1">'Callable[[LoopBody, Any, Any], tuple[Any, Any]]'</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#op_engine.loop_ops.ScanFunction" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 <div class="doc doc-object doc-class">
@@ -2695,9 +2893,17 @@ The scan must preserve carry structure and stack the body outputs.</p>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.loop_ops.LoopAdapter.scan">scan</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="scan
+
+  
+      instance-attribute
+   (op_engine.loop_ops.LoopAdapter.scan)" href="#op_engine.loop_ops.LoopAdapter.scan">scan</a></code></td>
             <td>
-                  <code><span title="op_engine.loop_ops.ScanFunction">ScanFunction</span></code>
+                  <code><a class="autorefs autorefs-internal" title="ScanFunction = 'Callable[[LoopBody, Any, Any], tuple[Any, Any]]'
+
+  
+      module-attribute
+   (op_engine.loop_ops.ScanFunction)" href="#op_engine.loop_ops.ScanFunction">ScanFunction</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2706,9 +2912,22 @@ The scan must preserve carry structure and stack the body outputs.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.loop_ops.LoopAdapter.checkpoint">checkpoint</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="checkpoint = None
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.loop_ops.LoopAdapter.checkpoint)" href="#op_engine.loop_ops.LoopAdapter.checkpoint">checkpoint</a></code></td>
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="op_engine.loop_ops.LoopBody">LoopBody</span>], <span title="op_engine.loop_ops.LoopBody">LoopBody</span>] | None</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="LoopBody = 'Callable[[Any, Any], tuple[Any, Any]]'
+
+  
+      module-attribute
+   (op_engine.loop_ops.LoopBody)" href="#op_engine.loop_ops.LoopBody">LoopBody</a>], <a class="autorefs autorefs-internal" title="LoopBody = 'Callable[[Any, Any], tuple[Any, Any]]'
+
+  
+      module-attribute
+   (op_engine.loop_ops.LoopBody)" href="#op_engine.loop_ops.LoopBody">LoopBody</a>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2737,6 +2956,47 @@ during reverse-mode differentiation.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.loop_ops.LoopAdapter.checkpoint" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">checkpoint</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.loop_ops.LoopAdapter.checkpoint" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.loop_ops.LoopAdapter.scan" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">scan</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.loop_ops.LoopAdapter.scan" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
 
 
 

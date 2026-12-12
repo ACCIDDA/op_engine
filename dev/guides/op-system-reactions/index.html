@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2267,6 +2297,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api-reference/provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api-reference/reactions/" class="md-nav__link">
         
   
@@ -2717,7 +2775,8 @@ when you intend to simulate the reactions alone.</p>
 
 times = np.linspace(0.0, 30.0, 7)
 core = ModelCore(network.n_state, 1, times)
-core.set_initial_state(np.asarray([[95.0], [90.0], [5.0], [10.0], [0.0], [0.0]]))
+initial_state = np.asarray([[95.0], [90.0], [5.0], [10.0], [0.0], [0.0]])
+core.set_initial_state(initial_state)
 DirectSSASolver(core, network.stoichiometry).run(
     network.propensity, NumpySSASampler(seed=1)
 )
@@ -2735,7 +2794,8 @@ infection_channels = tuple(
     i for i, name in enumerate(network.channel_reactions) if name == &quot;infect&quot;
 )
 recorder = FiringRecorder(infection_channels)
-# Use a fresh/reset core for each independent run.
+# Reset before this independent run; the preceding solve completed its grid.
+core.set_initial_state(initial_state)
 DirectSSASolver(core, network.stoichiometry).run(
     network.propensity, rng=np.random.default_rng(42), recorder=recorder
 )

@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2223,6 +2253,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api-reference/provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api-reference/reactions/" class="md-nav__link">
         
   
@@ -2623,6 +2681,8 @@ legacy randomness lives in the injected NumPy sampler.</p>
 <h2 id="indexed-replicates-and-reproducibility">Indexed replicates and reproducibility<a class="headerlink" href="#indexed-replicates-and-reproducibility" title="Permanent link">&para;</a></h2>
 <p>Use stable, nonnegative identifiers to initialize a stream independently of
 worker launch order:</p>
+<p>Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.</p>
 <pre><code class="language-python">stream = np.random.SeedSequence([replicate_id, unit_id, stage_id, root_seed])
 core.set_initial_state(initial)
 solver.run(births, rng=stream)

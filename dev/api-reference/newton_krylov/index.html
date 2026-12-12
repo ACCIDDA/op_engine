@@ -50,6 +50,8 @@
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
+      <link rel="stylesheet" href="../../stylesheets/reference.css">
+    
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -380,6 +382,34 @@
     
   
     Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and executed workflows
   
 
     
@@ -2114,6 +2144,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.InversePreconditionerFactory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        InversePreconditionerFactory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.newton_krylov.NewtonKrylovConfig" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2126,10 +2167,43 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.__post_init__" class="md-nav__link">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.armijo" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        armijo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        backtrack_factor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        linear_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        max_backtracks
       
     </span>
   </a>
@@ -2154,10 +2228,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.__post_init__" class="md-nav__link">
+  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.config" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.linear_solver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        linear_solver
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preconditioner_factory
       
     </span>
   </a>
@@ -2189,6 +2285,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="NewtonKrylovTermination">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.CONVERGED" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CONVERGED
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.LINEAR_FAILURE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LINEAR_FAILURE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.LINE_SEARCH_FAILURE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LINE_SEARCH_FAILURE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.MAX_ITERATIONS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MAX_ITERATIONS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.NONFINITE_RESIDUAL" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NONFINITE_RESIDUAL
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2200,6 +2357,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="NewtonLinearization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonLinearization.iterate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iterate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonLinearization.iteration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iteration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonLinearization.problem_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        problem_context
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2207,6 +2403,95 @@
     <span class="md-ellipsis">
       
         NonlinearStageContext
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NonlinearStageContext">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.diagonal_step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        diagonal_step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.stage_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stage_index
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.step_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        step_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        time
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-field-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record field contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Record field contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#newtonlinearization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NewtonLinearization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#newtonkrylovconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NewtonKrylovConfig
       
     </span>
   </a>
@@ -2298,6 +2583,34 @@
     
   
     Observations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2637,6 +2950,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.InversePreconditionerFactory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        InversePreconditionerFactory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.newton_krylov.NewtonKrylovConfig" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2649,10 +2973,43 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.__post_init__" class="md-nav__link">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.armijo" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        armijo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        backtrack_factor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        linear_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        max_backtracks
       
     </span>
   </a>
@@ -2677,10 +3034,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.__post_init__" class="md-nav__link">
+  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.config" class="md-nav__link">
     <span class="md-ellipsis">
       
-        __post_init__
+        config
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.linear_solver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        linear_solver
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preconditioner_factory
       
     </span>
   </a>
@@ -2712,6 +3091,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="NewtonKrylovTermination">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.CONVERGED" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CONVERGED
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.LINEAR_FAILURE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LINEAR_FAILURE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.LINE_SEARCH_FAILURE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LINE_SEARCH_FAILURE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.MAX_ITERATIONS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MAX_ITERATIONS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovTermination.NONFINITE_RESIDUAL" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NONFINITE_RESIDUAL
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2723,6 +3163,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="NewtonLinearization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonLinearization.iterate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iterate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonLinearization.iteration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        iteration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonLinearization.problem_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        problem_context
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2730,6 +3209,95 @@
     <span class="md-ellipsis">
       
         NonlinearStageContext
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NonlinearStageContext">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.diagonal_step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        diagonal_step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.stage_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stage_index
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.step_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        step_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NonlinearStageContext.time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        time
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-field-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record field contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Record field contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#newtonlinearization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NewtonLinearization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#newtonkrylovconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NewtonKrylovConfig
       
     </span>
   </a>
@@ -2794,6 +3362,26 @@ differentiation rule. It never constructs a dense Jacobian or probes a basis.</p
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="op_engine.newton_krylov.InversePreconditionerFactory" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">InversePreconditionerFactory</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">LinearSolveRequest</span><span class="p">],</span> <span class="n">ActionOperator</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.InversePreconditionerFactory" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 <div class="doc doc-object doc-class">
@@ -2838,7 +3426,12 @@ Inner options independently use the checked linear solver's L2 gate
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovConfig.linear_options">linear_options</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="linear_options = field(default_factory=lambda: LinearSolveOptions(rtol=1e-06, atol=0.0))
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovConfig.linear_options)" href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options">linear_options</a></code></td>
             <td>
                   <code><a class="autorefs autorefs-internal" title="LinearSolveOptions(rtol=1e-08, atol=1e-10, max_iterations=100)
 
@@ -2853,7 +3446,12 @@ Inner options independently use the checked linear solver's L2 gate
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks">max_backtracks</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="max_backtracks = 12
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks)" href="#op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks">max_backtracks</a></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
@@ -2864,7 +3462,12 @@ Inner options independently use the checked linear solver's L2 gate
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor">backtrack_factor</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="backtrack_factor = 0.5
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor)" href="#op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor">backtrack_factor</a></code></td>
             <td>
                   <code><span title="float">float</span></code>
             </td>
@@ -2875,7 +3478,12 @@ Inner options independently use the checked linear solver's L2 gate
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovConfig.armijo">armijo</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="armijo = 0.0001
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovConfig.armijo)" href="#op_engine.newton_krylov.NewtonKrylovConfig.armijo">armijo</a></code></td>
             <td>
                   <code><span title="float">float</span></code>
             </td>
@@ -2906,110 +3514,92 @@ Inner options independently use the checked linear solver's L2 gate
 
 
 
+<div class="doc doc-object doc-attribute">
 
 
 
-<div class="doc doc-object doc-function">
+<h4 id="op_engine.newton_krylov.NewtonKrylovConfig.armijo" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">armijo</span> <span class="o">=</span> <span class="mf">0.0001</span></code>
 
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
 
-<h4 id="op_engine.newton_krylov.NewtonKrylovConfig.__post_init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__post_init__</span><span class="p">()</span></code>
-
-<a href="#op_engine.newton_krylov.NewtonKrylovConfig.__post_init__" class="headerlink" title="Permanent link">&para;</a></h4>
+<a href="#op_engine.newton_krylov.NewtonKrylovConfig.armijo" class="headerlink" title="Permanent link">&para;</a></h4>
 
 
     <div class="doc doc-contents ">
 
-        <p>Validate outer, inner and globalization settings.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="TypeError">TypeError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If inner options do not use the existing checked contract.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If backtracking settings are invalid.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_engine/newton_krylov.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 94</span>
-<span class="normal"> 95</span>
-<span class="normal"> 96</span>
-<span class="normal"> 97</span>
-<span class="normal"> 98</span>
-<span class="normal"> 99</span>
-<span class="normal">100</span>
-<span class="normal">101</span>
-<span class="normal">102</span>
-<span class="normal">103</span>
-<span class="normal">104</span>
-<span class="normal">105</span>
-<span class="normal">106</span>
-<span class="normal">107</span>
-<span class="normal">108</span>
-<span class="normal">109</span>
-<span class="normal">110</span>
-<span class="normal">111</span>
-<span class="normal">112</span>
-<span class="normal">113</span>
-<span class="normal">114</span>
-<span class="normal">115</span>
-<span class="normal">116</span>
-<span class="normal">117</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Validate outer, inner and globalization settings.</span>
-
-<span class="sd">    Raises:</span>
-<span class="sd">        TypeError: If inner options do not use the existing checked contract.</span>
-<span class="sd">        ValueError: If backtracking settings are invalid.</span>
-<span class="sd">    """</span>
-    <span class="n">NewtonConfig</span><span class="o">.</span><span class="n">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">linear_options</span><span class="p">,</span> <span class="n">LinearSolveOptions</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"linear_options must be LinearSolveOptions"</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_backtracks</span><span class="p">,</span> <span class="n">Integral</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_backtracks</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_backtracks</span> <span class="o">&lt;</span> <span class="mi">0</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"max_backtracks must be a nonnegative integer"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
-        <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mf">1.0</span>
-        <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">backtrack_factor</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">armijo</span><span class="p">)</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"backtrack_factor and armijo must be finite and strictly in (0,1)"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
     </div>
 
 </div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">backtrack_factor</span> <span class="o">=</span> <span class="mf">0.5</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">linear_options</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">LinearSolveOptions</span><span class="p">(</span><span class="n">rtol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">max_backtracks</span> <span class="o">=</span> <span class="mi">12</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
 
 
 
@@ -3056,7 +3646,12 @@ applies its existing fixed/adaptive/replay failure policy.</p>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovSolver.config">config</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="config = NewtonKrylovConfig()
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovSolver.config)" href="#op_engine.newton_krylov.NewtonKrylovSolver.config">config</a></code></td>
             <td>
                   <code><a class="autorefs autorefs-internal" title="NewtonKrylovConfig(max_iterations=8, rtol=1e-08, atol=1e-10, damping=1.0, linear_options=(lambda: LinearSolveOptions(rtol=1e-06, atol=0.0))(), max_backtracks=12, backtrack_factor=0.5, armijo=0.0001)
 
@@ -3071,9 +3666,18 @@ applies its existing fixed/adaptive/replay failure policy.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovSolver.linear_solver">linear_solver</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="linear_solver = field(default_factory=ScipyGmresSolver)
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovSolver.linear_solver)" href="#op_engine.newton_krylov.NewtonKrylovSolver.linear_solver">linear_solver</a></code></td>
             <td>
-                  <code><span title="op_engine.linear_operator.LinearSolver">LinearSolver</span></code>
+                  <code><a class="autorefs autorefs-internal" title="LinearSolver = Callable[[LinearSolveRequest], LinearSolveCandidate]
+
+  
+      module-attribute
+   (op_engine.linear_operator.LinearSolver)" href="../linear_operator/#op_engine.linear_operator.LinearSolver">LinearSolver</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3082,9 +3686,18 @@ applies its existing fixed/adaptive/replay failure policy.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory">preconditioner_factory</span></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="preconditioner_factory = None
+
+  
+      class-attribute
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory)" href="#op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory">preconditioner_factory</a></code></td>
             <td>
-                  <code><span title="op_engine.newton_krylov.InversePreconditionerFactory">InversePreconditionerFactory</span> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="InversePreconditionerFactory = Callable[[LinearSolveRequest], ActionOperator | None]
+
+  
+      module-attribute
+   (op_engine.newton_krylov.InversePreconditionerFactory)" href="#op_engine.newton_krylov.InversePreconditionerFactory">InversePreconditionerFactory</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3114,82 +3727,71 @@ request, operator and :class:<code>NewtonLinearization</code> context.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
 
 
 
-<div class="doc doc-object doc-function">
+<h4 id="op_engine.newton_krylov.NewtonKrylovSolver.config" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">config</span> <span class="o">=</span> <span class="n">NewtonKrylovConfig</span><span class="p">()</span></code>
 
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
 
-<h4 id="op_engine.newton_krylov.NewtonKrylovSolver.__post_init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__post_init__</span><span class="p">()</span></code>
-
-<a href="#op_engine.newton_krylov.NewtonKrylovSolver.__post_init__" class="headerlink" title="Permanent link">&para;</a></h4>
+<a href="#op_engine.newton_krylov.NewtonKrylovSolver.config" class="headerlink" title="Permanent link">&para;</a></h4>
 
 
     <div class="doc doc-contents ">
 
-        <p>Validate explicit configuration and callbacks.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="TypeError">TypeError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If configuration or callbacks are unsupported.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_engine/newton_krylov.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">165</span>
-<span class="normal">166</span>
-<span class="normal">167</span>
-<span class="normal">168</span>
-<span class="normal">169</span>
-<span class="normal">170</span>
-<span class="normal">171</span>
-<span class="normal">172</span>
-<span class="normal">173</span>
-<span class="normal">174</span>
-<span class="normal">175</span>
-<span class="normal">176</span>
-<span class="normal">177</span>
-<span class="normal">178</span>
-<span class="normal">179</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Validate explicit configuration and callbacks.</span>
-
-<span class="sd">    Raises:</span>
-<span class="sd">        TypeError: If configuration or callbacks are unsupported.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="n">NewtonKrylovConfig</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"config must be NewtonKrylovConfig"</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">linear_solver</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">preconditioner_factory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-        <span class="ow">and</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">preconditioner_factory</span><span class="p">)</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"linear solver and preconditioner factory must be callable"</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
     </div>
 
 </div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovSolver.linear_solver" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">linear_solver</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">ScipyGmresSolver</span><span class="p">)</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovSolver.linear_solver" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">preconditioner_factory</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
 
 <div class="doc doc-object doc-function">
 
@@ -3470,6 +4072,111 @@ float32/float64 with matching shape/dtype/namespace.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovTermination.CONVERGED" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">CONVERGED</span> <span class="o">=</span> <span class="mi">1</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovTermination.CONVERGED" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovTermination.LINEAR_FAILURE" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">LINEAR_FAILURE</span> <span class="o">=</span> <span class="mi">3</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovTermination.LINEAR_FAILURE" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovTermination.LINE_SEARCH_FAILURE" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">LINE_SEARCH_FAILURE</span> <span class="o">=</span> <span class="mi">4</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovTermination.LINE_SEARCH_FAILURE" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovTermination.MAX_ITERATIONS" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">MAX_ITERATIONS</span> <span class="o">=</span> <span class="mi">2</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovTermination.MAX_ITERATIONS" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonKrylovTermination.NONFINITE_RESIDUAL" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">NONFINITE_RESIDUAL</span> <span class="o">=</span> <span class="mi">5</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovTermination.NONFINITE_RESIDUAL" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3524,6 +4231,66 @@ No iterate history is retained in solve diagnostics.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonLinearization.iterate" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">iterate</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonLinearization.iterate" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonLinearization.iteration" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">iteration</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonLinearization.iteration" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NewtonLinearization.problem_context" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">problem_context</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonLinearization.problem_context" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3573,6 +4340,86 @@ No iterate history is retained in solve diagnostics.</p>
 
 
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NonlinearStageContext.diagonal_step" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">diagonal_step</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NonlinearStageContext.diagonal_step" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NonlinearStageContext.stage_index" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">stage_index</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NonlinearStageContext.stage_index" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NonlinearStageContext.step_size" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">step_size</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NonlinearStageContext.step_size" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.newton_krylov.NonlinearStageContext.time" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">time</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NonlinearStageContext.time" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3591,7 +4438,74 @@ No iterate history is retained in solve diagnostics.</p>
 
     </div>
 
-</div>
+</div><h2 id="record-field-contracts">Record field contracts<a class="headerlink" href="#record-field-contracts" title="Permanent link">&para;</a></h2>
+<p>Native buffers retain their namespace, dtype and computation graphs unless the API explicitly states a host copy. Frozen records do not make array buffers read-only. Treat retained numerical buffers as immutable. Optional diagnostic fields mean work/path evidence is absent or was not reached; they are not zero errors or successful results. Invalid inputs can raise without returning a record. Failed numerical outcomes remain explicit in the applicable status/diagnostics. These fields describe one computation, not independent statistical uncertainty.</p>
+<h3 id="newtonlinearization">NewtonLinearization <a id="fields-op_engine-newton_krylov-newtonlinearization"></a><a class="headerlink" href="#newtonlinearization" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iteration</code></td>
+<td>Zero-based current outer Newton iteration used for this linearization.</td>
+</tr>
+<tr>
+<td><code>iterate</code></td>
+<td>Native current nonlinear iterate supplied to the preconditioner factory; treat as immutable.</td>
+</tr>
+<tr>
+<td><code>problem_context</code></td>
+<td>Caller-provided nonlinear problem context, without inferred cache identity or scientific validation.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="newtonkrylovconfig">NewtonKrylovConfig <a id="fields-op_engine-newton_krylov-newtonkrylovconfig"></a><a class="headerlink" href="#newtonkrylovconfig" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rtol</code></td>
+<td>Nonnegative relative outer RMS residual tolerance, scaled by the initial RMS residual.</td>
+</tr>
+<tr>
+<td><code>atol</code></td>
+<td>Nonnegative absolute outer RMS residual tolerance in residual units.</td>
+</tr>
+<tr>
+<td><code>max_iterations</code></td>
+<td>Maximum number of applied outer Newton updates; not an exact unroll count.</td>
+</tr>
+<tr>
+<td><code>damping</code></td>
+<td>Initial Newton trial step multiplier before Armijo backtracking.</td>
+</tr>
+<tr>
+<td><code>linear_options</code></td>
+<td>Independent inner checked true-L2-residual tolerances and concrete iteration budget.</td>
+</tr>
+<tr>
+<td><code>max_backtracks</code></td>
+<td>Maximum step-length reductions after the initial damped trial.</td>
+</tr>
+<tr>
+<td><code>backtrack_factor</code></td>
+<td>Multiplicative step reduction strictly between zero and one.</td>
+</tr>
+<tr>
+<td><code>armijo</code></td>
+<td>Required fractional RMS decrease per unit step, strictly between zero and one.</td>
+</tr>
+</tbody>
+</table>
 
 
 
