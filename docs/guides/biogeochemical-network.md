@@ -73,6 +73,9 @@ choice, not a solver tolerance.
 The default, `"stage_state"`, demonstrates the general nonlinear-splitting
 contract. The builder is wrapped by `make_stage_operator_factory()`:
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 base_builder = make_base_builder_for_split(
     split,

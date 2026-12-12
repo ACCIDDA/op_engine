@@ -294,6 +294,9 @@ For compartment populations or concentrations, pass `nonnegative=True` to
 reject negative candidates, including the final Newton correction. A boolean
 mask constrains selected states when the model also contains signed variables:
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 result = steady_state(rhs, y0, invariants=totals, nonnegative=True)
 ```

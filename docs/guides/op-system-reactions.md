@@ -75,7 +75,8 @@ from op_engine import DirectSSASolver, ModelCore, NumpySSASampler
 
 times = np.linspace(0.0, 30.0, 7)
 core = ModelCore(network.n_state, 1, times)
-core.set_initial_state(np.asarray([[95.0], [90.0], [5.0], [10.0], [0.0], [0.0]]))
+initial_state = np.asarray([[95.0], [90.0], [5.0], [10.0], [0.0], [0.0]])
+core.set_initial_state(initial_state)
 DirectSSASolver(core, network.stoichiometry).run(
     network.propensity, NumpySSASampler(seed=1)
 )
@@ -98,7 +99,8 @@ infection_channels = tuple(
     i for i, name in enumerate(network.channel_reactions) if name == "infect"
 )
 recorder = FiringRecorder(infection_channels)
-# Use a fresh/reset core for each independent run.
+# Reset before this independent run; the preceding solve completed its grid.
+core.set_initial_state(initial_state)
 DirectSSASolver(core, network.stoichiometry).run(
     network.propensity, rng=np.random.default_rng(42), recorder=recorder
 )

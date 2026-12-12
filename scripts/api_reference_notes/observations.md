@@ -1,9 +1,10 @@
-## Observation record fields
+## Record field contracts
 
-These records retain native values and static scientific metadata. Record or mapping
-immutability does not make native array buffers read-only.
+Native buffers retain their namespace, dtype and computation graphs unless the API explicitly states a host copy. Frozen records do not make array buffers read-only. Treat retained numerical buffers as immutable. Optional diagnostic fields mean work/path evidence is absent or was not reached; they are not zero errors or successful results. Invalid inputs can raise without returning a record. Failed numerical outcomes remain explicit in the applicable status/diagnostics. These fields describe one computation, not independent statistical uncertainty.
 
 ### ObservationMeasure
+
+<a id="fields-op_engine-observations-observationmeasure"></a>
 
 | Field | Meaning and contract |
 | --- | --- |
@@ -12,6 +13,8 @@ immutability does not make native array buffers read-only.
 | `units` | Declared measure units, or None when unspecified. Units are not dimensionally verified or converted. |
 
 ### ObservationMetadata
+
+<a id="fields-op_engine-observations-observationmetadata"></a>
 
 | Field | Meaning and contract |
 | --- | --- |
@@ -26,6 +29,8 @@ immutability does not make native array buffers read-only.
 
 ### ObservationSpec
 
+<a id="fields-op_engine-observations-observationspec"></a>
+
 | Field | Meaning and contract |
 | --- | --- |
 | `name` | Unique key within one observation selection. |
@@ -34,12 +39,16 @@ immutability does not make native array buffers read-only.
 
 ### ObservationSeries
 
+<a id="fields-op_engine-observations-observationseries"></a>
+
 | Field | Meaning and contract |
 | --- | --- |
 | `spec` | Evaluator and static metadata used to construct this series. |
 | `values` | Stacked native output values with a leading stored-time axis. Scalar outputs have shape (n_output_times,). Units are declared by spec.metadata.units. Treat arrays as immutable; the record does not make native buffers read-only or detach autodiff history. |
 
 ### ObservationDiagnostics
+
+<a id="fields-op_engine-observations-observationdiagnostics"></a>
 
 | Field | Meaning and contract |
 | --- | --- |
@@ -49,6 +58,8 @@ immutability does not make native array buffers read-only.
 | `error_estimate` | Always None; absence is not a zero error estimate or an accuracy certificate for the supplied trajectory or callback. |
 
 ### ObservationResult
+
+<a id="fields-op_engine-observations-observationresult"></a>
 
 | Field | Meaning and contract |
 | --- | --- |

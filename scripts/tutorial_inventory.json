@@ -1,0 +1,670 @@
+{
+  "schema_version": 1,
+  "scope": "Literal guide and core/provider README Python blocks. Contextual recipes have concrete consumer mappings but are not counted as complete executed programs. Included actual source uses existing tests. No large campaign or GPU execution.",
+  "blocks": [
+    {
+      "path": "docs/guides/backends.md",
+      "block": 0,
+      "sha256": "5065d800d9871f9d12455619a2de36a19fdf06a50a21682b64424baa7a9309b7",
+      "scope": "JAX",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/backends.md",
+      "block": 1,
+      "sha256": "dd672e37bba6a392003abe8eadb02195d3ec11608d6ce70dd2cb758ccdc3cc94",
+      "scope": "JAX",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/biogeochemical-network.md",
+      "block": 0,
+      "sha256": "bc7bf71d9ddb33e21652ee8eb28d3cd9c7b49256c8d0eb3278d09c45a7eafdd2",
+      "scope": "NumPy/SciPy/Matplotlib",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "examples/biogeochemical_network.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/bounded-thinning.md",
+      "block": 0,
+      "sha256": "4fd5df2696ffa08bbba06642505b317f9e81cad5641d6d256b74b7dd1bc7eedc",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/cohort-interventions.md",
+      "block": 0,
+      "sha256": "d19a56d52c13d915949069cb189ae04e67af54d334ff6bd26fdfa10134f46f52",
+      "scope": "GPL provider NumPy/JAX",
+      "classification": "actual_source_include",
+      "sources": [
+        "flepimop2-op_engine/examples/cohort_interventions.py"
+      ],
+      "consumers": [
+        "flepimop2-op_engine/tests/test_cohort_interventions.py"
+      ]
+    },
+    {
+      "path": "docs/guides/diffrax.md",
+      "block": 0,
+      "sha256": "70be887fd7af12cf2a57c28010cc8fbbbf9b04488d714bd38226a7b5b7edda1b",
+      "scope": "JAX/Diffrax/op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/fixed-scan.md",
+      "block": 0,
+      "sha256": "b21e110853171f930164e9fc144eed6edcaf909313142bfa3916f2984867a933",
+      "scope": "JAX",
+      "classification": "actual_source_include",
+      "sources": [
+        "examples/fixed_scan.py"
+      ],
+      "consumers": [
+        "tests/op_engine/test_fixed_scan.py"
+      ]
+    },
+    {
+      "path": "docs/guides/getting-started.md",
+      "block": 0,
+      "sha256": "ab0b5678a9f4fd387f4384b38deb73bce4d7a64f90080046d01e612802352733",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documentation.py"
+      ]
+    },
+    {
+      "path": "docs/guides/getting-started.md",
+      "block": 1,
+      "sha256": "de77f170d612e24b7ed71ef50fe65946ffb662dadcdd4f913c96b98e9b8a5a62",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/independent-block-schedules.md",
+      "block": 0,
+      "sha256": "f018aa9d3017c14cd742e7898dd58fc00d83693bf00fa8f05309167cc247466d",
+      "scope": "GPL provider/JAX",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_independent_block_schedules.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/linear-operators.md",
+      "block": 0,
+      "sha256": "3315cfb46e55b4586aed47ea0980da22543a76f3ae3cc17241ebd15bf477a34c",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documentation.py"
+      ]
+    },
+    {
+      "path": "docs/guides/nonlinear-solvers.md",
+      "block": 0,
+      "sha256": "8a70fe54f41533a1fa2a792672cd69f03dd2a41701f608420df11ac3b4703c24",
+      "scope": "core NumPy; SciPy forGMRES asrequired",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/nonlinear-solvers.md",
+      "block": 1,
+      "sha256": "7586809d3bebab5d451ebac91ac57c6cebb468e5779755def216bc5934373829",
+      "scope": "core NumPy; SciPy forGMRES asrequired",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/nonlinear-solvers.md",
+      "block": 2,
+      "sha256": "bccbf6262e9146d614ca47325afc2069253aa57c512d142372626ae48ff494b0",
+      "scope": "core NumPy; SciPy forGMRES asrequired",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/observations.md",
+      "block": 0,
+      "sha256": "f0714d3c0c70269c9c855224f9ad67cbe3e96490491fe73734d046f50d7a7330",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documentation.py"
+      ]
+    },
+    {
+      "path": "docs/guides/observations.md",
+      "block": 1,
+      "sha256": "ba85c3f73f2b45815a65053b95a1d98b361a256d2b005f8e8dbc4cf01b8686bd",
+      "scope": "op-system",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "tests/op_engine/test_compiled_observations.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/observations.md",
+      "block": 2,
+      "sha256": "9ad464d436746cbc31c3e16c34bc1966382d32dcc6b64dc6d8f555a323cdf098",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_api_audit.py"
+      ]
+    },
+    {
+      "path": "docs/guides/observations.md",
+      "block": 3,
+      "sha256": "528f5dd6040e03c2a3ed9a336f8128d7fa12b1bbab2cd478691e1e1da4ff9c17",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_api_audit.py"
+      ]
+    },
+    {
+      "path": "docs/guides/op-system-reactions.md",
+      "block": 0,
+      "sha256": "9bdbb285548afccd2ec7b97b931bcbee5dd47e724d0eb18639f365845501fae3",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/op-system-reactions.md",
+      "block": 1,
+      "sha256": "2311cca5ad9c25a690047c5373511988a13bc13973cdd85d1ee93fc87ee86a5a",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/op-system-reactions.md",
+      "block": 2,
+      "sha256": "5b3d82841d1608687db6435598604c9787dcd47c1822e9d798124aa49d48a256",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/op-system-reactions.md",
+      "block": 3,
+      "sha256": "b7047786fd5c0dcaef1300d73eb53e712f267b3e4e344def6048de5af4ac3cc6",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/op-system-reactions.md",
+      "block": 4,
+      "sha256": "9b6c3f303ea4ba808b9358430706b6884e1bed47b2e394efca9d36c869e4d76a",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/op-system-reactions.md",
+      "block": 5,
+      "sha256": "4bcc1f28406af3e040f37a4554fbb68180641dd62628a06fc3f532186f9708e2",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/output-state-checks.md",
+      "block": 0,
+      "sha256": "d647e6233807b98c56532032928574f88b2a38e0d3af9544579472877b2094f1",
+      "scope": "core",
+      "classification": "actual_source_include",
+      "sources": [
+        "examples/output_state_checks.py"
+      ],
+      "consumers": [
+        "tests/op_engine/test_state_diagnostics.py"
+      ]
+    },
+    {
+      "path": "docs/guides/random-streams.md",
+      "block": 0,
+      "sha256": "a59a980111a0a461b0d08d9ba3c05f19fa008a3b0c103d8d7323e6dfbdfd8589",
+      "scope": "core",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/random-streams.md",
+      "block": 1,
+      "sha256": "083269f27df3dc5e473aa4526b0bbb4647e239a1b31fc74f09a108d8ca69f634",
+      "scope": "core",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "tests/op_engine/test_random_streams.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/replicate-ssa.md",
+      "block": 0,
+      "sha256": "1bfc7a6500cadba8d812634d458d90589ac156a3bae8df39f53f338ab7d27b98",
+      "scope": "op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/scipy-operators.md",
+      "block": 0,
+      "sha256": "4f06a47b25af0b1c7f94c46d2338d5fd4532f82efe8fe14cec807c589d112e81",
+      "scope": "SciPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documentation.py"
+      ]
+    },
+    {
+      "path": "docs/guides/sensitivities.md",
+      "block": 0,
+      "sha256": "75d949f01afb0fe283f634e4f5d05cdc3fc7ef1761f61ee2d719e9e39d5c7f4e",
+      "scope": "op-system withsymbolic_derivatives",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 0,
+      "sha256": "080b8ebe602ea25ed5a11c225bd099f4289f36aa1b0d468617044b37a822955b",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 1,
+      "sha256": "8eb94356c680a93f50911151fc651fafd42e29593fd7d2e7e904749c0aae05a9",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 2,
+      "sha256": "c19eaf0f87162fd2b47e2d0b1f8de689bf959c9b1323ad3405db415da3550c57",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 3,
+      "sha256": "ce457659723e4b73229402e3a6030e3377088ef7c7013b7212f93862b65081ee",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 4,
+      "sha256": "08892404a94d85aec446e3f7b7fac69d5b39ce9bb34513c1bd08fc14375aca99",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 5,
+      "sha256": "844a926859845da2ca0d507e31ce1e0308f2fb73689e4e8e9cbf3269c6c0d00c",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 6,
+      "sha256": "606013b692a9fcb868d4f4aa647ad717cea1cdab9abf6b74ab47963daeb74b86",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 7,
+      "sha256": "585bc8068f23f1d0a58fa10be42714e89061d7446b1047b25f795172f867f5ef",
+      "scope": "JAX",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "tests/op_engine/test_replay_provenance.py",
+        "tests/op_engine/test_random_streams.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 8,
+      "sha256": "45b000e89789c4bba9e7863a224038a5c88fda3b9e4f61f74ba4faec33671c04",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 9,
+      "sha256": "8c566ea11541ee72b4e32d32d3400ce2074a604e6469f82f939af7a759c14e23",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 10,
+      "sha256": "4c5722f291527ebf15105fa8955333d633dafca05ea891402c5e7bc4e4c0b591",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 11,
+      "sha256": "4c94a2ef4a6865c3ed3471739e170b45c9bd55d7e1a72aed90ceab3fc2899f36",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 12,
+      "sha256": "be48b85df6e48f890f6e95dece5a8c1e1af8383301a377ffe7f79c4e9d5a512a",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 13,
+      "sha256": "eb41b77d37defc34f06678599d7ed3e3d01c1d802c1e39a01fe28ff759ae32c5",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 14,
+      "sha256": "cb8c06f51e9e5d821d0fbd1c4446ddf45104523cef190755d608ab5524e3b4e7",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 15,
+      "sha256": "4cf6b233e78bfb94252839a2cabf367ec4e022bfe0fefadf587627ddfc5a4224",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 16,
+      "sha256": "b42a6ea4bc226a36f27313e49c5594c5a2d9e62ce63d7b5d4c933537eb838ac5",
+      "scope": "core/JAX callerowned",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "tests/op_engine/test_replay_provenance.py",
+        "tests/op_engine/test_random_streams.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/steady-states.md",
+      "block": 0,
+      "sha256": "9c9b83065b6db4e624a338511d03c389b1328f5b49e58b03c048a3989e6458f2",
+      "scope": "core;op-systemforblock2",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/steady-states.md",
+      "block": 1,
+      "sha256": "45e365ca19b2bc027c7af59c20d9309bc108a089672fc706bd447f954e05460a",
+      "scope": "core;op-systemforblock2",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/steady-states.md",
+      "block": 2,
+      "sha256": "d1bf3523fdfcd2917efdf02782e36a645b7a1a90c3e55f81029ff2cd285fdc3f",
+      "scope": "core;op-systemforblock2",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/steady-states.md",
+      "block": 3,
+      "sha256": "5de02c577c3633edbb0c3dcd644076e60ad94269abbcf8bc57cbf2991417e041",
+      "scope": "core;op-systemforblock2",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/steady-states.md",
+      "block": 4,
+      "sha256": "412e48b70673b98af9def5515cd7d90513455b2c0aa690b173385f261212b64d",
+      "scope": "core",
+      "classification": "contextual_fragment",
+      "consumers": [
+        "tests/op_engine/test_steady_state.py"
+      ],
+      "execution_note": "Requires the surrounding concrete model/objects; not counted as a standalone program."
+    },
+    {
+      "path": "docs/guides/steady-states.md",
+      "block": 5,
+      "sha256": "441c13c364c7b89a8e1705e852a0404d422f67f4b22e8737d63b496ed9e0cb36",
+      "scope": "JAX",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/torch-loop.md",
+      "block": 0,
+      "sha256": "cddc66f493db23f31f5e4d1ff473b0c8c1c4e658f3e168831195c59ff22b344e",
+      "scope": "CPU Torch>=2.14",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "README.md",
+      "block": 0,
+      "sha256": "4c9522c76e46b069efe72a382656875f8fe581849fb2d67e53167548a52d89f2",
+      "classification": "complete_sequential_workflow",
+      "scope": "core",
+      "consumers": [
+        "tests/op_engine/test_documentation.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "README.md",
+      "block": 1,
+      "sha256": "a681270c785946edb1c4ee28fa9fb98e9de72630ef58df9245f29a3898c70d3d",
+      "classification": "complete_sequential_workflow",
+      "scope": "core",
+      "consumers": [
+        "tests/op_engine/test_documentation.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "flepimop2-op_engine/README.md",
+      "block": 0,
+      "sha256": "dce412c8e841f872bfcc590955ee2c3f7cc5651ea97eabd74aa009af5c4a848e",
+      "classification": "contextual_fragment",
+      "scope": "optional provider and compiler",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_prepared_accepted_map.py",
+        "flepimop2-op_engine/tests/test_independent_block_schedules.py",
+        "flepimop2-op_engine/tests/test_thinning.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "flepimop2-op_engine/README.md",
+      "block": 1,
+      "sha256": "3f3a7a9cc89c22a9301a60df4039b45a7c5f244f6144a065f3716184e39d4101",
+      "classification": "contextual_fragment",
+      "scope": "optional provider and compiler",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_prepared_accepted_map.py",
+        "flepimop2-op_engine/tests/test_independent_block_schedules.py",
+        "flepimop2-op_engine/tests/test_thinning.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "flepimop2-op_engine/README.md",
+      "block": 2,
+      "sha256": "efaa96fe3dd4e3f5083ef77872e887af6f24bcd9d0b1108da853b904f5b3496c",
+      "classification": "contextual_fragment",
+      "scope": "optional provider and compiler",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_prepared_accepted_map.py",
+        "flepimop2-op_engine/tests/test_independent_block_schedules.py",
+        "flepimop2-op_engine/tests/test_thinning.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "flepimop2-op_engine/README.md",
+      "block": 3,
+      "sha256": "644f7b707bb6a627869c0fd48720f596038ff718f6af9604241c10eeea385ba1",
+      "classification": "complete_sequential_workflow",
+      "scope": "optional provider and compiler",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_documented_guides.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "flepimop2-op_engine/README.md",
+      "block": 4,
+      "sha256": "a0ad97e93010bad8dbb69959caacdae244164d556ecc8630611a8f3311eab01a",
+      "classification": "complete_sequential_workflow",
+      "scope": "optional provider and compiler",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_documented_guides.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "flepimop2-op_engine/README.md",
+      "block": 5,
+      "sha256": "d869f385b7c44bb2ea2eb144971cf53cb538339268b356a3c1250937532c5fce",
+      "classification": "contextual_fragment",
+      "scope": "optional provider and compiler",
+      "consumers": [
+        "flepimop2-op_engine/tests/test_prepared_accepted_map.py",
+        "flepimop2-op_engine/tests/test_independent_block_schedules.py",
+        "flepimop2-op_engine/tests/test_thinning.py"
+      ],
+      "execution_note": "Actual complete block executes, or contextual recipe uses the mapped concrete fixture; no placeholder is filled invisibly."
+    },
+    {
+      "path": "scripts/api_reference_notes/op-engine.md",
+      "block": 0,
+      "sha256": "7f236bcdc4b5046f38a8c7e6f1b401685b114201d66a0a21a49c72c2e6808de7",
+      "classification": "complete_sequential_workflow",
+      "scope": "core version and existing typing annotations, inspected without mutation",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    }
+  ]
+}

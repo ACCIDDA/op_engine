@@ -175,6 +175,9 @@ NumPy execution is unchanged.
 Repeated inference calls with the same model structure can prepare the provider
 once while keeping initial-state and parameter arrays dynamic:
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 prepared = engine.prepare(
     system,
@@ -322,6 +325,9 @@ controller and retain its accepted mesh. Explicit JAX inputs use a compiled,
 bounded device-resident acceptance loop; other namespaces retain the portable
 eager controller:
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 discovered = engine.run_adaptive(
     system,
@@ -333,6 +339,9 @@ schedule = discovered.schedule
 ```
 
 Then replay the frozen mesh through the ordinary provider entry point:
+
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
 
 ```python
 trajectory = engine.run(
@@ -827,6 +836,9 @@ at forcing changes or bound expiry. Observations do not reset the guard.
 For a bound that depends on time or state, leave `thinning_rate_bound` unset
 and pass `rate_bound=` to `run`. It accepts a scalar or a callback with the
 core `RateBoundFunction` contract. For the birth example above:
+
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
 
 ```python
 from op_engine import TotalRateBound

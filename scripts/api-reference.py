@@ -125,7 +125,11 @@ def generate_api_doc(item_path: Path, src_root: Path, output_dir: Path) -> str:
 def generate_api_index_doc(output_dir: Path) -> None:
     """Generate the top-level API index page for the package."""
     output_file = output_dir / "op-engine.md"
-    output_file.write_text("# OP Engine\n\n## ::: op_engine\n")
+    content = "# OP Engine\n\n## ::: op_engine\n"
+    supplement = Path(__file__).parent / "api_reference_notes/op-engine.md"
+    if supplement.is_file():
+        content += "\n" + supplement.read_text(encoding="utf-8")
+    output_file.write_text(content)
     print(f"Generated: {output_file}")
 
 
@@ -203,6 +207,28 @@ def main() -> None:
             continue
         doc_name = generate_api_doc(item, src_root, output_dir)
         generated_docs.append(doc_name)
+
+    provider = output_dir / "provider.md"
+    provider.write_text(
+        "# Optional FlepiMoP provider\n\n"
+        "This separately distributed GPL-3.0-or-later provider requires "
+        "its exact core pin and FlepiMoP dependencies.\n\n"
+        + "\n\n".join(
+            "::: flepimop2.engine.op_engine" + ("." + name if name else "")
+            for name in (
+                "",
+                "config",
+                "operators",
+                "explicit_operators",
+                "reactions",
+                "replicates",
+            )
+        )
+    )
+    provider_notes = Path(__file__).parent / "api_reference_notes/provider.md"
+    if provider_notes.is_file():
+        provider.write_text(provider.read_text() + "\n\n" + provider_notes.read_text())
+    generated_docs.append("provider")
 
     # Update mkdocs.yml navigation
     update_mkdocs_nav(mkdocs_path, generated_docs)

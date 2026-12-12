@@ -323,6 +323,10 @@ from op_engine import (
     NumpySSASampler,
 )
 
+# Start a fresh two-state model for this independent adaptive-leap run.
+core = ModelCore(2, 1, np.linspace(0.0, 4.0, 41))
+core.set_initial_state(np.asarray([[20.0], [0.0]]))
+
 # Net A -> B changes and consumed reactants, respectively.
 stoichiometry = np.asarray([[-1], [1]])
 reactants = np.asarray([[1], [0]])
@@ -407,6 +411,9 @@ each leap.
 The core solver does not own random-number state. Instead, it receives a
 `PoissonSampler`, keeping PRNG details outside the numerical method. A JAX run
 can use an explicit key and the stable leap index:
+
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
 
 ```python
 key = jax.random.key(2026)
@@ -688,7 +695,15 @@ well as the Rosenbrock method, take a Jacobian callable. The callable returns an
 operator acting along `operator_axis`:
 
 ```python
-from op_engine import array_namespace
+import numpy as np
+from op_engine import CoreSolver, ModelCore, array_namespace
+from op_engine.core_solver import RunConfig
+
+core = ModelCore(1, 1, np.linspace(0.0, 4.0, 41))
+core.set_initial_state(np.ones((1, 1)))
+
+def rhs(_time, state):
+    return -0.5 * state
 
 
 def jacobian(_time, state):
@@ -734,6 +749,9 @@ JIT-compatible.
 
 For compiled differentiation, record the accepted mesh at representative
 parameters and replay it:
+
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
 
 ```python
 solver = CoreSolver(reference_core)

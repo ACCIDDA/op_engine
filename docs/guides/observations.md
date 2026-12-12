@@ -70,6 +70,9 @@ op_system nor flepimop2 is imported by engine core. The compiler must expose
 cross-package qualification commit is documented in
 [backend qualification](backend-qualification.md).
 
+Contextual recipe: supply the model, state and other named objects from the
+surrounding workflow. This fragment is not a standalone program.
+
 ```python
 from op_engine import observation_from_compiled, observe_model
 

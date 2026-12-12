@@ -84,12 +84,26 @@ def main() -> int:
                 ),
             ]
             if args.linear_operators
-            else ["tests/op_engine/test_jax_diffrax.py"]
+            else [
+                "tests/op_engine/test_jax_diffrax.py",
+                "tests/op_engine/test_documented_guides.py::test_diffrax_guide_jax",
+            ]
             if args.diffrax
-            else ["tests/op_engine/test_torch_loop.py"]
+            else [
+                "tests/op_engine/test_torch_loop.py",
+                "tests/op_engine/test_documented_guides.py::test_torch_registration_guide",
+            ]
             if args.torch_compile
             else [
                 "tests/op_engine/test_compiled_observations.py",
+                *(
+                    [
+                        "tests/op_engine/test_documented_guides.py::test_compiler_guide_numpy",
+                        "tests/op_engine/test_documented_guides.py::test_steady_compiler_guide_numpy",
+                    ]
+                    if args.backend == "numpy"
+                    else []
+                ),
                 "tests/op_engine/test_compiled_forcing.py",
                 "tests/op_engine/test_compiled_sensitivities.py",
                 "tests/op_engine/test_equilibrium_stability.py",
@@ -97,6 +111,27 @@ def main() -> int:
             if args.compiler_contract
             else [
                 "tests/op_engine/test_backend_qualification.py",
+                *(
+                    [
+                        "tests/op_engine/test_documented_guides.py::" + name
+                        for name in (
+                            "test_nonlinear_guide_numpy",
+                            "test_random_stream_guide_numpy",
+                            "test_bounded_thinning_guide_numpy",
+                            "test_steady_state_guide_numpy",
+                            "test_solver_methods_complete_groups_numpy",
+                            "test_portable_rhs_guide_numpy",
+                            "test_reference_annotation_example_numpy",
+                        )
+                    ]
+                    if args.backend == "numpy"
+                    else [
+                        "tests/op_engine/test_documented_guides.py::test_backend_guides_jax",
+                        "tests/op_engine/test_documented_guides.py::test_steady_batched_guide_jax",
+                    ]
+                    if args.backend == "jax"
+                    else []
+                ),
                 "tests/op_engine/test_native_ensemble.py",
                 "tests/op_engine/test_sensitivities.py",
                 "tests/op_engine/test_explicit_forcing.py",

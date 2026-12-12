@@ -5,6 +5,11 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Complete the public core/provider API audit with checked owned methods,
+  record-field contracts, optional dependency boundaries and actual-source guide
+  execution. Reset independent stochastic examples explicitly and provide a
+  complete ROS2 setup without changing numerical defaults or runtime kernels.
+
 - Qualify existing per-individual time-table intervention windows against analytic
   and one-individual controls, including prepared JAX execution; document shared
   boundary-union costs without introducing a new forcing API.
