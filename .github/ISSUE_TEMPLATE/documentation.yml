@@ -1,0 +1,28 @@
+name: Documentation question or correction
+description: Identify a confusing page, missing explanation or broken example.
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read the [contributor/support guidance](https://github.com/ACCIDDA/op_engine/blob/main/CONTRIBUTING.md) and search existing issues first.
+        Use synthetic examples and omit confidential data or credentials.
+  - type: input
+    id: page
+    attributes:
+      label: Page URL and documentation version
+      description: Link the page and identify dev, latest or the numeric version. If the gap is a missing page, describe where you expected it.
+    validations:
+      required: true
+  - type: textarea
+    id: passage
+    attributes:
+      label: Confusing passage or missing explanation
+      description: Quote the relevant passage or describe the missing material and what you were trying to do.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested clarification or example
+      description: Optional. Include your proposed correction or a small example if helpful; no execution or expensive run is required.

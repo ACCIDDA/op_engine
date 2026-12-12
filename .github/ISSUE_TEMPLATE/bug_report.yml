@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible numerical, observation or provider problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first and read [contributor guidance](https://github.com/ACCIDDA/op_engine/blob/main/CONTRIBUTING.md).
+        Use a small synthetic example. Do not upload confidential data, credentials or private configurations. No large or expensive run is required.
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and execution context
+      description: Include Python, op-engine, OS, array backend and relevant library versions (NumPy, JAX, Torch, CuPy or Diffrax). For provider problems, include flepimop2-op-engine, flepimop2 and op-system versions when relevant. Unknown or not applicable is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Method, schedule and numerical context
+      description: Identify the method, fixed/adaptive/replay settings, tolerances and output grid when relevant. For replay, give the schedule source and available provenance, and distinguish nominal from changed parameters. Describe observation or operator shapes when relevant. Unknown or not applicable is fine; do not run additional computations to fill this field.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal synthetic reproducer
+      description: Include commands or Python code, state shapes, dtypes, array namespace and random seed when relevant. Explain if you cannot yet isolate the problem. Use synthetic inputs and remove private identifiers.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Give the expected result or error and any independent reference or tolerance, if known. State unknown when you do not have a reference.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and traceback
+      description: Include the result or complete traceback, removing private paths and secrets. Distinguish a declared numerical refusal from an unexpected exception when known.
+      render: text
+    validations:
+      required: true
