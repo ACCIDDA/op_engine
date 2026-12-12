@@ -7,11 +7,11 @@ coordination with FlepiMoP2's maintainers and `release-scope=provider` in the sa
 
 ## Current preparation
 
-Core/provider 0.10.2 are nonpublishing candidates for the reviewed CPU
-qualification and worked examples added since 0.10.1. No core/provider runtime
-source or numerical defaults changed in that delta. Publication, tag creation
-and release-documentation alias promotion require a separate maintainer decision.
-The published baseline remains 0.10.1; candidate metadata alone is not a release.
+Core/provider 0.10.2 include the reviewed CPU qualification, worked examples and
+complete public API audit added since 0.10.1. No core/provider runtime source or
+numerical defaults changed in that delta. Core and provider publication are
+separate operations. Verify each distribution history, exact tag and versioned
+documentation after dispatch; candidate metadata alone is not a release.
 
 ## Prerequisites
 

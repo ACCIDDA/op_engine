@@ -5,16 +5,16 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-12
+
+Require the matching `op-engine==0.10.2` core, published separately before
+the provider. Provider runtime source remains
+unchanged from 0.10.1; new core qualification and documentation retain their
+explicit CPU and manufactured-model scope.
+
 - Qualify existing per-individual time-table intervention windows against analytic
   and one-individual controls, including prepared JAX execution; document shared
   boundary-union costs without introducing a new forcing API.
-
-## [0.10.2] - 2026-12-11
-
-Prepared candidate, not published. Require the matching `op-engine==0.10.2`
-core after independent publication approval. Provider runtime source remains
-unchanged from 0.10.1; new core qualification and documentation retain their
-explicit CPU and manufactured-model scope.
 
 ## [0.10.1] - 2026-12-09
 

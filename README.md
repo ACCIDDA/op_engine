@@ -20,9 +20,11 @@ use specified discretizations and operators. The documentation lists the
 tested methods and array backends.
 
 
-Published core and provider versions are both `0.10.1`. Core and provider
-`0.10.2` are prepared candidates, not published releases. They are separate
-distributions; the provider pins its matching core exactly. Read
+Core and provider release metadata select `0.10.2`. They are separate
+distributions; the provider pins its matching core exactly. Check the
+[core](https://pypi.org/project/op-engine/) and
+[provider](https://pypi.org/project/flepimop2-op-engine/) distribution histories
+for publication availability. Metadata alone does not establish publication. Read
 [stable documentation](https://accidda.github.io/op_engine/latest/) for the
 published release and [development documentation](https://accidda.github.io/op_engine/dev/)
 for public `main`. Use the version selector for an immutable numeric release,
@@ -38,8 +40,9 @@ and record a commit when running source that has newer interfaces.
 | Simulate spatial or stochastic systems | [Chemostat](https://accidda.github.io/op_engine/dev/guides/chemostat-pde/), [operator splitting](https://accidda.github.io/op_engine/dev/guides/biogeochemical-network/) and [SSA banks](https://accidda.github.io/op_engine/dev/guides/replicate-ssa/) |
 | Inspect runnable source | [Examples](https://github.com/ACCIDDA/op_engine/blob/main/examples/README.md), [provider](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md) and [profiling recipes](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/benchmarks/README.md) |
 
-The sensitivity and provider walkthrough additions are on development source;
-they do not rewrite the published 0.10.1 documentation or qualify an application.
+Version 0.10.2 includes the sensitivity and provider walkthrough additions and
+the complete public API audit. Earlier immutable documentation remains unchanged;
+these manufactured controls do not qualify an application.
 
 ## Methods and interfaces
 - State, operator and observation interfaces for structured fields and populations.
@@ -97,10 +100,9 @@ consult the [backend guide](https://accidda.github.io/op_engine/latest/guides/ba
 automatic differentiation, adaptivity, or stochastic sampling have identical
 semantics across namespaces.
 
-The published provider is `0.10.1` and requires `op-engine==0.10.1`. The
-prepared provider is `0.10.2` and requires `op-engine==0.10.2`.
-Preparation uses the shared `release.yaml` workflow with independent
-`release-scope=provider` nonpublishing checks; this does not authorize an upload. The
+The provider release metadata is `0.10.2` and requires `op-engine==0.10.2`.
+The shared `release.yaml` workflow uses independent `release-scope=provider`
+checks and publication. A core release does not publish the provider. The
 [`flepimop2-op-engine` README](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md) describes its
 independent release lifecycle, which does
 not make a core release publish the provider. Run `just provider-sync` for the
