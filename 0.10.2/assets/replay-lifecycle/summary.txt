@@ -1,0 +1,5 @@
+| Policy | Groups | Warm execution (ms) | Lower + compile (ms) | Error |
+| --- | ---: | ---: | ---: | ---: |
+| scalar | 16 | 0.592 | 4727.3 | 4.7e-09 |
+| chunks_of_two | 8 | 0.409 | 2994.9 | 4.7e-09 |
+| buckets_by_exact_step_count | 4 | 0.198 | 1365.6 | 4.7e-09 |

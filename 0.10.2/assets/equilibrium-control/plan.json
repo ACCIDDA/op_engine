@@ -1,0 +1,30 @@
+{
+  "source_sha256": "8fc7c4b046ed787b526fac4ddf37324f15358d298be7e974939ee55d86ee26d8",
+  "versions": {
+    "op-engine": "0.10.1",
+    "op-system": "0.12.0",
+    "diffrax": "0.7.2",
+    "jax": "0.12.1",
+    "jaxlib": "0.12.1",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "planned": [
+    "primal-adaptive",
+    "augmented-adaptive",
+    "frozen-17",
+    "frozen-65",
+    "frozen-129"
+  ],
+  "model": "x'=a*x-x*y; y'=-a*y+x*y; initial=(1,1), a=1",
+  "times": [
+    0,
+    10
+  ],
+  "dt0": 10,
+  "rtol": 1e-09,
+  "atol": 1e-12,
+  "max_steps": 512,
+  "scope": "Adverse primal-only control; caller-augmented sensitivities and frozen-grid refinement. No general sensitivity guarantee.",
+  "timing": "No performance comparison; use the existing isolated benchmark worker for separate value/gradient costs."
+}
