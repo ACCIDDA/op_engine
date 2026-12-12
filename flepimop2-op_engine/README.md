@@ -5,8 +5,9 @@
 [![Docs](https://img.shields.io/badge/docs-provider-blue)](https://accidda.github.io/op_engine/dev/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/LICENSE)
 
-Published provider `0.10.1` requires `op-engine==0.10.1`. Prepared provider
-`0.10.2` requires `op-engine==0.10.2`; it has not been published. Use
+Provider release metadata select `0.10.2` and require `op-engine==0.10.2`.
+Check the [distribution history](https://pypi.org/project/flepimop2-op-engine/)
+for publication availability; matching source versions alone do not establish it. Use
 [release documentation](https://accidda.github.io/op_engine/latest/) for the
 published pair; development links below can describe newer source interfaces.
 
@@ -29,7 +30,7 @@ Provider package that adapts `op_engine` to `flepimop2`.
 | How does splitting affect a spatial numerical result? | [Chemostat comparison](https://accidda.github.io/op_engine/latest/guides/chemostat-pde/) | Reproduce the stated model, mesh and error reference. |
 | Which state/backend combinations are qualified? | [Qualification matrix](https://accidda.github.io/op_engine/latest/guides/backend-qualification/) | Evidence is specific to each method, layout and backend. |
 
-The published provider version `0.10.1` requires `op-engine==0.10.1`.
+Provider version `0.10.2` requires `op-engine==0.10.2`.
 The historical provider `0.10.0` pins `op-engine==0.10.0`. Core and provider
 publication remain separate; install the exactly matched pair.
 
@@ -68,9 +69,9 @@ the state namespace when it evaluates the RHS, so a JAX state can safely consume
 static NumPy parameters without moving the evolving state back to the host.
 
 The `just provider-sync` source-development environment installs the JAX runtime
-used for portable fixed-step JIT and differentiation. The published
-`flepimop2-op-engine[jax]==0.10.1` extra installs that optional runtime alongside
-the provider.
+used for portable fixed-step JIT and differentiation. The
+`flepimop2-op-engine[jax]` extra installs that optional runtime alongside
+the selected provider version.
 
 Diffrax is not required for JAX differentiation of fixed-step Euler, Heun, RK4,
 Dormand--Prince 5(4), or dense IMEX/implicit methods. Fixed-step explicit JAX

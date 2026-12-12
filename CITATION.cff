@@ -18,7 +18,7 @@ authors:
     given-names: Timothy
     email: twillard@unc.edu
 version: "0.10.2"
-date-released: "2026-12-11"
+date-released: "2026-12-12"
 license: MIT
 repository-code: "https://github.com/ACCIDDA/op_engine"
 repository-artifact: "https://github.com/ACCIDDA/op_engine/releases/tag/v0.10.2"

@@ -46,10 +46,12 @@ default, runtime dependency, supported model class or qualification result.
 
 ## Published package combinations
 
-The current released cores are engine 0.10.1 and system 0.12.0, with matching
-provider releases that pin their respective cores exactly. The numerical fixture
-below intentionally retains its earlier qualified pair. New features on `main`
-are development source until included in a later release.
+Engine release metadata select 0.10.2. System 0.12.0 remains the selected
+published compatibility baseline for this guide; it is not a statement of the
+current system source version. Matching providers pin their respective cores
+exactly. Check the distribution histories for publication availability. The numerical fixture below intentionally
+retains its earlier qualified pair; it is not relabeled as a new-version run. New
+features on `main` are development source until included in a later release.
 
 ### Historical fixture and framework floor
 

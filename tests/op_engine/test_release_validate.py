@@ -190,7 +190,14 @@ def test_public_docs_distinguish_release_lifecycle_from_compatible_pair() -> Non
         else:
             # Matching source versions do not establish PyPI publication.
             prepared = f"prepared provider is `{provider_version}`"
-            if prepared in " ".join(root_readme.read_text("utf-8").split()):
+            metadata = f"provider release metadata is `{provider_version}`"
+            if metadata in " ".join(root_readme.read_text("utf-8").split()):
+                required[root_readme] += (
+                    metadata,
+                    "release.yaml",
+                    "release-scope=provider",
+                )
+            elif prepared in " ".join(root_readme.read_text("utf-8").split()):
                 required[root_readme] += (
                     prepared,
                     "release.yaml",

@@ -5,6 +5,11 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-12
+
+This patch adds qualification and documentation without changing core/provider
+runtime source or numerical defaults relative to 0.10.1.
+
 - Complete the public core/provider API audit with checked owned methods,
   record-field contracts, optional dependency boundaries and actual-source guide
   execution. Reset independent stochastic examples explicitly and provide a
@@ -20,12 +25,6 @@ versioning while the project remains pre-1.0.
 - Document every observation-record field in the generated reference, including
   native buffer ownership and absent error estimates; execute the guide with
   explicit metadata and measure records.
-
-## [0.10.2] - 2026-12-11
-
-Prepared release candidate; not yet published. This patch adds qualification
-and documentation without changing core/provider runtime source or numerical
-defaults relative to 0.10.1.
 
 - Add a standalone heterogeneous CPU replay lifecycle benchmark and on-site
   worked vignette preserving own meshes, stage costs, original indices, raw
