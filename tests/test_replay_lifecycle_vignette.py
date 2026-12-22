@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -10,6 +11,7 @@ import numpy as np
 import pytest
 
 import benchmarks.replay_lifecycle as lifecycle
+import op_engine
 from benchmarks.replay_lifecycle import discover
 from examples.illustrate_replay_lifecycle import read_control
 
@@ -38,6 +40,19 @@ def test_changed_raw_state_fails_independent_reference(tmp_path: Path) -> None:
     """An unchanged report cannot validate corrupted raw numerical states."""
     root = tmp_path / "assets"
     shutil.copytree(ASSETS, root)
+    # Retarget only this disposable adversarial fixture's source guard so the
+    # independent raw-state check is reached after a normal source edit. The
+    # frozen measured asset and its original source identity remain unchanged.
+    plan_file = root / "plan.json"
+    plan = json.loads(plan_file.read_text())
+    runtime_root = Path(op_engine.__file__).parent
+    plan["engine_sources"] = {
+        str(path.relative_to(runtime_root)): hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
+        for path in sorted(runtime_root.rglob("*.py"))
+    }
+    plan_file.write_text(json.dumps(plan))
     file = root / "scalar.npz"
     with np.load(file) as raw:
         output, analytic, scipy = raw["output"], raw["analytic"], raw["scipy"]

@@ -131,6 +131,11 @@ from .sensitivities import (
     solve_sensitivities,
 )
 from .spatial_grid import generate_adaptive_grid, generate_adaptive_grid_from_data
+from .stage_diagnostics import (
+    CheckedFixedStep,
+    FixedStageCheckConfig,
+    FixedStageDiagnostics,
+)
 from .state_diagnostics import (
     OutputStateCheckConfig,
     OutputStateDiagnostics,
@@ -177,6 +182,7 @@ __all__ = [
     "BandedOperator",
     "BatchedDirectSSASolver",
     "BatchedSSAConfig",
+    "CheckedFixedStep",
     "CompiledObservableLike",
     "CompiledReactionNetwork",
     "CoreSolver",
@@ -188,6 +194,8 @@ __all__ = [
     "DirectSSASolver",
     "EquilibriumDomain",
     "FiringRecorder",
+    "FixedStageCheckConfig",
+    "FixedStageDiagnostics",
     "GridGeometry",
     "InversePreconditionerFactory",
     "JacobianVectorProduct",

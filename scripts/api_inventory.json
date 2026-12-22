@@ -206,6 +206,25 @@
       "field_contract": "api-reference/batched_ssa/index.html#fields-op_engine-batched_ssa-batchedssaconfig"
     },
     {
+      "import": "op_engine.CheckedFixedStep",
+      "definition": "op_engine.stage_diagnostics.CheckedFixedStep",
+      "fields": [
+        "diagnostics",
+        "first_stage",
+        "state"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core native functional fixed-step diagnostics",
+      "workflows": [
+        "docs/guides/output-state-checks.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_fixed_stage_diagnostics.py"
+      ],
+      "reference": "api-reference/stage_diagnostics/index.html#op_engine.stage_diagnostics.CheckedFixedStep"
+    },
+    {
       "import": "op_engine.CompiledObservableLike",
       "definition": "op_engine.observations.CompiledObservableLike",
       "fields": [],
@@ -273,6 +292,7 @@
       "owned_methods": [
         "adaptive_explicit_step",
         "fixed_explicit_step",
+        "fixed_explicit_step_checked",
         "last_adaptive_schedule",
         "last_nonlinear_diagnostics",
         "last_state_diagnostics",
@@ -461,6 +481,46 @@
       ],
       "reference": "api-reference/firing/index.html#op_engine.firing.FiringRecorder",
       "field_contract": "api-reference/firing/index.html#fields-op_engine-firing-firingrecorder"
+    },
+    {
+      "import": "op_engine.FixedStageCheckConfig",
+      "definition": "op_engine.stage_diagnostics.FixedStageCheckConfig",
+      "fields": [
+        "lower_bounds"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core native functional fixed-step diagnostics",
+      "workflows": [
+        "docs/guides/output-state-checks.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_fixed_stage_diagnostics.py"
+      ],
+      "reference": "api-reference/stage_diagnostics/index.html#op_engine.stage_diagnostics.FixedStageCheckConfig"
+    },
+    {
+      "import": "op_engine.FixedStageDiagnostics",
+      "definition": "op_engine.stage_diagnostics.FixedStageDiagnostics",
+      "fields": [
+        "accepted_lower_bounds_met",
+        "accepted_state_finite",
+        "stage_lower_bounds_met",
+        "stage_rhs_finite",
+        "stage_states_finite"
+      ],
+      "owned_methods": [
+        "valid"
+      ],
+      "supported": true,
+      "scope": "core native functional fixed-step diagnostics",
+      "workflows": [
+        "docs/guides/output-state-checks.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_fixed_stage_diagnostics.py"
+      ],
+      "reference": "api-reference/stage_diagnostics/index.html#op_engine.stage_diagnostics.FixedStageDiagnostics"
     },
     {
       "import": "op_engine.GridGeometry",
@@ -3079,6 +3139,7 @@
       "owned_methods": [
         "adaptive_explicit_step",
         "fixed_explicit_step",
+        "fixed_explicit_step_checked",
         "last_adaptive_schedule",
         "last_nonlinear_diagnostics",
         "last_state_diagnostics",
@@ -6003,6 +6064,65 @@
         "tests/op_engine/test_spatial_grid.py"
       ],
       "reference": "api-reference/spatial_grid/index.html#op_engine.spatial_grid.generate_adaptive_grid_from_data"
+    },
+    {
+      "import": "op_engine.stage_diagnostics.CheckedFixedStep",
+      "definition": "op_engine.stage_diagnostics.CheckedFixedStep",
+      "fields": [
+        "diagnostics",
+        "first_stage",
+        "state"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core native functional fixed-step diagnostics",
+      "workflows": [
+        "docs/guides/output-state-checks.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_fixed_stage_diagnostics.py"
+      ],
+      "reference": "api-reference/stage_diagnostics/index.html#op_engine.stage_diagnostics.CheckedFixedStep"
+    },
+    {
+      "import": "op_engine.stage_diagnostics.FixedStageCheckConfig",
+      "definition": "op_engine.stage_diagnostics.FixedStageCheckConfig",
+      "fields": [
+        "lower_bounds"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core native functional fixed-step diagnostics",
+      "workflows": [
+        "docs/guides/output-state-checks.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_fixed_stage_diagnostics.py"
+      ],
+      "reference": "api-reference/stage_diagnostics/index.html#op_engine.stage_diagnostics.FixedStageCheckConfig"
+    },
+    {
+      "import": "op_engine.stage_diagnostics.FixedStageDiagnostics",
+      "definition": "op_engine.stage_diagnostics.FixedStageDiagnostics",
+      "fields": [
+        "accepted_lower_bounds_met",
+        "accepted_state_finite",
+        "stage_lower_bounds_met",
+        "stage_rhs_finite",
+        "stage_states_finite"
+      ],
+      "owned_methods": [
+        "valid"
+      ],
+      "supported": true,
+      "scope": "core native functional fixed-step diagnostics",
+      "workflows": [
+        "docs/guides/output-state-checks.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_fixed_stage_diagnostics.py"
+      ],
+      "reference": "api-reference/stage_diagnostics/index.html#op_engine.stage_diagnostics.FixedStageDiagnostics"
     },
     {
       "import": "op_engine.state_diagnostics.OutputStateCheckConfig",

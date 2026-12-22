@@ -5,6 +5,10 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Add an opt-in native validity record for functional fixed explicit steps,
+  including internal Runge--Kutta stage states/RHS and accepted endpoints.
+  The existing step result and disabled-path arithmetic are unchanged (#349).
+
 ## [0.10.2] - 2026-12-12
 
 This patch adds qualification and documentation without changing core/provider
