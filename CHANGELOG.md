@@ -8,6 +8,10 @@ versioning while the project remains pre-1.0.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).
+- Add opt-in strict RHS-component lower bounds at every evaluated fixed explicit
+  stage. Report domain failures separately from nonfinite derivatives and retain
+  numerical state/FSAL outputs. The diagnostics tuple gains one trailing field;
+  checked-forward consumers must explicitly forward it (#353).
 
 ## [0.10.2] - 2026-12-12
 

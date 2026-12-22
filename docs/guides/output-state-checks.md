@@ -32,12 +32,28 @@ For a caller-owned functional fixed-step loop, use
 when the validity of evaluated Runge--Kutta stages matters. This separate opt-in
 method returns the unchanged next state and optional FSAL derivative alongside
 native per-batch flags for stage-state finiteness, stage-RHS finiteness,
-caller-declared component lower bounds, and accepted-state validity. The
-initial state and a reused FSAL derivative are checked. All stages are still
+caller-declared component lower bounds, and accepted-state validity. A separate
+`stage_rhs_domain_met` flag tests caller-declared strict RHS-component lower
+bounds, for example
+`FixedStageCheckConfig(rhs_strict_lower_bounds=((0, 0.0),))` for a derivative
+required to be strictly positive. Equality, negative values and nonfinite
+values fail this open-domain flag. Nonfinite derivatives also fail the distinct
+`stage_rhs_finite` flag. With no RHS policy, `stage_rhs_domain_met` is true for
+every member. Across steps, combine each native per-member flag by logical AND
+in the caller's scan or loop; the step API does not hold a cumulative record.
+
+`FixedStageDiagnostics` appends `stage_rhs_domain_met` as a sixth tuple field.
+Consumers that reconstruct, destructure or serialize the prior five-field
+record must migrate to the named fields and expose the new field explicitly.
+A checked-forward adapter must not silently treat RHS-domain failures as
+RHS-finiteness failures or discard the new flag.
+
+The initial state and a reused FSAL derivative are checked. All stages are still
 evaluated after a flag fails; an RHS exception propagates. There is no
 clipping, projection or step rejection. The existing `fixed_explicit_step`
 return and arithmetic are unchanged. A passing stage record cannot establish
-positivity between stages or numerical accuracy. The validity flags are not
+positivity between stages, a continuous-trajectory RHS bound or numerical
+accuracy. The validity flags are not
 differentiated; gradients of the numerical state remain available.
 The lower-bound component indices and thresholds are static host scalars
 satisfying Python's `numbers.Integral` and `numbers.Real` protocols,
