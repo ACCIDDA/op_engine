@@ -27,6 +27,22 @@ A successful output record therefore does not prove positivity throughout a
 solve, numerical accuracy or physical validity. Use a suitable solver, step
 size or state representation for the model.
 
+For a caller-owned functional fixed-step loop, use
+`CoreSolver.fixed_explicit_step_checked(..., checks=FixedStageCheckConfig(...))`
+when the validity of evaluated Runge--Kutta stages matters. This separate opt-in
+method returns the unchanged next state and optional FSAL derivative alongside
+native per-batch flags for stage-state finiteness, stage-RHS finiteness,
+caller-declared component lower bounds, and accepted-state validity. The
+initial state and a reused FSAL derivative are checked. All stages are still
+evaluated after a flag fails; an RHS exception propagates. There is no
+clipping, projection or step rejection. The existing `fixed_explicit_step`
+return and arithmetic are unchanged. A passing stage record cannot establish
+positivity between stages or numerical accuracy. The validity flags are not
+differentiated; gradients of the numerical state remain available.
+The lower-bound component indices and thresholds are static host scalars
+satisfying Python's `numbers.Integral` and `numbers.Real` protocols,
+respectively; traced array thresholds are outside this API.
+
 `nonnegative_indices` selects components on the leading state axis; `None`
 checks all components. Use a subset when signed states, such as velocities,
 can legitimately be negative. Checks apply to the coordinates stored by the

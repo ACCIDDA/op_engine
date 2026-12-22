@@ -149,6 +149,7 @@ def evaluate_explicit_runge_kutta(  # noqa: PLR0913
     ],
     first_stage: StateT | None = None,
     compute_embedded: bool = True,
+    stage_observer: Callable[[StateT, StateT], None] | None = None,
 ) -> tuple[StateT, StateT | None, StateT, StateT | None]:
     """Evaluate one explicit tableau over an arbitrary state algebra.
 
@@ -156,7 +157,9 @@ def evaluate_explicit_runge_kutta(  # noqa: PLR0913
     ``y + dt * sum(weights[i] * stages[i])``. This keeps the validated method
     coefficients shared by dense arrays and structured provider states.
 
-    A fixed caller may disable the embedded solution. For an FSAL tableau, the
+    A fixed caller may disable the embedded solution. ``stage_observer`` sees
+    every evaluated stage state and derivative, including a reused first stage.
+    For an FSAL tableau, the
     final stage state is already the accepted high-order state and is reused
     instead of evaluating the same weighted sum twice.
 
@@ -170,6 +173,7 @@ def evaluate_explicit_runge_kutta(  # noqa: PLR0913
         zip(tableau.a, tableau.c, strict=True)
     ):
         if stage_index == 0 and first_stage is not None:
+            stage_state = y
             derivative = first_stage
         else:
             stage_state = weighted_sum(y, dt, row, stages)
@@ -179,6 +183,8 @@ def evaluate_explicit_runge_kutta(  # noqa: PLR0913
             )
             if tableau.fsal and stage_index == tableau.n_stages - 1:
                 fsal_state = stage_state
+        if stage_observer is not None:
+            stage_observer(stage_state, derivative)
         stages.append(derivative)
 
     high = (

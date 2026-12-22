@@ -122,6 +122,11 @@ from .nonlinear_solver import (
     NonlinearSolver,
     NonlinearSolveResult,
 )
+from .stage_diagnostics import (
+    CheckedFixedStep,
+    FixedStageCheckConfig,
+    FixedStageDiagnostics,
+)
 from .state_diagnostics import (
     OutputStateCheckConfig,
     OutputStateDiagnostics,
@@ -3331,6 +3336,7 @@ class CoreSolver:
         y: Array,
         first_stage: Array | None = None,
         compute_embedded: bool = True,
+        stage_observer: Callable[[Array, Array], None] | None = None,
     ) -> tuple[Array, Array | None, Array, Array | None]:
         """Evaluate one explicit tableau with optional first-stage reuse.
 
@@ -3351,6 +3357,7 @@ class CoreSolver:
             weighted_sum=self._weighted_rk_state,
             first_stage=first_stage,
             compute_embedded=compute_embedded,
+            stage_observer=stage_observer,
         )
 
     def _attempt_explicit_step(  # noqa: PLR0913
@@ -3588,6 +3595,124 @@ class CoreSolver:
             first_stage=first_stage,
             forcing_breakpoints=forcing_breakpoints,
         )
+
+    def fixed_explicit_step_checked(  # noqa: C901, PLR0913, PLR0914 - native stage monitor
+        self,
+        rhs_func: RHSFunction,
+        *,
+        method: str,
+        t: Scalar,
+        dt: Scalar,
+        y: Array,
+        checks: FixedStageCheckConfig,
+        first_stage: Array | None = None,
+        forcing_breakpoints: tuple[float, ...] = (),
+    ) -> CheckedFixedStep:
+        """Take one unchanged fixed explicit step with native stage-validity flags.
+
+        Every evaluated stage state and RHS is inspected, including the initial
+        state and a reused first-stage derivative. The accepted endpoint is
+        inspected separately. Each flag retains the trailing batch shape of
+        ``y`` and can be carried through a native scan. All stages still run
+        after a failed flag; RHS exceptions propagate. No step is rejected or
+        projected. A passing flag is not a continuous-time positivity or error
+        guarantee.
+
+        Examples:
+            >>> import numpy as np
+            >>> from op_engine import CoreSolver, FixedStageCheckConfig, ModelCore
+            >>> core = ModelCore(1, 1, np.array([0.0, 1.0]))
+            >>> step = CoreSolver(core).fixed_explicit_step_checked(
+            ...     lambda _t, state: -4.0 * state,
+            ...     method="rk4",
+            ...     t=0.0,
+            ...     dt=1.0,
+            ...     y=np.array([[1.0]]),
+            ...     checks=FixedStageCheckConfig(lower_bounds=((0, 0.0),)),
+            ... )
+            >>> float(step.state[0, 0]), bool(step.diagnostics.valid[0])
+            (5.0, False)
+
+        Returns:
+            Unchanged next state and FSAL derivative with native validity flags.
+
+        Raises:
+            TypeError: If the check configuration or state namespace is invalid.
+            ValueError: If the method, layout or component bounds are invalid.
+        """
+        if not isinstance(checks, FixedStageCheckConfig):
+            msg = "checks must be a FixedStageCheckConfig"
+            raise TypeError(msg)
+        if any(index >= self.state_shape[0] for index, _ in checks.lower_bounds):
+            msg = "Stage lower-bound index exceeds the state axis"
+            raise ValueError(msg)
+        normalized_method = _normalize_method(method)
+        if normalized_method not in _EXPLICIT_METHODS:
+            msg = f"Method '{method}' is not an explicit solver method"
+            raise ValueError(msg)
+        if getattr(y, "shape", None) != self.state_shape:
+            msg = "Checked fixed-step state shape differs from ModelCore"
+            raise ValueError(msg)
+        xp = _namespace_of(y)
+        if first_stage is not None and (
+            getattr(first_stage, "shape", None) != self.state_shape
+            or _namespace_of(first_stage) is not xp
+        ):
+            msg = "Cached first stage must match the state shape and namespace"
+            raise ValueError(msg)
+        if forcing_breakpoints:
+            rhs_func = _ForcingSchedule(forcing_breakpoints).rhs_for_step(
+                rhs_func, t, y
+            )
+            first_stage = None
+        seed = xp.ones_like(xp.all(xp.isfinite(y), axis=0))
+        stage_states_finite = seed
+        stage_rhs_finite = seed
+        stage_lower_bounds_met = seed
+
+        def lower_bounds_met(state: Array) -> Array:
+            result = seed
+            for index, bound in checks.lower_bounds:
+                result = xp.logical_and(result, cast("Any", state)[index] >= bound)
+            return cast("Array", result)
+
+        def observe(stage_state: Array, derivative: Array) -> None:
+            nonlocal stage_states_finite, stage_rhs_finite, stage_lower_bounds_met
+            stage_states_finite = xp.logical_and(
+                stage_states_finite, xp.all(xp.isfinite(stage_state), axis=0)
+            )
+            stage_rhs_finite = xp.logical_and(
+                stage_rhs_finite, xp.all(xp.isfinite(derivative), axis=0)
+            )
+            stage_lower_bounds_met = xp.logical_and(
+                stage_lower_bounds_met, lower_bounds_met(stage_state)
+            )
+
+        if normalized_method == "euler":
+            derivative = self._rhs_array(rhs_func, t, y)
+            observe(y, derivative)
+            next_state = cast("Array", xp.add(y, xp.multiply(derivative, dt)))
+            next_stage = None
+        else:
+            tableau = EXPLICIT_TABLEAUS[normalized_method]
+            next_state, _embedded, _first, next_stage = self._evaluate_explicit_rk(
+                rhs_func,
+                tableau=tableau,
+                t=t,
+                dt=dt,
+                y=y,
+                first_stage=first_stage,
+                compute_embedded=False,
+                stage_observer=observe,
+            )
+        diagnostics = FixedStageDiagnostics(
+            stage_states_finite,
+            stage_rhs_finite,
+            stage_lower_bounds_met,
+            xp.all(xp.isfinite(next_state), axis=0),
+            lower_bounds_met(next_state),
+        )
+        return CheckedFixedStep(next_state, next_stage, diagnostics)
 
     @staticmethod
     def _require_err_out(step: StepIO) -> NDArray[np.floating]:

@@ -119,6 +119,7 @@ nav:
       - Scipy Operator: api-reference/scipy_operator.md
       - Sensitivities: api-reference/sensitivities.md
       - Spatial Grid: api-reference/spatial_grid.md
+      - Stage Diagnostics: api-reference/stage_diagnostics.md
       - State Diagnostics: api-reference/state_diagnostics.md
       - Steady State: api-reference/steady_state.md
       - Stochastic Solver: api-reference/stochastic_solver.md
