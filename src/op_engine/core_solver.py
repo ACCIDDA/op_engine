@@ -3646,6 +3646,11 @@ class CoreSolver:
         if any(index >= self.state_shape[0] for index, _ in checks.lower_bounds):
             msg = "Stage lower-bound index exceeds the state axis"
             raise ValueError(msg)
+        if any(
+            index >= self.state_shape[0] for index, _ in checks.rhs_strict_lower_bounds
+        ):
+            msg = "Stage RHS strict lower-bound index exceeds the state axis"
+            raise ValueError(msg)
         normalized_method = _normalize_method(method)
         if normalized_method not in _EXPLICIT_METHODS:
             msg = f"Method '{method}' is not an explicit solver method"
@@ -3668,7 +3673,8 @@ class CoreSolver:
         seed = xp.ones_like(xp.all(xp.isfinite(y), axis=0))
         stage_states_finite = seed
         stage_rhs_finite = seed
-        stage_lower_bounds_met = seed
+        rhs_domain_met = seed
+        stage_bounds_met = seed
 
         def lower_bounds_met(state: Array) -> Array:
             result = seed
@@ -3677,15 +3683,23 @@ class CoreSolver:
             return cast("Array", result)
 
         def observe(stage_state: Array, derivative: Array) -> None:
-            nonlocal stage_states_finite, stage_rhs_finite, stage_lower_bounds_met
+            nonlocal \
+                stage_states_finite, \
+                stage_rhs_finite, \
+                stage_bounds_met, \
+                rhs_domain_met
             stage_states_finite = xp.logical_and(
                 stage_states_finite, xp.all(xp.isfinite(stage_state), axis=0)
             )
             stage_rhs_finite = xp.logical_and(
                 stage_rhs_finite, xp.all(xp.isfinite(derivative), axis=0)
             )
-            stage_lower_bounds_met = xp.logical_and(
-                stage_lower_bounds_met, lower_bounds_met(stage_state)
+            for index, bound in checks.rhs_strict_lower_bounds:
+                rhs_domain_met = xp.logical_and(
+                    rhs_domain_met, cast("Any", derivative)[index] > bound
+                )
+            stage_bounds_met = xp.logical_and(
+                stage_bounds_met, lower_bounds_met(stage_state)
             )
 
         if normalized_method == "euler":
@@ -3708,9 +3722,10 @@ class CoreSolver:
         diagnostics = FixedStageDiagnostics(
             stage_states_finite,
             stage_rhs_finite,
-            stage_lower_bounds_met,
+            stage_bounds_met,
             xp.all(xp.isfinite(next_state), axis=0),
             lower_bounds_met(next_state),
+            rhs_domain_met,
         )
         return CheckedFixedStep(next_state, next_stage, diagnostics)
 

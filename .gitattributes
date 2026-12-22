@@ -1,0 +1,2 @@
+# Matplotlib writes spaces at the end of SVG path-data lines.
+docs/assets/replay-lifecycle/figure.svg whitespace=-trailing-space

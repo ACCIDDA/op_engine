@@ -486,7 +486,8 @@
       "import": "op_engine.FixedStageCheckConfig",
       "definition": "op_engine.stage_diagnostics.FixedStageCheckConfig",
       "fields": [
-        "lower_bounds"
+        "lower_bounds",
+        "rhs_strict_lower_bounds"
       ],
       "owned_methods": [],
       "supported": true,
@@ -506,6 +507,7 @@
         "accepted_lower_bounds_met",
         "accepted_state_finite",
         "stage_lower_bounds_met",
+        "stage_rhs_domain_met",
         "stage_rhs_finite",
         "stage_states_finite"
       ],
@@ -6088,7 +6090,8 @@
       "import": "op_engine.stage_diagnostics.FixedStageCheckConfig",
       "definition": "op_engine.stage_diagnostics.FixedStageCheckConfig",
       "fields": [
-        "lower_bounds"
+        "lower_bounds",
+        "rhs_strict_lower_bounds"
       ],
       "owned_methods": [],
       "supported": true,
@@ -6108,6 +6111,7 @@
         "accepted_lower_bounds_met",
         "accepted_state_finite",
         "stage_lower_bounds_met",
+        "stage_rhs_domain_met",
         "stage_rhs_finite",
         "stage_states_finite"
       ],
