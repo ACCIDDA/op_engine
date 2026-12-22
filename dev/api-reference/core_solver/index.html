@@ -9252,7 +9252,22 @@ guarantee.</p>
 <span class="normal">3712</span>
 <span class="normal">3713</span>
 <span class="normal">3714</span>
-<span class="normal">3715</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_explicit_step_checked</span><span class="p">(</span>  <span class="c1"># noqa: C901, PLR0913, PLR0914 - native stage monitor</span>
+<span class="normal">3715</span>
+<span class="normal">3716</span>
+<span class="normal">3717</span>
+<span class="normal">3718</span>
+<span class="normal">3719</span>
+<span class="normal">3720</span>
+<span class="normal">3721</span>
+<span class="normal">3722</span>
+<span class="normal">3723</span>
+<span class="normal">3724</span>
+<span class="normal">3725</span>
+<span class="normal">3726</span>
+<span class="normal">3727</span>
+<span class="normal">3728</span>
+<span class="normal">3729</span>
+<span class="normal">3730</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_explicit_step_checked</span><span class="p">(</span>  <span class="c1"># noqa: C901, PLR0913, PLR0914 - native stage monitor</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -9302,6 +9317,11 @@ guarantee.</p>
     <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">index</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">checks</span><span class="o">.</span><span class="n">lower_bounds</span><span class="p">):</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Stage lower-bound index exceeds the state axis"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+        <span class="n">index</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">checks</span><span class="o">.</span><span class="n">rhs_strict_lower_bounds</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Stage RHS strict lower-bound index exceeds the state axis"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">normalized_method</span> <span class="o">=</span> <span class="n">_normalize_method</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">normalized_method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_EXPLICIT_METHODS</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Method '</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">' is not an explicit solver method"</span>
@@ -9324,7 +9344,8 @@ guarantee.</p>
     <span class="n">seed</span> <span class="o">=</span> <span class="n">xp</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">xp</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">xp</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
     <span class="n">stage_states_finite</span> <span class="o">=</span> <span class="n">seed</span>
     <span class="n">stage_rhs_finite</span> <span class="o">=</span> <span class="n">seed</span>
-    <span class="n">stage_lower_bounds_met</span> <span class="o">=</span> <span class="n">seed</span>
+    <span class="n">rhs_domain_met</span> <span class="o">=</span> <span class="n">seed</span>
+    <span class="n">stage_bounds_met</span> <span class="o">=</span> <span class="n">seed</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">lower_bounds_met</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
         <span class="n">result</span> <span class="o">=</span> <span class="n">seed</span>
@@ -9333,15 +9354,23 @@ guarantee.</p>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s2">"Array"</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="n">stage_state</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">derivative</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">nonlocal</span> <span class="n">stage_states_finite</span><span class="p">,</span> <span class="n">stage_rhs_finite</span><span class="p">,</span> <span class="n">stage_lower_bounds_met</span>
+        <span class="k">nonlocal</span> \
+            <span class="n">stage_states_finite</span><span class="p">,</span> \
+            <span class="n">stage_rhs_finite</span><span class="p">,</span> \
+            <span class="n">stage_bounds_met</span><span class="p">,</span> \
+            <span class="n">rhs_domain_met</span>
         <span class="n">stage_states_finite</span> <span class="o">=</span> <span class="n">xp</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span>
             <span class="n">stage_states_finite</span><span class="p">,</span> <span class="n">xp</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">xp</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">stage_state</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="n">stage_rhs_finite</span> <span class="o">=</span> <span class="n">xp</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span>
             <span class="n">stage_rhs_finite</span><span class="p">,</span> <span class="n">xp</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">xp</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">derivative</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="n">stage_lower_bounds_met</span> <span class="o">=</span> <span class="n">xp</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span>
-            <span class="n">stage_lower_bounds_met</span><span class="p">,</span> <span class="n">lower_bounds_met</span><span class="p">(</span><span class="n">stage_state</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">bound</span> <span class="ow">in</span> <span class="n">checks</span><span class="o">.</span><span class="n">rhs_strict_lower_bounds</span><span class="p">:</span>
+            <span class="n">rhs_domain_met</span> <span class="o">=</span> <span class="n">xp</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span>
+                <span class="n">rhs_domain_met</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="s2">"Any"</span><span class="p">,</span> <span class="n">derivative</span><span class="p">)[</span><span class="n">index</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">bound</span>
+            <span class="p">)</span>
+        <span class="n">stage_bounds_met</span> <span class="o">=</span> <span class="n">xp</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span>
+            <span class="n">stage_bounds_met</span><span class="p">,</span> <span class="n">lower_bounds_met</span><span class="p">(</span><span class="n">stage_state</span><span class="p">)</span>
         <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">normalized_method</span> <span class="o">==</span> <span class="s2">"euler"</span><span class="p">:</span>
@@ -9364,9 +9393,10 @@ guarantee.</p>
     <span class="n">diagnostics</span> <span class="o">=</span> <span class="n">FixedStageDiagnostics</span><span class="p">(</span>
         <span class="n">stage_states_finite</span><span class="p">,</span>
         <span class="n">stage_rhs_finite</span><span class="p">,</span>
-        <span class="n">stage_lower_bounds_met</span><span class="p">,</span>
+        <span class="n">stage_bounds_met</span><span class="p">,</span>
         <span class="n">xp</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">xp</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">next_state</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span>
         <span class="n">lower_bounds_met</span><span class="p">(</span><span class="n">next_state</span><span class="p">),</span>
+        <span class="n">rhs_domain_met</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">CheckedFixedStep</span><span class="p">(</span><span class="n">next_state</span><span class="p">,</span> <span class="n">next_stage</span><span class="p">,</span> <span class="n">diagnostics</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -9548,22 +9578,7 @@ required provenance is absent, or structural provenance differs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">5396</span>
-<span class="normal">5397</span>
-<span class="normal">5398</span>
-<span class="normal">5399</span>
-<span class="normal">5400</span>
-<span class="normal">5401</span>
-<span class="normal">5402</span>
-<span class="normal">5403</span>
-<span class="normal">5404</span>
-<span class="normal">5405</span>
-<span class="normal">5406</span>
-<span class="normal">5407</span>
-<span class="normal">5408</span>
-<span class="normal">5409</span>
-<span class="normal">5410</span>
-<span class="normal">5411</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">5411</span>
 <span class="normal">5412</span>
 <span class="normal">5413</span>
 <span class="normal">5414</span>
@@ -9650,7 +9665,22 @@ required provenance is absent, or structural provenance differs.</p>
 <span class="normal">5495</span>
 <span class="normal">5496</span>
 <span class="normal">5497</span>
-<span class="normal">5498</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">replay_adaptive_schedule</span><span class="p">(</span>
+<span class="normal">5498</span>
+<span class="normal">5499</span>
+<span class="normal">5500</span>
+<span class="normal">5501</span>
+<span class="normal">5502</span>
+<span class="normal">5503</span>
+<span class="normal">5504</span>
+<span class="normal">5505</span>
+<span class="normal">5506</span>
+<span class="normal">5507</span>
+<span class="normal">5508</span>
+<span class="normal">5509</span>
+<span class="normal">5510</span>
+<span class="normal">5511</span>
+<span class="normal">5512</span>
+<span class="normal">5513</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">replay_adaptive_schedule</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="n">schedule</span><span class="p">:</span> <span class="n">AdaptiveStepSchedule</span><span class="p">,</span>
@@ -9920,22 +9950,7 @@ required provenance is absent, or structural provenance differs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">5500</span>
-<span class="normal">5501</span>
-<span class="normal">5502</span>
-<span class="normal">5503</span>
-<span class="normal">5504</span>
-<span class="normal">5505</span>
-<span class="normal">5506</span>
-<span class="normal">5507</span>
-<span class="normal">5508</span>
-<span class="normal">5509</span>
-<span class="normal">5510</span>
-<span class="normal">5511</span>
-<span class="normal">5512</span>
-<span class="normal">5513</span>
-<span class="normal">5514</span>
-<span class="normal">5515</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">5515</span>
 <span class="normal">5516</span>
 <span class="normal">5517</span>
 <span class="normal">5518</span>
@@ -10029,7 +10044,22 @@ required provenance is absent, or structural provenance differs.</p>
 <span class="normal">5606</span>
 <span class="normal">5607</span>
 <span class="normal">5608</span>
-<span class="normal">5609</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
+<span class="normal">5609</span>
+<span class="normal">5610</span>
+<span class="normal">5611</span>
+<span class="normal">5612</span>
+<span class="normal">5613</span>
+<span class="normal">5614</span>
+<span class="normal">5615</span>
+<span class="normal">5616</span>
+<span class="normal">5617</span>
+<span class="normal">5618</span>
+<span class="normal">5619</span>
+<span class="normal">5620</span>
+<span class="normal">5621</span>
+<span class="normal">5622</span>
+<span class="normal">5623</span>
+<span class="normal">5624</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>

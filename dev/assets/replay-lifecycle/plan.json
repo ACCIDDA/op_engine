@@ -13,7 +13,7 @@
     "_typing.py": "d9e86644b493be71eac50bc99ffdf4db7523e363e4aa3f6f89b6994d4ec817ad",
     "adaptive_tau.py": "bef98848d12ff70ddeb997fd62ba6ecd7b240d8a7c26eb5b91b3702a565a6095",
     "batched_ssa.py": "915628380f9d860dd524cac7d8f18e36558f035d0ed1e1bb9b9997e8b8ed7827",
-    "core_solver.py": "1f15a7d375667c2fb2c67729be0361df0f7d7cdb541d2d94a1709b74d3e5d614",
+    "core_solver.py": "42c63571b787a765b669bb413912b8f909577a70a616a500bf2d9efd7c5438ba",
     "diffrax.py": "af3c3ba6c7de755dfd7a051b65d81ea07fcebc570bb1b68da677d24f29623b88",
     "equilibrium_stability.py": "aae8ea6047fa53dbd2cfa4b8e3a836b84cad18bd4a55618f2f699063127dd3c8",
     "firing.py": "e759e823b763a87c1ab468eb530d164039008b20719796b1e9efbc73c8d9aa97",
@@ -31,14 +31,14 @@
     "scipy_operator.py": "f8320836b5983d3bafa0e7ed4307bccfadbe3206088a4d0efb78a29d3927db00",
     "sensitivities.py": "f3d73bee21c831c349a902544f14e779305a7fbfc766e8744801ff8f29d5d4ad",
     "spatial_grid.py": "d546e6e9ae31a6f029f361f96d3ac75466fabee13d17fe7cd44b650ad781d760",
-    "stage_diagnostics.py": "1446572ac26664454beca921e9b46db6a3f419ad0b3d48343685a1871b7ec4e5",
+    "stage_diagnostics.py": "4f063a29848f480b2e0447a22507d64275872fb7e35e206034d97f5701eb0071",
     "state_diagnostics.py": "2a17d1b67463616fe6000b11877cf3958efffdd92ba53cb4499dc7bfa46c5b8a",
     "steady_state.py": "848a645f102d0b1e99e039ffa0d2fbb09e9c761896a1e6523f8c3804ef429d29",
     "stochastic_solver.py": "c6e21c5474bb8b17fa5b0e34e81032686576b64a8ca9a31cafea37816cf0da1d",
     "thinning_ssa.py": "368f9781c8fe96ce7a0567a358d2d6ea35d4627680fbb125154aeda74a2a723c",
     "torch_loop.py": "4882b07fdd784de0dd7f7b523b7ac026d2dfc8de2190c883c1e3bed29a34b806"
   },
-  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op-engine-stage-validity-20261222/src/op_engine",
+  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op-engine-rhs-domain-20261222/src/op_engine",
   "devices": [
     "cpu"
   ],

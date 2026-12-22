@@ -2496,6 +2496,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#op_engine.stage_diagnostics.FixedStageCheckConfig.rhs_strict_lower_bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rhs_strict_lower_bounds
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2540,6 +2551,17 @@
     <span class="md-ellipsis">
       
         stage_lower_bounds_met
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.stage_diagnostics.FixedStageDiagnostics.stage_rhs_domain_met" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stage_rhs_domain_met
       
     </span>
   </a>
@@ -2856,6 +2878,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#op_engine.stage_diagnostics.FixedStageCheckConfig.rhs_strict_lower_bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rhs_strict_lower_bounds
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2900,6 +2933,17 @@
     <span class="md-ellipsis">
       
         stage_lower_bounds_met
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.stage_diagnostics.FixedStageDiagnostics.stage_rhs_domain_met" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stage_rhs_domain_met
       
     </span>
   </a>
@@ -3176,7 +3220,7 @@ They do not inspect the continuous trajectory between evaluations.</p>
 
 
 <h3 id="op_engine.stage_diagnostics.FixedStageCheckConfig" class="doc doc-heading">
-              <code class="highlight language-python"><span class="n">FixedStageCheckConfig</span><span class="p">(</span><span class="n">lower_bounds</span><span class="o">=</span><span class="p">())</span></code>
+              <code class="highlight language-python"><span class="n">FixedStageCheckConfig</span><span class="p">(</span><span class="n">lower_bounds</span><span class="o">=</span><span class="p">(),</span> <span class="n">rhs_strict_lower_bounds</span><span class="o">=</span><span class="p">())</span></code>
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
@@ -3189,10 +3233,10 @@ They do not inspect the continuous trajectory between evaluations.</p>
 
 
 
-        <p>Component lower bounds for an opt-in functional fixed-step check.</p>
+        <p>Component bounds for an opt-in functional fixed-step check.</p>
 <p>Bounds address the leading state axis and apply to each batch member.
 Every stage state and RHS is checked for finiteness even with no bounds.
-Bounds are inclusive and never change the state or solver step.
+State bounds are inclusive; RHS bounds are strict. Neither changes the step.
 Indices and bounds are static host scalars satisfying Python's
 <code>numbers.Integral</code> and <code>numbers.Real</code> protocols, respectively;
 traced array thresholds are not supported.</p>
@@ -3220,6 +3264,21 @@ traced array thresholds are not supported.</p>
             <td>
               <div class="doc-md-description">
                 <p>Unique leading-state-axis index and inclusive bound pairs.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="rhs_strict_lower_bounds = ()
+
+  
+      instance-attribute
+   (op_engine.stage_diagnostics.FixedStageCheckConfig.rhs_strict_lower_bounds)" href="#op_engine.stage_diagnostics.FixedStageCheckConfig.rhs_strict_lower_bounds">rhs_strict_lower_bounds</a></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tuple">tuple</span>[<span title="int">int</span>, <span title="float">float</span>], ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unique leading-RHS-axis index and open bound pairs.</p>
               </div>
             </td>
           </tr>
@@ -3262,6 +3321,26 @@ traced array thresholds are not supported.</p>
   </span>
 
 <a href="#op_engine.stage_diagnostics.FixedStageCheckConfig.lower_bounds" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.stage_diagnostics.FixedStageCheckConfig.rhs_strict_lower_bounds" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">rhs_strict_lower_bounds</span> <span class="o">=</span> <span class="p">()</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.stage_diagnostics.FixedStageCheckConfig.rhs_strict_lower_bounds" class="headerlink" title="Permanent link">&para;</a></h4>
 
 
     <div class="doc doc-contents ">
@@ -3386,6 +3465,21 @@ traced array thresholds are not supported.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="stage_rhs_domain_met
+
+  
+      instance-attribute
+   (op_engine.stage_diagnostics.FixedStageDiagnostics.stage_rhs_domain_met)" href="#op_engine.stage_diagnostics.FixedStageDiagnostics.stage_rhs_domain_met">stage_rhs_domain_met</a></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Every evaluated stage RHS meets strict bounds.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -3459,6 +3553,26 @@ traced array thresholds are not supported.</p>
   </span>
 
 <a href="#op_engine.stage_diagnostics.FixedStageDiagnostics.stage_lower_bounds_met" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.stage_diagnostics.FixedStageDiagnostics.stage_rhs_domain_met" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">stage_rhs_domain_met</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.stage_diagnostics.FixedStageDiagnostics.stage_rhs_domain_met" class="headerlink" title="Permanent link">&para;</a></h4>
 
 
     <div class="doc doc-contents ">
