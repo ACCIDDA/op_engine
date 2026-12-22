@@ -557,13 +557,16 @@ def local_stability(  # noqa: C901,PLR0911,PLR0912,PLR0913,PLR0914,PLR0915
         status: LocalStabilityStatus,
         message: str,
         classification: LocalSpectrum | None = None,
-        **updates: object,
+        *,
+        domain: EquilibriumDomain | None = None,
     ) -> LocalStabilityResult:
+        if domain is not None:
+            evidence["domain"] = domain
         return LocalStabilityResult(
             status=status,
             classification=classification,
             message=message,
-            **(evidence | updates),
+            **evidence,
         )
 
     if not np.isfinite(state).all():
