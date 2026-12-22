@@ -600,7 +600,7 @@ def build_laplacian_tridiag(  # noqa: PLR0913
         msg = _UNKNOWN_BC_ERROR.format(bc=bc)
         raise ValueError(msg)
 
-    dtype_obj = np.dtype(dtype)
+    dtype_obj = cast("np.dtype[np.floating[Any]]", np.dtype(dtype))
     lower, main, upper, _periodic_corner = _diffusion_diagonals(
         n,
         dx,
@@ -614,7 +614,8 @@ def build_laplacian_tridiag(  # noqa: PLR0913
         shape=(n, n),
         dtype=dtype_obj,
     )
-    return (laplacian * coeff).tocsr()
+    # scipy-stubs does not type a Python-float scalar multiplication here.
+    return cast("csr_matrix", (cast("Any", laplacian) * coeff).tocsr())
 
 
 def _build_crank_nicolson_sparse(
@@ -636,7 +637,7 @@ def _build_crank_nicolson_sparse(
     n = geom.n
     dx = geom.dx
     coeff = cfg.coeff
-    dtype_obj = np.dtype(cfg.dtype)
+    dtype_obj = cast("np.dtype[np.floating[Any]]", np.dtype(cfg.dtype))
     bc = cfg.bc
 
     laplacian = build_laplacian_tridiag(

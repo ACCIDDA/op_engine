@@ -4062,16 +4062,17 @@ class CoreSolver:
         ) -> NDArray[np.floating]:
             left_op: OperatorLike
             right_op: OperatorLike
-            identity_op: OperatorLike
             if isinstance(jac_op, csr_matrix):
-                identity_op = identity(n, format="csr", dtype=jac_op.dtype)
-                left_op = (alpha_zero * identity_op - dt_beta * jac_op).tocsr()
-                right_op = identity_op
+                sparse_identity = identity(n, format="csr", dtype=jac_op.dtype)
+                left_op = (alpha_zero * sparse_identity - dt_beta * jac_op).tocsr()
+                right_op = sparse_identity
             else:
                 jac_arr = np.asarray(jac_op, dtype=self.dtype)
-                identity_op = np.eye(n, dtype=self.dtype)
-                left_op = alpha_zero * identity_op - dt_beta * jac_arr
-                right_op = identity_op
+                dense_identity = cast(
+                    "NDArray[np.floating[Any]]", np.eye(n, dtype=self.dtype)
+                )
+                left_op = alpha_zero * dense_identity - dt_beta * jac_arr
+                right_op = dense_identity
             self._apply_operator_solve_with_ops(
                 solve_rhs,
                 predictor=None,
