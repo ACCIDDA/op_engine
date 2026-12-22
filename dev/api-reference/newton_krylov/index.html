@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -54,7 +54,7 @@
     
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3429,7 +3429,6 @@ Inner options independently use the checked linear solver's L2 gate
             <td><code><a class="autorefs autorefs-internal" title="linear_options = field(default_factory=lambda: LinearSolveOptions(rtol=1e-06, atol=0.0))
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovConfig.linear_options)" href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options">linear_options</a></code></td>
             <td>
@@ -3449,7 +3448,6 @@ Inner options independently use the checked linear solver's L2 gate
             <td><code><a class="autorefs autorefs-internal" title="max_backtracks = 12
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks)" href="#op_engine.newton_krylov.NewtonKrylovConfig.max_backtracks">max_backtracks</a></code></td>
             <td>
@@ -3465,7 +3463,6 @@ Inner options independently use the checked linear solver's L2 gate
             <td><code><a class="autorefs autorefs-internal" title="backtrack_factor = 0.5
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor)" href="#op_engine.newton_krylov.NewtonKrylovConfig.backtrack_factor">backtrack_factor</a></code></td>
             <td>
@@ -3481,7 +3478,6 @@ Inner options independently use the checked linear solver's L2 gate
             <td><code><a class="autorefs autorefs-internal" title="armijo = 0.0001
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovConfig.armijo)" href="#op_engine.newton_krylov.NewtonKrylovConfig.armijo">armijo</a></code></td>
             <td>
@@ -3522,7 +3518,6 @@ Inner options independently use the checked linear solver's L2 gate
             <code class="highlight language-python"><span class="n">armijo</span> <span class="o">=</span> <span class="mf">0.0001</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -3543,7 +3538,6 @@ Inner options independently use the checked linear solver's L2 gate
             <code class="highlight language-python"><span class="n">backtrack_factor</span> <span class="o">=</span> <span class="mf">0.5</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -3564,7 +3558,6 @@ Inner options independently use the checked linear solver's L2 gate
             <code class="highlight language-python"><span class="n">linear_options</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">LinearSolveOptions</span><span class="p">(</span><span class="n">rtol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -3585,7 +3578,6 @@ Inner options independently use the checked linear solver's L2 gate
             <code class="highlight language-python"><span class="n">max_backtracks</span> <span class="o">=</span> <span class="mi">12</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -3649,7 +3641,6 @@ applies its existing fixed/adaptive/replay failure policy.</p>
             <td><code><a class="autorefs autorefs-internal" title="config = NewtonKrylovConfig()
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovSolver.config)" href="#op_engine.newton_krylov.NewtonKrylovSolver.config">config</a></code></td>
             <td>
@@ -3669,7 +3660,6 @@ applies its existing fixed/adaptive/replay failure policy.</p>
             <td><code><a class="autorefs autorefs-internal" title="linear_solver = field(default_factory=ScipyGmresSolver)
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovSolver.linear_solver)" href="#op_engine.newton_krylov.NewtonKrylovSolver.linear_solver">linear_solver</a></code></td>
             <td>
@@ -3689,7 +3679,6 @@ applies its existing fixed/adaptive/replay failure policy.</p>
             <td><code><a class="autorefs autorefs-internal" title="preconditioner_factory = None
 
   
-      class-attribute
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory)" href="#op_engine.newton_krylov.NewtonKrylovSolver.preconditioner_factory">preconditioner_factory</a></code></td>
             <td>
@@ -3735,7 +3724,6 @@ request, operator and :class:<code>NewtonLinearization</code> context.</p>
             <code class="highlight language-python"><span class="n">config</span> <span class="o">=</span> <span class="n">NewtonKrylovConfig</span><span class="p">()</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -3756,7 +3744,6 @@ request, operator and :class:<code>NewtonLinearization</code> context.</p>
             <code class="highlight language-python"><span class="n">linear_solver</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">ScipyGmresSolver</span><span class="p">)</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -3777,7 +3764,6 @@ request, operator and :class:<code>NewtonLinearization</code> context.</p>
             <code class="highlight language-python"><span class="n">preconditioner_factory</span> <span class="o">=</span> <span class="kc">None</span></code>
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
