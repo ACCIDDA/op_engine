@@ -26,8 +26,15 @@ is added to ordinary core installs.
 
 `fixed_checkpoint=True` rematerializes scan stages in reverse mode when the
 adapter supports it. It can reduce stored intermediates at additional runtime
-cost; the benefit depends on the model. A scan may still materialize internal
-states before selecting output boundaries, so benchmark memory for large states.
+cost; the benefit depends on the model. The JAX scan carries one row per
+requested output and overwrites the current interval's row after every internal
+step, so state-sized forward memory scales with the save grid rather than the
+internal step count; the per-step time/size inputs remain small O(N) vectors.
+Outputs and gradients are bitwise those of the previous stack-then-gather scan.
+Reverse mode still stores per-step residuals unless `fixed_checkpoint=True`.
+A custom `LoopAdapter` provides this through its optional functional
+`update(buffer, index, value)`; adapters without it, including the bounded Torch
+compiled adapter, still stack each step before selecting output boundaries.
 `ModelCoreOptions(store_history=False)` discards the adopted output history.
 
 This is a fixed explicit driver. Adaptive, implicit, IMEX and stochastic solves

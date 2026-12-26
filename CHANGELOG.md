@@ -12,6 +12,12 @@ versioning while the project remains pre-1.0.
   stage. Report domain failures separately from nonfinite derivatives and retain
   numerical state/FSAL outputs. The diagnostics tuple gains one trailing field;
   checked-forward consumers must explicitly forward it (#353).
+- Keep only requested output rows in JAX fixed-step scans. `LoopAdapter` gains an
+  optional functional `update(buffer, index, value)`; with it the scan carries a
+  save-grid buffer instead of stacking every internal step, so state-sized forward
+  memory no longer grows with the step count. Values and gradients are bitwise
+  unchanged; adapters without `update`, including the Torch compiled adapter,
+  keep the stacked path (#362).
 
 ## [0.10.2] - 2026-12-12
 
