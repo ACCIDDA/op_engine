@@ -13,7 +13,7 @@
     "_typing.py": "d9e86644b493be71eac50bc99ffdf4db7523e363e4aa3f6f89b6994d4ec817ad",
     "adaptive_tau.py": "bef98848d12ff70ddeb997fd62ba6ecd7b240d8a7c26eb5b91b3702a565a6095",
     "batched_ssa.py": "915628380f9d860dd524cac7d8f18e36558f035d0ed1e1bb9b9997e8b8ed7827",
-    "core_solver.py": "04076a77e2334a1d715228b7209464f4ea4dfe186f4a677dc940ad262c427342",
+    "core_solver.py": "6372f8d81987f4e3484ee6316be49e01d0ee78b927ed654e2d57f8042e5ca9b0",
     "diffrax.py": "af3c3ba6c7de755dfd7a051b65d81ea07fcebc570bb1b68da677d24f29623b88",
     "equilibrium_stability.py": "aae8ea6047fa53dbd2cfa4b8e3a836b84cad18bd4a55618f2f699063127dd3c8",
     "firing.py": "e759e823b763a87c1ab468eb530d164039008b20719796b1e9efbc73c8d9aa97",
