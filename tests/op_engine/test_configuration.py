@@ -195,21 +195,39 @@ def test_adaptive_schedule_rejects_invalid_meshes(
 
 
 @pytest.mark.parametrize(
-    ("rejected_attempts", "match"),
+    ("rejected_attempts", "error", "match"),
     [
-        ((1,), "one count per output interval"),
-        ((1, -1), "non-negative integers"),
-        ((True, 0), "non-negative integers"),
-        ((0.5, 0), "non-negative integers"),
+        ((1,), ValueError, "one count per output interval"),
+        ((1, -1), ValueError, "non-negative"),
+        ((True, 0), TypeError, "must contain integers"),
+        ((0.5, 0), TypeError, "must contain integers"),
     ],
 )
 def test_adaptive_schedule_rejects_invalid_rejected_attempts(
-    rejected_attempts: tuple[Any, ...], match: str
+    rejected_attempts: tuple[Any, ...], error: type[Exception], match: str
 ) -> None:
     """Recorded rejection counts are non-negative integers, one per interval."""
-    with pytest.raises(ValueError, match=match):
+    with pytest.raises(error, match=match):
         AdaptiveStepSchedule(
             (0.0, 0.5, 1.0),
             ((0.5,), (0.5,)),
             rejected_attempts=rejected_attempts,
         )
+
+
+def test_adaptive_schedule_counts_accept_generator_steps_and_skip_identity() -> None:
+    """Counts follow a one-pass step iterable and never change mesh identity."""
+    schedule = AdaptiveStepSchedule(
+        (0.0, 0.5, 1.0),
+        (steps for steps in ((0.5,), (0.25, 0.25))),  # type: ignore[arg-type]
+        rejected_attempts=(1, 0),
+    )
+    other = AdaptiveStepSchedule(
+        (0.0, 0.5, 1.0), ((0.5,), (0.25, 0.25)), rejected_attempts=(4, 2)
+    )
+    unrecorded = AdaptiveStepSchedule((0.0, 0.5, 1.0), ((0.5,), (0.25, 0.25)))
+
+    assert schedule.step_sizes == ((0.5,), (0.25, 0.25))
+    assert schedule.attempted_steps == (2, 2)
+    assert schedule == other == unrecorded
+    assert hash(schedule) == hash(other) == hash(unrecorded)

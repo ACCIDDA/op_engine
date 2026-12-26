@@ -425,17 +425,20 @@ def _rejected_attempt_counts(
         Integer counts, or ``None`` when counts were not recorded.
 
     Raises:
-        ValueError: If a count is not a non-negative integer or the number of
-            counts differs from the number of output intervals.
+        TypeError: If a count is not an integer.
+        ValueError: If a count is negative or the number of counts differs
+            from the number of output intervals.
     """
     if counts is None:
         return None
     values = tuple(counts)
     if any(
-        not isinstance(count, Integral) or isinstance(count, bool) or count < 0
-        for count in values
+        not isinstance(count, Integral) or isinstance(count, bool) for count in values
     ):
-        msg = "rejected_attempts must contain non-negative integers"
+        msg = "rejected_attempts must contain integers"
+        raise TypeError(msg)
+    if any(count < 0 for count in values):
+        msg = "rejected_attempts must be non-negative"
         raise ValueError(msg)
     if len(values) != interval_count:
         msg = "rejected_attempts must contain one count per output interval"
@@ -458,13 +461,14 @@ class AdaptiveStepSchedule:
             None retains manually constructed/legacy mesh compatibility.
         rejected_attempts: Optional rejected step attempts for each output
             interval, recorded by live adaptive discovery. None means the
-            count was not recorded. Replay ignores this descriptive field.
+            count was not recorded. Replay ignores this descriptive field,
+            and it does not take part in equality or hashing.
     """
 
     output_times: tuple[float, ...]
     step_sizes: tuple[tuple[float, ...], ...]
     provenance: AdaptiveScheduleProvenance | None = None
-    rejected_attempts: tuple[int, ...] | None = None
+    rejected_attempts: tuple[int, ...] | None = field(default=None, compare=False)
 
     @property
     def attempted_steps(self) -> tuple[int, ...] | None:
@@ -489,19 +493,16 @@ class AdaptiveStepSchedule:
         """Normalize and validate the recorded mesh.
 
         Raises:
-            TypeError: If provenance has the wrong record type.
-            ValueError: If times or step sizes do not define a valid mesh.
+            TypeError: If provenance or rejected-attempt counts have the wrong
+                type.
+            ValueError: If times, step sizes or rejected-attempt counts do not
+                define a valid mesh record.
         """
         if self.provenance is not None and not isinstance(
             self.provenance, AdaptiveScheduleProvenance
         ):
             msg = "schedule provenance must be an AdaptiveScheduleProvenance or None"
             raise TypeError(msg)
-        object.__setattr__(
-            self,
-            "rejected_attempts",
-            _rejected_attempt_counts(self.rejected_attempts, len(self.step_sizes)),
-        )
         output_times = tuple(float(value) for value in self.output_times)
         step_sizes = tuple(
             tuple(float(step_size) for step_size in interval)
@@ -509,6 +510,11 @@ class AdaptiveStepSchedule:
         )
         object.__setattr__(self, "output_times", output_times)
         object.__setattr__(self, "step_sizes", step_sizes)
+        object.__setattr__(
+            self,
+            "rejected_attempts",
+            _rejected_attempt_counts(self.rejected_attempts, len(step_sizes)),
+        )
 
         if not output_times:
             msg = "Adaptive schedule must contain at least one output time"

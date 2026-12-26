@@ -38,10 +38,16 @@ accepted plus rejected attempts. Use them as the step-attempt cost axis for
 work-precision comparisons and controller tuning. Right-hand-side evaluations
 per attempt depend on the method, so derive that total from the method's stage
 count rather than from `step_sizes` alone. SDIRK2's nonlinear diagnostics
-additionally record each attempt. Manually constructed, provider-produced and
-older schedules, including pickles written before the field existed, load
-with `rejected_attempts=None`. Replay results do not depend on the field, and
-replay retains the supplied schedule's counts as a description of its discovery.
+additionally record each attempt. Provider discovery paths that call the core
+solver, such as NumPy `run_adaptive`, keep these counts because
+`AdaptiveSchedule.from_core` wraps the core schedule unchanged. Only the
+provider's compiled JAX explicit adaptive discovery currently leaves
+`rejected_attempts=None`, so the same provider API returns counts on some
+backends and `None` on others. Manually constructed schedules and pickles
+written before the field existed also load with `None`. The counts do not take
+part in schedule equality or hashing, or in the provider's prepared-execution
+cache key. Replay results do not depend on the field, and replay retains the
+supplied schedule's counts as a description of its discovery.
 
 Controller settings are recorded to explain discovery. Replay ignores error
 control even if the supplied configuration requests tighter tolerances. A
