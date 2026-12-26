@@ -46,6 +46,13 @@ forcing boundaries on all three namespaces in float32 and float64. JAX x64 is
 enabled even for the float32 state, so the time table can retain float64
 coordinates; both incoming and outgoing one-sided evaluation must stay correct.
 
+Required qualification also runs the dense Newton
+[convergence controls](nonlinear-solvers.md#scaled-convergence-and-early-exit)
+on float64 NumPy, JAX and CPU Torch: badly scaled roots and fixed SDIRK2 stages,
+early-exit iteration counts, divergence errors, and JAX JIT/CPU Torch autograd
+gradients of the selected update. The compiled Torch masked path runs in the
+separate `--torch-compile` qualification.
+
 Required qualification also includes [per-run random streams](random-streams.md).
 NumPy checks all four stochastic run interfaces against replay, stream-ownership,
 indexed launch-order and analytic constant-birth contracts. JAX/CPU Torch check

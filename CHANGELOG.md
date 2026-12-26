@@ -12,16 +12,19 @@ versioning while the project remains pre-1.0.
   stage. Report domain failures separately from nonfinite derivatives and retain
   numerical state/FSAL outputs. The diagnostics tuple gains one trailing field;
   checked-forward consumers must explicitly forward it (#353).
-- Add opt-in scale-aware Newton convergence, `NewtonConfig(convergence="scaled")`,
-  which accepts `rms(r_i / (atol + rtol * |x_i|)) <= 1`. It avoids reporting
-  roundoff-limited stages of badly scaled states as nonconvergent. Add
+- Add opt-in, keyword-only scale-aware Newton convergence,
+  `NewtonConfig(convergence="scaled")`, which accepts
+  `rms(r_i / (atol + rtol * |x_i|)) <= 1`. It avoids reporting roundoff-limited
+  stages of badly scaled states as nonconvergent. Add keyword-only
   `NewtonConfig(early_exit=True)`, which returns the first converged iterate.
-  Eager namespaces stop and report the work actually performed; JAX keeps the
-  traced trip and masks later updates. `NewtonKrylovSolver` inherits the scaled
-  test. Diagnostics gain `scaled_residual_norm`, which the convergence error
-  reports. Defaults and SDIRK results are unchanged. SDIRK Newton provenance now
-  records both controls, so schedules recorded before this change no longer
-  replay with dense or Newton--Krylov stage solvers (#357).
+  Eager NumPy/Torch/CuPy stop and report the work actually performed; JAX and
+  Torch with a registered compiled loop adapter keep the full trip and mask
+  later updates with a finite identity solve. `NewtonKrylovSolver` inherits the
+  scaled test. Diagnostics gain `scaled_residual_norm`, which the convergence
+  error reports. Defaults, positional construction and SDIRK results are
+  unchanged. SDIRK Newton provenance names only non-default controls, so
+  default-configured schedules recorded earlier still replay. Qualification
+  runs the new dense Newton tests on NumPy, JAX and CPU Torch (#357).
 
 ## [0.10.2] - 2026-12-12
 

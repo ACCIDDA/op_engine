@@ -87,7 +87,7 @@ class NewtonKrylovConfig(NewtonConfig):
         armijo: Required fractional RMS decrease per unit step, strictly in (0,1).
     """
 
-    early_exit: bool = True
+    early_exit: bool = field(default=True, kw_only=True)
     linear_options: LinearSolveOptions = field(
         default_factory=lambda: LinearSolveOptions(rtol=1e-6, atol=0.0)
     )

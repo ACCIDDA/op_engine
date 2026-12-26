@@ -139,6 +139,7 @@ def main() -> int:
                 "tests/op_engine/test_operator_precision.py",
                 "tests/op_engine/test_linear_operator.py",
                 "tests/op_engine/test_sdirk_jvp.py",
+                "tests/op_engine/test_nonlinear_solver.py",
                 "tests/op_engine/test_hierarchical_ode.py",
                 "tests/op_engine/test_observations.py",
                 "tests/op_engine/test_observation_reductions.py",

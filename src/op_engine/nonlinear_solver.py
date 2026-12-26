@@ -5,14 +5,14 @@ Newton iterations. Static iteration counts keep the numerical loop traceable
 by array systems such as JAX; convergence is reported as array-valued
 diagnostics and is never converted to a host boolean inside the solve. The
 opt-in ``NewtonConfig.early_exit`` stops eager solves at the first converged
-iterate and masks later updates on traced namespaces.
+iterate and masks later updates on loop-adapter namespaces (JAX, compiled Torch).
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from numbers import Integral
 from typing import TYPE_CHECKING, Literal, Protocol, cast, runtime_checkable
 
@@ -91,24 +91,28 @@ class NewtonConfig:
         atol: Absolute convergence tolerance: the residual RMS floor, or the
             per-component scale floor with ``convergence="scaled"``.
         damping: Fixed multiplier applied to every Newton update.
-        convergence: ``"residual"`` (default) accepts
+        convergence: Keyword-only. ``"residual"`` (default) accepts
             ``rms(r) <= atol + rtol * rms(r0)``. ``"scaled"`` accepts
-            ``rms(r_i / (atol + rtol * |x_i|)) <= 1``, the step controller's
-            weighted norm, for residuals in the iterate's units (such as
-            SDIRK stage residuals); it requires ``atol > 0``.
-        early_exit: Return the first iterate that passes the test. Eager
-            namespaces without a loop adapter (NumPy, Torch, CuPy) stop
-            updating and read one host boolean per update, so keep it false
-            under Torch functional transforms. JAX runs the full traced trip
-            and masks updates after convergence.
+            ``rms(r_i / (atol + rtol * |x_i|)) <= 1``, the same
+            ``atol + rtol * |x|`` weighting as the step controller but with a
+            scalar ``atol`` and the current iterate rather than
+            ``max(|previous|, |new|)``. It assumes residuals in the iterate's
+            units (such as SDIRK stage residuals) and requires ``atol > 0``.
+        early_exit: Keyword-only. Return the first iterate that passes the
+            test. Namespaces without a registered loop adapter (eager NumPy,
+            Torch, CuPy) stop updating, reading one host boolean per update.
+            Namespaces with an adapter (JAX, or Torch after registering
+            ``torch_compile_loop_adapter``) run the full trip and mask updates
+            after convergence, which ``jax.jit`` and ``torch.compile`` can
+            capture.
     """
 
     max_iterations: int = 8
     rtol: float = 1e-8
     atol: float = 1e-10
     damping: float = 1.0
-    convergence: Literal["residual", "scaled"] = "residual"
-    early_exit: bool = False
+    convergence: Literal["residual", "scaled"] = field(default="residual", kw_only=True)
+    early_exit: bool = field(default=False, kw_only=True)
 
     def __post_init__(self) -> None:
         """Validate static solver parameters.
@@ -349,7 +353,7 @@ class DenseNewtonSolver:
             xp.asarray(config.atol, dtype=initial_residual_norm.dtype),
             xp.multiply(initial_residual_norm, config.rtol),
         )
-        # Traced namespaces cannot branch on the flag; they mask instead.
+        # Adapter namespaces (JAX, compiled Torch) may be traced; they mask.
         host_exit = config.early_exit and get_loop_adapter(xp) is None
         done = (
             _passes(residual, iterate, tolerance, config) if config.early_exit else None
@@ -360,11 +364,17 @@ class DenseNewtonSolver:
             if host_exit and bool(done):
                 break
             jacobian_value = _checked_jacobian(jacobian, iterate, n_unknowns)
-            residual_flat = xp.reshape(residual, (n_unknowns,))
-            delta_flat = xp.linalg.solve(
-                jacobian_value,
-                xp.negative(residual_flat),
-            )
+            rhs = xp.negative(xp.reshape(residual, (n_unknowns,)))
+            if done is not None and not host_exit:
+                # Masked updates still enter AD (0 * nan = nan); give them a
+                # finite solve so a singular converged Jacobian cannot leak.
+                jacobian_value = xp.where(
+                    done,
+                    xp.eye(n_unknowns, dtype=jacobian_value.dtype),
+                    jacobian_value,
+                )
+                rhs = xp.where(done, xp.zeros_like(rhs), rhs)
+            delta_flat = xp.linalg.solve(jacobian_value, rhs)
             delta = xp.reshape(delta_flat, iterate.shape)
             step = cast("Array", xp.multiply(delta, config.damping))
             candidate = cast("Array", xp.add(iterate, step))

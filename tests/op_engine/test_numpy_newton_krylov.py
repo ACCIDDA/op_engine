@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
@@ -375,6 +376,46 @@ def test_changed_inner_controls_invalidate_recorded_schedule() -> None:
     )
     with pytest.raises(ValueError, match="nonlinear_signature mismatch"):
         _trajectory(eager=True, adaptive=True, schedule=schedule, newton=changed)
+
+
+_MAIN_INNER = "LinearSolveOptions(rtol=1e-06, atol=0.0, max_iterations=100)"
+
+
+@pytest.mark.parametrize(
+    ("newton", "outer"),
+    [
+        (NewtonKrylovConfig(), "max_iterations=8, rtol=1e-08, atol=1e-10"),
+        (None, "max_iterations=8, rtol=0, atol=1e-12"),
+    ],
+)
+def test_default_controls_replay_schedules_recorded_before_them(
+    newton: NewtonKrylovConfig | None, outer: str
+) -> None:
+    """Signatures recorded on main at 3457cc3 still validate (#357)."""
+    signature = (
+        "op_engine.newton_krylov.NewtonKrylovSolver",
+        (
+            f"NewtonKrylovConfig({outer}, damping=1.0, linear_options={_MAIN_INNER}, "
+            "max_backtracks=12, backtrack_factor=0.5, armijo=0.0001)"
+        ),
+        "op_engine.scipy_operator.ScipyGmresSolver",
+        "20",
+        "False",
+    )
+    live, _, schedule = _trajectory(eager=True, adaptive=True, newton=newton)
+    assert schedule is not None
+    assert schedule.provenance is not None
+    assert schedule.provenance.nonlinear_signature == signature
+    legacy = replace(
+        schedule,
+        provenance=schedule.provenance._replace(nonlinear_signature=signature),
+    )
+
+    replayed, _, _ = _trajectory(
+        eager=True, adaptive=True, schedule=legacy, newton=newton
+    )
+
+    np.testing.assert_array_equal(replayed, live)
 
 
 def test_scaled_outer_gate_accepts_badly_scaled_stage() -> None:

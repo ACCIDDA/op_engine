@@ -59,7 +59,7 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from itertools import pairwise
 from numbers import Integral
 from typing import (
@@ -117,6 +117,7 @@ from .matrix_ops import (
 from .newton_krylov import NewtonKrylovSolver
 from .nonlinear_solver import (
     DenseNewtonSolver,
+    NewtonConfig,
     NonlinearConvergenceError,
     NonlinearSolveDiagnostics,
     NonlinearSolver,
@@ -579,6 +580,41 @@ class NonlinearWorkDiagnostics(NamedTuple):
     termination: Array
     jvp_evaluations: Array
     backtracks: Array
+
+
+def _newton_acceptance_signature(config: NewtonConfig) -> tuple[str, ...]:
+    """Non-default Newton acceptance controls for schedule provenance.
+
+    Default controls add nothing, so schedules recorded before these controls
+    existed keep replaying.
+
+    Returns:
+        Named non-default ``convergence``/``early_exit`` entries.
+    """
+    signature: tuple[str, ...] = ()
+    if config.convergence != "residual":
+        signature += (f"convergence={config.convergence}",)
+    if config.early_exit:
+        signature += ("early_exit=True",)
+    return signature
+
+
+def _newton_krylov_config_signature(config: NewtonConfig) -> str:
+    """Return the pre-#357 ``repr`` form, naming only non-default acceptance.
+
+    ``early_exit`` is always true for Newton--Krylov and is omitted.
+
+    Returns:
+        Dataclass-style representation of the numerical configuration.
+    """
+    entries = ", ".join(
+        f"{item.name}={getattr(config, item.name)!r}"
+        for item in fields(config)
+        if item.repr
+        and item.name != "early_exit"
+        and (item.name != "convergence" or config.convergence != "residual")
+    )
+    return f"{type(config).__qualname__}({entries})"
 
 
 def _collect_nonlinear_work(
@@ -1469,18 +1505,11 @@ class CoreSolver:
             if isinstance(solver, DenseNewtonSolver):
                 nonlinear += tuple(
                     str(getattr(solver.config, name))
-                    for name in (
-                        "max_iterations",
-                        "rtol",
-                        "atol",
-                        "damping",
-                        "convergence",
-                        "early_exit",
-                    )
-                )
+                    for name in ("max_iterations", "rtol", "atol", "damping")
+                ) + _newton_acceptance_signature(solver.config)
             elif isinstance(solver, NewtonKrylovSolver):
                 nonlinear += (
-                    repr(solver.config),
+                    _newton_krylov_config_signature(solver.config),
                     f"{type(solver.linear_solver).__module__}.{type(solver.linear_solver).__qualname__}",
                     str(getattr(solver.linear_solver, "restart", None)),
                     str(solver.preconditioner_factory is not None),
