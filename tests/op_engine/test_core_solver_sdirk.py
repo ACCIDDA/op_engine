@@ -182,6 +182,28 @@ def test_live_adaptive_sdirk2_rejects_nonconvergence_then_recovers() -> None:
     assert core.current_step == 1
 
 
+def test_adaptive_schedule_counts_match_rejected_attempt_diagnostics() -> None:
+    """Rejected schedule attempts agree with the per-attempt nonlinear record."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+    config = _nonlinear_decay_config(
+        adaptive=True,
+        newton=NewtonConfig(max_iterations=2, rtol=0.0, atol=1e-6),
+        adaptive_config=AdaptiveConfig(rtol=1.0, atol=1.0, dt_init=1.0, max_reject=8),
+    )
+
+    diagnostics = solver.run(_nonlinear_decay, config=config)
+
+    assert diagnostics is not None
+    accepted = np.asarray(diagnostics.step_accepted)
+    schedule = solver.last_adaptive_schedule
+    assert schedule is not None
+    assert schedule.rejected_attempts == (int(np.count_nonzero(~accepted)),)
+    assert schedule.rejected_attempts[0] > 0
+    assert schedule.attempted_steps == (accepted.size,)
+
+
 def test_adaptive_nonconvergence_honors_max_reject_without_state_change() -> None:
     """Repeated Newton failure stops at max_reject and never commits a state."""
     core = ModelCore(1, 1, np.asarray([0.0, 1.0]))

@@ -12,6 +12,15 @@ versioning while the project remains pre-1.0.
   stage. Report domain failures separately from nonfinite derivatives and retain
   numerical state/FSAL outputs. The diagnostics tuple gains one trailing field;
   checked-forward consumers must explicitly forward it (#353).
+- Record rejected step attempts per output interval in live core adaptive
+  schedules as the optional trailing `AdaptiveStepSchedule.rejected_attempts`
+  field, with derived `attempted_steps`. Accepted steps, numerics and dtypes are
+  unchanged; replay ignores the field, and schedule equality, hashing and the
+  provider's prepared-execution cache key exclude it. Provider discovery that
+  calls the core solver (for example NumPy `run_adaptive`) records the counts;
+  only the provider's compiled JAX explicit adaptive discovery currently leaves
+  them `None`, so availability depends on the backend. Manual and previously
+  pickled schedules load with `None` (#356).
 
 ## [0.10.2] - 2026-12-12
 

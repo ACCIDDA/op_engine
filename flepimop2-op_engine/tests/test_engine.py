@@ -22,6 +22,7 @@ import functools
 import math
 import subprocess  # noqa: S404
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -382,6 +383,49 @@ def test_adaptive_schedule_discovery_and_replay_are_explicit() -> None:
     assert engine.last_adaptive_schedule is discovered.schedule
     np.testing.assert_allclose(replayed.trajectory, discovered.trajectory)
     np.testing.assert_allclose(ordinary_replay, discovered.trajectory)
+
+
+def test_rejected_attempt_counts_do_not_split_prepared_replay_cache() -> None:
+    """Descriptive discovery counts are outside the prepared structural key."""
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            method=SolverMethod.HEUN,
+            adaptive=True,
+            rtol=1e-5,
+            atol=1e-8,
+        ),
+    )
+    system = _GoodSystem()
+    times = np.asarray([0.0, 0.3, 1.0], dtype=np.float64)
+    initial_state, model_state = _initial_state(1.0)
+    schedule = engine.run_adaptive(
+        system, times, initial_state, {}, model_state=model_state
+    ).schedule
+    assert schedule.step_schedule.rejected_attempts is not None
+    variants = [
+        replace(
+            schedule,
+            step_schedule=replace(schedule.step_schedule, rejected_attempts=counts),
+        )
+        for counts in (None, (7, 3))
+    ]
+
+    prepared = [
+        engine.prepare(
+            system,
+            times,
+            initial_state,
+            {},
+            model_state=model_state,
+            adaptive_schedule=candidate,
+        )
+        for candidate in (schedule, *variants)
+    ]
+
+    assert prepared[1] is prepared[0]
+    assert prepared[2] is prepared[0]
+    assert engine.prepared_cache_size == 1
 
 
 @pytest.mark.parametrize(

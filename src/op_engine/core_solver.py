@@ -416,6 +416,36 @@ class AdaptiveScheduleProvenance(NamedTuple):
     impulse_signature: tuple[tuple[float, str | None], ...] = ()
 
 
+def _rejected_attempt_counts(
+    counts: Sequence[int] | None, interval_count: int
+) -> tuple[int, ...] | None:
+    """Normalize optional per-interval rejected-attempt counts.
+
+    Returns:
+        Integer counts, or ``None`` when counts were not recorded.
+
+    Raises:
+        TypeError: If a count is not an integer.
+        ValueError: If a count is negative or the number of counts differs
+            from the number of output intervals.
+    """
+    if counts is None:
+        return None
+    values = tuple(counts)
+    if any(
+        not isinstance(count, Integral) or isinstance(count, bool) for count in values
+    ):
+        msg = "rejected_attempts must contain integers"
+        raise TypeError(msg)
+    if any(count < 0 for count in values):
+        msg = "rejected_attempts must be non-negative"
+        raise ValueError(msg)
+    if len(values) != interval_count:
+        msg = "rejected_attempts must contain one count per output interval"
+        raise ValueError(msg)
+    return tuple(int(count) for count in values)
+
+
 @dataclass(slots=True, frozen=True)
 class AdaptiveStepSchedule:
     """Accepted step sizes for replaying one adaptive solve.
@@ -429,18 +459,44 @@ class AdaptiveStepSchedule:
         step_sizes: Accepted internal step sizes for each output interval.
         provenance: Optional producing method/layout/configuration metadata.
             None retains manually constructed/legacy mesh compatibility.
+        rejected_attempts: Optional rejected step attempts for each output
+            interval, recorded by live adaptive discovery. None means the
+            count was not recorded. Replay ignores this descriptive field,
+            and it does not take part in equality or hashing.
     """
 
     output_times: tuple[float, ...]
     step_sizes: tuple[tuple[float, ...], ...]
     provenance: AdaptiveScheduleProvenance | None = None
+    rejected_attempts: tuple[int, ...] | None = field(default=None, compare=False)
+
+    @property
+    def attempted_steps(self) -> tuple[int, ...] | None:
+        """Accepted plus rejected step attempts per output interval, if recorded."""
+        if self.rejected_attempts is None:
+            return None
+        return tuple(
+            len(steps) + rejected
+            for steps, rejected in zip(
+                self.step_sizes, self.rejected_attempts, strict=True
+            )
+        )
+
+    def __setstate__(self, state: Sequence[object]) -> None:
+        """Restore pickled state, defaulting fields absent from older records."""
+        names = ("output_times", "step_sizes", "provenance", "rejected_attempts")
+        values = (*tuple(state), *(None,) * (len(names) - len(state)))
+        for name, value in zip(names, values, strict=True):
+            object.__setattr__(self, name, value)
 
     def __post_init__(self) -> None:
         """Normalize and validate the recorded mesh.
 
         Raises:
-            TypeError: If provenance has the wrong record type.
-            ValueError: If times or step sizes do not define a valid mesh.
+            TypeError: If provenance or rejected-attempt counts have the wrong
+                type.
+            ValueError: If times, step sizes or rejected-attempt counts do not
+                define a valid mesh record.
         """
         if self.provenance is not None and not isinstance(
             self.provenance, AdaptiveScheduleProvenance
@@ -454,6 +510,11 @@ class AdaptiveStepSchedule:
         )
         object.__setattr__(self, "output_times", output_times)
         object.__setattr__(self, "step_sizes", step_sizes)
+        object.__setattr__(
+            self,
+            "rejected_attempts",
+            _rejected_attempt_counts(self.rejected_attempts, len(step_sizes)),
+        )
 
         if not output_times:
             msg = "Adaptive schedule must contain at least one output time"
@@ -4380,6 +4441,7 @@ class CoreSolver:
         adaptive_cfg: AdaptiveConfig,
         dt_ctrl: DtControllerConfig,
         accepted_steps: list[float],
+        rejected_attempts: list[int],
         first_stage: Array | None = None,
         forcing_breakpoints: tuple[float, ...] = (),
         impulses: tuple[StateImpulse, ...] = (),
@@ -4472,11 +4534,12 @@ class CoreSolver:
                 dt = dt_new
                 rejects += 1
 
+            rejected_attempts.append(rejects)
             n_internal += 1
 
         return y_current, cached_first_stage
 
-    def _run_explicit(  # noqa: C901
+    def _run_explicit(  # noqa: C901, PLR0914
         self,
         rhs_func: RHSFunction,
         *,
@@ -4506,6 +4569,7 @@ class CoreSolver:
         n_steps = int(self.core.n_timesteps)
         events = _ImpulseSchedule(config.impulses)
         schedule_steps: list[tuple[float, ...]] = []
+        schedule_rejects: list[int] = []
         first_stage: Array | None = None
 
         for idx in range(n_steps - 1):
@@ -4517,6 +4581,7 @@ class CoreSolver:
             y_current = self.core.get_current_state()
             if config.adaptive:
                 accepted_steps: list[float] = []
+                rejected_attempts: list[int] = []
                 y_next, first_stage = self._advance_explicit_adaptive_to_time(
                     rhs_func,
                     method=plan.method,
@@ -4526,11 +4591,13 @@ class CoreSolver:
                     adaptive_cfg=config.adaptive_cfg,
                     dt_ctrl=config.dt_controller,
                     accepted_steps=accepted_steps,
+                    rejected_attempts=rejected_attempts,
                     first_stage=first_stage,
                     forcing_breakpoints=config.forcing_breakpoints,
                     impulses=config.impulses,
                 )
                 schedule_steps.append(tuple(accepted_steps))
+                schedule_rejects.append(sum(rejected_attempts))
             else:
                 t = t0
                 y_next = y_current
@@ -4560,6 +4627,7 @@ class CoreSolver:
                 output_times=tuple(float(value) for value in time_grid),
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(config, plan),
+                rejected_attempts=tuple(schedule_rejects),
             )
 
     def _run_fixed_scan(  # noqa: PLR0914
@@ -4646,6 +4714,7 @@ class CoreSolver:
         adaptive_cfg: AdaptiveConfig,
         dt_ctrl: DtControllerConfig,
         accepted_steps: list[float],
+        rejected_attempts: list[int],
     ) -> Array:
         """Advance a non-NumPy implicit method with adaptive substeps.
 
@@ -4714,6 +4783,7 @@ class CoreSolver:
                 dt = dt_new
                 rejects += 1
 
+            rejected_attempts.append(rejects)
             n_internal += 1
 
         return y_current
@@ -4735,6 +4805,7 @@ class CoreSolver:
             capacity=BDF2.stored_state_history if plan.method == "bdf2" else 0,
         )
         schedule_steps: list[tuple[float, ...]] = []
+        schedule_rejects: list[int] = []
 
         for index in range(int(self.core.n_timesteps) - 1):
             t0 = float(time_grid[index])
@@ -4745,6 +4816,7 @@ class CoreSolver:
             current_state = self.core.get_current_state()
             if config.adaptive:
                 accepted_steps: list[float] = []
+                rejected_attempts: list[int] = []
                 next_state = self._advance_array_implicit_adaptive_to_time(
                     rhs_func,
                     plan=plan,
@@ -4754,8 +4826,10 @@ class CoreSolver:
                     adaptive_cfg=config.adaptive_cfg,
                     dt_ctrl=config.dt_controller,
                     accepted_steps=accepted_steps,
+                    rejected_attempts=rejected_attempts,
                 )
                 schedule_steps.append(tuple(accepted_steps))
+                schedule_rejects.append(sum(rejected_attempts))
             else:
                 next_state, _error, _order = self._attempt_array_implicit_step(
                     rhs_func,
@@ -4775,6 +4849,7 @@ class CoreSolver:
                 output_times=tuple(float(value) for value in time_grid),
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(config, plan),
+                rejected_attempts=tuple(schedule_rejects),
             )
 
     def _advance_nonadaptive_to_time(  # noqa: PLR0913
@@ -4817,6 +4892,7 @@ class CoreSolver:
         rhs_func: RHSFunction,
         params: AdaptiveAdvanceParams,
         accepted_steps: list[float],
+        rejected_attempts: list[int],
     ) -> NDArray[np.floating]:
         """Advance with adaptive substepping to land exactly on params.t1.
 
@@ -4824,6 +4900,7 @@ class CoreSolver:
             rhs_func: RHS function.
             params: Adaptive advance parameters.
             accepted_steps: Destination for accepted step sizes.
+            rejected_attempts: Destination for rejected attempts per accepted step.
 
         Returns:
             State at params.t1.
@@ -4898,6 +4975,7 @@ class CoreSolver:
                 dt = dt_new
                 rejects += 1
 
+            rejected_attempts.append(rejects)
             n_internal += 1
 
         return self._y_curr
@@ -4959,6 +5037,7 @@ class CoreSolver:
         adaptive_cfg: AdaptiveConfig,
         dt_ctrl: DtControllerConfig,
         accepted_steps: list[float],
+        rejected_attempts: list[int],
         records: list[_NonlinearAttemptRecord],
         diagnostics_reference: Array,
     ) -> Array:
@@ -5067,6 +5146,7 @@ class CoreSolver:
                 dt = dt_new
                 rejects += 1
 
+            rejected_attempts.append(rejects)
             n_internal += 1
 
         return y_current
@@ -5092,6 +5172,7 @@ class CoreSolver:
         reference = self.core.get_current_state()
         records: list[_NonlinearAttemptRecord] = []
         schedule_steps: list[tuple[float, ...]] = []
+        schedule_rejects: list[int] = []
 
         for index in range(int(self.core.n_timesteps) - 1):
             t0 = float(time_grid[index])
@@ -5102,6 +5183,7 @@ class CoreSolver:
 
             if config.adaptive:
                 accepted_steps: list[float] = []
+                rejected_attempts: list[int] = []
                 next_state = self._advance_sdirk_adaptive_to_time(
                     rhs_func,
                     plan=plan,
@@ -5111,10 +5193,12 @@ class CoreSolver:
                     adaptive_cfg=config.adaptive_cfg,
                     dt_ctrl=config.dt_controller,
                     accepted_steps=accepted_steps,
+                    rejected_attempts=rejected_attempts,
                     records=records,
                     diagnostics_reference=reference,
                 )
                 schedule_steps.append(tuple(accepted_steps))
+                schedule_rejects.append(sum(rejected_attempts))
             else:
                 result = evaluate_sdirk_step(
                     tableau=SDIRK2_ALEXANDER,
@@ -5151,6 +5235,7 @@ class CoreSolver:
                 output_times=tuple(float(value) for value in time_grid),
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(config, plan),
+                rejected_attempts=tuple(schedule_rejects),
             )
         return self._update_nonlinear_diagnostics(
             reference,
@@ -5512,7 +5597,7 @@ class CoreSolver:
         self._last_adaptive_schedule = schedule
         return None
 
-    def run(
+    def run(  # noqa: PLR0914
         self,
         rhs_func: RHSFunction,
         *,
@@ -5570,6 +5655,7 @@ class CoreSolver:
             capacity=BDF2.stored_state_history if plan.method == "bdf2" else 0,
         )
         schedule_steps: list[tuple[float, ...]] = []
+        schedule_rejects: list[int] = []
 
         for idx in range(n_steps - 1):
             t0 = float(time_grid[idx])
@@ -5599,6 +5685,7 @@ class CoreSolver:
                 continue
 
             accepted_steps: list[float] = []
+            rejected_attempts: list[int] = []
             y_end = self._advance_adaptive_to_time(
                 rhs_func,
                 AdaptiveAdvanceParams(
@@ -5610,8 +5697,10 @@ class CoreSolver:
                     dt_ctrl=cfg.dt_controller,
                 ),
                 accepted_steps,
+                rejected_attempts,
             )
             schedule_steps.append(tuple(accepted_steps))
+            schedule_rejects.append(sum(rejected_attempts))
             history = history.push(self._y_curr)
             self._advance_output_state(y_end)
 
@@ -5620,5 +5709,6 @@ class CoreSolver:
                 output_times=tuple(float(value) for value in time_grid),
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(cfg, plan),
+                rejected_attempts=tuple(schedule_rejects),
             )
         return None
