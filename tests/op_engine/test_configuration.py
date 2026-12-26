@@ -192,3 +192,24 @@ def test_adaptive_schedule_rejects_invalid_meshes(
     """Invalid accepted-step meshes fail when the schedule is constructed."""
     with pytest.raises(ValueError, match=match):
         AdaptiveStepSchedule(output_times=output_times, step_sizes=step_sizes)
+
+
+@pytest.mark.parametrize(
+    ("rejected_attempts", "match"),
+    [
+        ((1,), "one count per output interval"),
+        ((1, -1), "non-negative integers"),
+        ((True, 0), "non-negative integers"),
+        ((0.5, 0), "non-negative integers"),
+    ],
+)
+def test_adaptive_schedule_rejects_invalid_rejected_attempts(
+    rejected_attempts: tuple[Any, ...], match: str
+) -> None:
+    """Recorded rejection counts are non-negative integers, one per interval."""
+    with pytest.raises(ValueError, match=match):
+        AdaptiveStepSchedule(
+            (0.0, 0.5, 1.0),
+            ((0.5,), (0.5,)),
+            rejected_attempts=rejected_attempts,
+        )
