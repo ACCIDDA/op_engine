@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
 LoopBody: TypeAlias = "Callable[[Any, Any], tuple[Any, Any]]"
 ScanFunction: TypeAlias = "Callable[[LoopBody, Any, Any], tuple[Any, Any]]"
+UpdateFunction: TypeAlias = "Callable[[Any, Any, Any], Any]"
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,16 +20,22 @@ class LoopAdapter:
 
     Numerical stages remain Array-API operations. This bundle dispatches only
     their iteration strategy; namespaces without an adapter keep eager loops.
-    The scan must preserve carry structure and stack the body outputs.
+    The scan must preserve carry structure and stack the body outputs
+    (``None`` outputs stack to ``None``).
 
     Attributes:
         scan: Function with the ``scan(body, initial, inputs)`` contract.
         checkpoint: Optional transformation that recomputes body intermediates
             during reverse-mode differentiation.
+        update: Optional functional ``update(buffer, index, value)`` returning
+            ``buffer`` with leading-axis row ``index`` (an integer array)
+            replaced by ``value``. With it, fixed scans carry only the
+            requested output rows instead of stacking every internal step.
     """
 
     scan: ScanFunction
     checkpoint: Callable[[LoopBody], LoopBody] | None = None
+    update: UpdateFunction | None = None
 
 
 _LOOP_ADAPTERS: dict[str, LoopAdapter] = {}
@@ -73,9 +80,23 @@ def get_loop_adapter(namespace: object) -> LoopAdapter | None:
         adapter = LoopAdapter(
             scan=cast("ScanFunction", jax.lax.scan),
             checkpoint=cast("Callable[[LoopBody], LoopBody]", jax.checkpoint),
+            update=_jax_update_row(jax),
         )
         register_loop_adapter(name, adapter)
     return adapter
+
+
+def _jax_update_row(jax: Any) -> UpdateFunction:  # noqa: ANN401
+    """Write one leading-axis row with an in-place-eligible XLA update.
+
+    Returns:
+        Functional row update for ``LoopAdapter.update``.
+    """
+
+    def update(buffer: Any, index: Any, value: Any) -> Any:  # noqa: ANN401
+        return jax.lax.dynamic_update_index_in_dim(buffer, value, index, 0)
+
+    return update
 
 
 __all__ = ["LoopAdapter", "get_loop_adapter", "register_loop_adapter"]

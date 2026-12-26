@@ -232,6 +232,71 @@ _ALLOWED_METHODS: tuple[MethodName, ...] = (
 _EXPLICIT_METHODS = frozenset({"euler", "heun", "rk4", "dopri5"})
 
 
+_ScanCarry: TypeAlias = tuple[Array, Array | None]
+_ScanStep: TypeAlias = Callable[
+    [_ScanCarry, tuple[Scalar, Scalar]], tuple[_ScanCarry, Array]
+]
+
+
+def _scan_output_rows(
+    adapter: LoopAdapter,
+    step: _ScanStep,
+    initial: Array,
+    mesh: tuple[Sequence[float], Sequence[float]],
+    output_indices: Sequence[int],
+) -> Array:
+    """Scan a static mesh, returning the initial and output-boundary states.
+
+    The first step runs outside the scan so an FSAL cache has an array
+    structure. With ``adapter.update`` the carry holds one row per output and
+    every step overwrites its output interval's row, so the interval's last
+    step remains. Memory and per-step work then depend on the save grid, not
+    on the number of internal steps. Other adapters stack and gather steps.
+
+    Returns:
+        Trajectory with the initial state followed by one row per output.
+    """
+    xp = _namespace_of(initial)
+    times = xp.asarray(mesh[0], dtype=initial.dtype)
+    steps = xp.asarray(mesh[1], dtype=initial.dtype)
+    n_steps = len(mesh[1])
+    carry, first = step((initial, None), (times[0], steps[0]))
+    head = xp.expand_dims(initial, axis=0)
+    if adapter.update is None:
+        tail = xp.expand_dims(first, axis=0)
+        if n_steps > 1:
+            _final, remaining = adapter.scan(step, carry, (times[1:], steps[1:]))
+            tail = xp.concat((tail, remaining), axis=0)
+        outputs = tail[xp.asarray(output_indices, dtype=xp.int32)]
+        return cast("Array", xp.concat((head, outputs), axis=0))
+    update = adapter.update
+    # Step i belongs to the first output whose final step index is >= i.
+    slots = xp.asarray(
+        np.searchsorted(output_indices, np.arange(n_steps)), dtype=xp.int32
+    )
+    # Rows take the stepped state's dtype; the initial row promotes as before.
+    rows = xp.zeros_like(
+        xp.broadcast_to(
+            xp.expand_dims(first, axis=0), (len(output_indices), *first.shape)
+        )
+    )
+    rows = update(rows, slots[0], first)
+
+    def overwrite(
+        state: tuple[_ScanCarry, Array], item: tuple[Scalar, Scalar, Array]
+    ) -> tuple[tuple[_ScanCarry, Array], None]:
+        inner, buffer = state
+        time, dt, slot = item
+        inner, output = step(inner, (time, dt))
+        return (inner, update(buffer, slot, output)), None
+
+    if n_steps > 1:
+        (_final, rows), _ = adapter.scan(
+            overwrite, (carry, rows), (times[1:], steps[1:], slots[1:])
+        )
+    return cast("Array", xp.concat((head, rows), axis=0))
+
+
 def _normalize_method(method: str) -> MethodName:
     """Normalize and validate a user-provided method string.
 
@@ -4562,7 +4627,7 @@ class CoreSolver:
                 provenance=self._schedule_provenance(config, plan),
             )
 
-    def _run_fixed_scan(  # noqa: PLR0914
+    def _run_fixed_scan(
         self,
         rhs_func: RHSFunction,
         *,
@@ -4599,10 +4664,6 @@ class CoreSolver:
             output_indices.append(len(sizes) - 1)
         if not sizes:
             return
-        initial = self.core.get_current_state()
-        xp = _namespace_of(initial)
-        times = xp.asarray(starts, dtype=initial.dtype)
-        steps = xp.asarray(sizes, dtype=initial.dtype)
 
         def advance(
             carry: tuple[Array, Array | None],
@@ -4626,14 +4687,14 @@ class CoreSolver:
             if config.fixed_checkpoint and adapter.checkpoint
             else advance
         )
-        carry, first = body((initial, None), (times[0], steps[0]))
-        tail = xp.expand_dims(first, axis=0)
-        if len(sizes) > 1:
-            _final, remaining = adapter.scan(body, carry, (times[1:], steps[1:]))
-            tail = xp.concat((tail, remaining), axis=0)
-        outputs = tail[xp.asarray(output_indices, dtype=xp.int32)]
-        trajectory = xp.concat((xp.expand_dims(initial, axis=0), outputs), axis=0)
-        self._apply_output_trajectory(cast("Array", trajectory))
+        trajectory = _scan_output_rows(
+            adapter,
+            body,
+            self.core.get_current_state(),
+            (starts, sizes),
+            output_indices,
+        )
+        self._apply_output_trajectory(trajectory)
 
     def _advance_array_implicit_adaptive_to_time(  # noqa: PLR0913
         self,

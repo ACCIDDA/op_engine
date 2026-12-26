@@ -4248,7 +4248,8 @@
       "definition": "op_engine.loop_ops.LoopAdapter",
       "fields": [
         "checkpoint",
-        "scan"
+        "scan",
+        "update"
       ],
       "owned_methods": [],
       "supported": true,

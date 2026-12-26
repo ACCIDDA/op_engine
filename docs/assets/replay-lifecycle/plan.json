@@ -13,13 +13,13 @@
     "_typing.py": "d9e86644b493be71eac50bc99ffdf4db7523e363e4aa3f6f89b6994d4ec817ad",
     "adaptive_tau.py": "bef98848d12ff70ddeb997fd62ba6ecd7b240d8a7c26eb5b91b3702a565a6095",
     "batched_ssa.py": "915628380f9d860dd524cac7d8f18e36558f035d0ed1e1bb9b9997e8b8ed7827",
-    "core_solver.py": "42c63571b787a765b669bb413912b8f909577a70a616a500bf2d9efd7c5438ba",
+    "core_solver.py": "db5d81204af6b194be28944c6afed7de403c69f67e0f0114d94e6d5c6af8eb52",
     "diffrax.py": "af3c3ba6c7de755dfd7a051b65d81ea07fcebc570bb1b68da677d24f29623b88",
     "equilibrium_stability.py": "aae8ea6047fa53dbd2cfa4b8e3a836b84cad18bd4a55618f2f699063127dd3c8",
     "firing.py": "e759e823b763a87c1ab468eb530d164039008b20719796b1e9efbc73c8d9aa97",
     "impulses.py": "73ead50bd59e1f4bfe088590293f8d68c340e7306de8ad95f72d3eb71af38dcd",
     "linear_operator.py": "12747d537f1d71db460cb303333d63032b275d61df589d3562efcad547b13212",
-    "loop_ops.py": "6788be3ced4838446af7cab492731938096c5df8cda642de6a2ff23ea0c7373c",
+    "loop_ops.py": "de0da4c6e20600958da080d66f5afa3aeb8c0be539e3d20e6bd08d1d5f8625bc",
     "matrix_ops.py": "c806bddd6086c9120b715b8b2498f8db836f2f09eb741656290cfb031fb8a938",
     "model_core.py": "ddf279189ffab0967ea2fe19db06923fdcb4b1f0b72a958c5630b50720769a1f",
     "newton_krylov.py": "e922985215eea00d073856c3b65cc81ff3ec3205a292b6a60e70edaa3bb41325",
@@ -38,7 +38,7 @@
     "thinning_ssa.py": "368f9781c8fe96ce7a0567a358d2d6ea35d4627680fbb125154aeda74a2a723c",
     "torch_loop.py": "4882b07fdd784de0dd7f7b523b7ac026d2dfc8de2190c883c1e3bed29a34b806"
   },
-  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op-engine-rhs-domain-20261222/src/op_engine",
+  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op_engine-362-scan/src/op_engine",
   "devices": [
     "cpu"
   ],

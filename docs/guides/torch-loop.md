@@ -30,6 +30,7 @@ register_loop_adapter(array_namespace(torch.ones(1)).__name__, adapter)
 | Bounds | Positive static scan length, default/hard maximum 128; configurable input+carry+stacked-output element bound, default 65,536 and hard maximum 1,048,576. These are not process RSS or internal RHS allocation caps. |
 | Derivatives | First reverse-mode gradients of the qualified consumers, including parameters and initial states. |
 | Checkpoint | Not supplied; explicitly requested checkpointing raises in the consumer. |
+| Output rows | No `update` row write (integer row indices are outside the floating-input contract); fixed scans stack each bounded step, then select output boundaries. |
 | Empty loops | Consumers skip an empty tail after their first bootstrap step. No generic unknown-output shape inference for zero-length scans. |
 | Device | CPU only. CuPy, Torch and JAX GPU work is separately on hold pending the workstation session. |
 
