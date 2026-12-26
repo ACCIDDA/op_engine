@@ -14,10 +14,12 @@ Native buffers retain their namespace, dtype and computation graphs unless the A
 
 | Field | Meaning and contract |
 | --- | --- |
-| `rtol` | Nonnegative relative outer RMS residual tolerance, scaled by the initial RMS residual. |
-| `atol` | Nonnegative absolute outer RMS residual tolerance in residual units. |
+| `rtol` | Nonnegative relative outer tolerance, scaled by the initial RMS residual or, with scaled convergence, by each iterate component. |
+| `atol` | Nonnegative absolute outer RMS residual tolerance in residual units, or the positive per-component scale floor with scaled convergence. |
 | `max_iterations` | Maximum number of applied outer Newton updates; not an exact unroll count. |
 | `damping` | Initial Newton trial step multiplier before Armijo backtracking. |
+| `convergence` | Inherited outer test: residual (default) or scaled, rms(r_i / (atol + rtol * abs(x_i))) <= 1 for residuals in iterate units. |
+| `early_exit` | Always true; this eager solver stops at its outer gate and rejects false. |
 | `linear_options` | Independent inner checked true-L2-residual tolerances and concrete iteration budget. |
 | `max_backtracks` | Maximum step-length reductions after the initial damped trial. |
 | `backtrack_factor` | Multiplicative step reduction strictly between zero and one. |
