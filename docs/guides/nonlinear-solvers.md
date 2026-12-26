@@ -42,7 +42,7 @@ rejected attempt does not mutate solver state used by its retry.
 
 `DenseNewtonSolver` requires a floating-point initial guess and uses
 [`xp.linalg.solve`](https://data-apis.org/array-api/2024.12/extensions/generated/array_api.linalg.solve.html)
-from that array's Array-API namespace. It performs exactly
+from that array's Array-API namespace. By default it performs exactly
 `NewtonConfig.max_iterations` updates. The fixed loop length is deliberate: it
 can be statically unrolled by JAX and does not need a traced value to control a
 Python loop.
@@ -54,7 +54,58 @@ performed during the solve. The convergence test is
 
 `final_rms <= atol + rtol * initial_rms`
 
-and also requires every final residual element to be finite. A missing dense
+and also requires every final residual element to be finite.
+
+### Scaled convergence and early exit
+
+The default test compares one unweighted RMS with a single absolute floor. When
+state components span many orders of magnitude, roundoff in the largest
+component can exceed `atol` even though every component is accurate, so a
+converged solve is reported as nonconvergent (#357). Two opt-in controls keep
+the default arithmetic, values and iteration counts unchanged:
+
+- `NewtonConfig(convergence="scaled")` accepts
+  `rms(r_i / (atol + rtol * |x_i|)) <= 1` at the current iterate `x`. This is
+  the weighted RMS used by the adaptive step controller. It assumes the
+  residual has the iterate's units, as SDIRK stage residuals
+  `Y - base - d * rhs(t, Y)` do. It requires `atol > 0`. The final weighted
+  norm is reported as `NonlinearSolveDiagnostics.scaled_residual_norm`, and
+  `NonlinearConvergenceError` includes it in its message.
+- `NewtonConfig(early_exit=True)` returns the first iterate that passes the
+  configured test, including an already converged initial guess. NumPy, Torch,
+  CuPy and other namespaces without a loop adapter stop updating. They report
+  the updates actually applied, with one more residual evaluation and that many
+  Jacobian evaluations. This reads one host boolean per update, so keep it false
+  under Torch functional transforms. JAX keeps the full, statically unrolled
+  trip and masks the updates after convergence. Compiled and eager results
+  therefore select the same iterate, and reverse-mode differentiation follows
+  the selected finite iteration. JAX diagnostics count the computed updates:
+  `max_iterations`.
+
+```python
+import numpy as np
+
+from op_engine import DenseNewtonSolver, NewtonConfig, NonlinearProblem
+
+result = DenseNewtonSolver(
+    NewtonConfig(convergence="scaled", early_exit=True)
+).solve(
+    NonlinearProblem(
+        residual=lambda x: x * x - 2.0,
+        jacobian=lambda x: np.reshape(2.0 * x, (1, 1)),
+    ),
+    np.asarray([1.5]),
+)
+assert bool(result.diagnostics.converged) and result.diagnostics.iterations < 8
+```
+
+Both controls enter SDIRK schedule provenance, so replay rejects a mesh
+discovered under another acceptance rule. `NewtonKrylovSolver` inherits
+`convergence`; it always stops at its outer gate and rejects
+`early_exit=False`. The defaults remain unchanged because switching them would
+alter established roots, iteration counts and SDIRK trajectories.
+
+A missing dense
 Jacobian, callback shape/dtype/namespace violation, or exception raised by the
 underlying linear solve is a fatal evaluation error. If a backend instead
 represents a singular solve with non-finite arrays, the final diagnostic reports
@@ -92,7 +143,8 @@ require_converged(result)
 ```
 
 The outer convergence test uses residual RMS and the initial residual scale:
-`rms <= atol + rtol * initial_rms`. `max_iterations` limits **applied** updates;
+`rms <= atol + rtol * initial_rms`, or the inherited opt-in scaled test above.
+Armijo backtracking still measures unweighted residual RMS. `max_iterations` limits **applied** updates;
 an initially converged guess performs none. `linear_options` independently
 controls the inner original-residual L2 test,
 `||rhs - A*delta|| <= max(atol, rtol * ||rhs||)`, and its iteration budget.
@@ -209,7 +261,9 @@ failed stage merely because its timestep sequence is fixed.
 ## JAX differentiation
 
 With JAX arrays, the dense default is compatible with `jax.jit`, and automatic
-differentiation follows the fixed sequence of Newton operations. This is
+differentiation follows the fixed sequence of Newton operations. With
+`early_exit=True`, it follows the masked sequence up to the first converged
+iterate. This is
 unrolled-iteration differentiation: computation and derivative cost grow with
 `max_iterations`, and the derivative is that of the finite iteration, not an
 implicit-function derivative of an exact root.

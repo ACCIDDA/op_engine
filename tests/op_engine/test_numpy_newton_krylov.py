@@ -377,6 +377,34 @@ def test_changed_inner_controls_invalidate_recorded_schedule() -> None:
         _trajectory(eager=True, adaptive=True, schedule=schedule, newton=changed)
 
 
+def test_scaled_outer_gate_accepts_badly_scaled_stage() -> None:
+    """The inherited weighted gate avoids a roundoff line-search failure (#357)."""
+    scales = np.array([1e7, 1e3, 1.0, 1e-4, 1e-9])
+    hk = 1e-9 * np.array([0.3, 1.0, 2.0, 3.0, 4.0])
+    problem = NonlinearProblem(
+        residual=lambda y: y - scales + hk * y * (1.0 + y / scales),
+        jvp=lambda y, v: v + hk * (1.0 + 2.0 * y / scales) * v,
+    )
+    # Positive root of (hk/s) Y**2 + (1 + hk) Y - s = 0.
+    root = 2.0 * scales / ((1.0 + hk) + np.sqrt((1.0 + hk) ** 2 + 4.0 * hk))
+
+    absolute = NewtonKrylovSolver().solve(problem, scales.copy())
+    scaled = NewtonKrylovSolver(NewtonKrylovConfig(convergence="scaled")).solve(
+        problem, scales.copy()
+    )
+
+    assert (
+        absolute.diagnostics.termination == NewtonKrylovTermination.LINE_SEARCH_FAILURE
+    )
+    np.testing.assert_allclose(absolute.value, root, rtol=1e-15, atol=0.0)
+    with pytest.raises(NonlinearConvergenceError):
+        require_converged(absolute)
+    assert scaled.diagnostics.termination == NewtonKrylovTermination.CONVERGED
+    assert scaled.diagnostics.scaled_residual_norm is not None
+    assert float(scaled.diagnostics.scaled_residual_norm) <= 1.0
+    np.testing.assert_allclose(require_converged(scaled).value, root, rtol=1e-8)
+
+
 def test_sdirk_preconditioner_observes_current_stage_and_scale() -> None:
     """Stage and retry metadata reaches the existing per-request context."""
     contexts: list[NonlinearStageContext] = []
@@ -416,11 +444,15 @@ def test_sdirk_preconditioner_observes_current_stage_and_scale() -> None:
         {"max_backtracks": True},
         {"backtrack_factor": 1.0},
         {"armijo": 0.0},
+        {"early_exit": False},
+        {"convergence": "scaled", "atol": 0.0},
     ],
 )
 def test_invalid_static_controls_fail_before_solving(kwargs: dict[str, object]) -> None:
     """Bad outer/globalization controls cannot enter an attempted stage."""
-    with pytest.raises(ValueError, match=r"finite|positive|nonnegative|non-negative"):
+    with pytest.raises(
+        ValueError, match=r"finite|positive|nonnegative|non-negative|early_exit"
+    ):
         NewtonKrylovConfig(**kwargs)  # type: ignore[arg-type]
 
 

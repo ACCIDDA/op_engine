@@ -73,17 +73,21 @@ class NewtonKrylovConfig(NewtonConfig):
     """Outer RMS tolerances, inner true-residual gate and Armijo backtracking.
 
     Inherited ``max_iterations`` is a maximum number of applied Newton updates,
-    not an exact unroll count. The outer gate is ``atol + rtol * initial_rms``.
+    not an exact unroll count; ``early_exit`` is therefore always true. The
+    outer gate is ``atol + rtol * initial_rms``, or the inherited opt-in
+    ``convergence="scaled"`` test ``rms(r_i / (atol + rtol * |x_i|)) <= 1``.
     Inner options independently use the checked linear solver's L2 gate
     ``max(atol, rtol * ||rhs||)`` and its documented iteration budget.
 
     Attributes:
+        early_exit: Always true; this eager solver stops at its outer gate.
         linear_options: Explicit inner tolerance and iteration budget.
         max_backtracks: Maximum reductions after the initial damped trial.
         backtrack_factor: Multiplicative step-length reduction, strictly in (0,1).
         armijo: Required fractional RMS decrease per unit step, strictly in (0,1).
     """
 
+    early_exit: bool = True
     linear_options: LinearSolveOptions = field(
         default_factory=lambda: LinearSolveOptions(rtol=1e-6, atol=0.0)
     )
@@ -99,6 +103,9 @@ class NewtonKrylovConfig(NewtonConfig):
             ValueError: If backtracking settings are invalid.
         """
         NewtonConfig.__post_init__(self)
+        if not self.early_exit:
+            msg = "NewtonKrylovSolver always stops at its outer gate; early_exit=True"
+            raise ValueError(msg)
         if not isinstance(self.linear_options, LinearSolveOptions):
             msg = "linear_options must be LinearSolveOptions"
             raise TypeError(msg)
@@ -128,6 +135,16 @@ def _rms(value: NDArray[np.floating]) -> float:
     if scale == 0.0 or not np.isfinite(scale):
         return scale
     return scale * float(np.sqrt(np.mean(np.square(magnitude / scale))))
+
+
+def _scaled_rms(
+    residual: NDArray[np.floating],
+    iterate: NDArray[np.floating],
+    config: NewtonConfig,
+) -> float:
+    """Return ``rms(r_i / (atol + rtol * |x_i|))`` in host double precision."""
+    scale = config.atol + config.rtol * np.abs(iterate.astype(np.float64))
+    return _rms(np.abs(residual.astype(np.float64)) / scale)
 
 
 @dataclass(slots=True)
@@ -241,6 +258,23 @@ class NewtonKrylovSolver:
             return None
         return linear.value.reshape(iterate.shape)
 
+    def _passes(
+        self,
+        residual: NDArray[np.floating],
+        iterate: NDArray[np.floating],
+        tolerance: float,
+    ) -> bool:
+        """Apply the configured finite outer gate.
+
+        Returns:
+            Whether the residual meets the outer convergence test.
+        """
+        if self.config.convergence == "scaled":
+            norm = _scaled_rms(residual, iterate, self.config)
+            return bool(np.isfinite(norm) and norm <= 1.0)
+        norm = _rms(residual)
+        return bool(np.isfinite(norm) and norm <= tolerance)
+
     def _trial(  # noqa: PLR0913 - explicit current solve and globalization state
         self,
         problem: NonlinearProblem,
@@ -265,7 +299,7 @@ class NewtonKrylovSolver:
                 residual = self._residual(problem, candidate, work)
                 candidate_norm = _rms(residual)
                 if np.isfinite(candidate_norm) and (
-                    candidate_norm <= tolerance
+                    self._passes(residual, candidate, tolerance)
                     or candidate_norm <= (1.0 - self.config.armijo * step) * norm
                 ):
                     return candidate, residual
@@ -315,7 +349,7 @@ class NewtonKrylovSolver:
             if not np.isfinite(norm):
                 termination = NewtonKrylovTermination.NONFINITE_RESIDUAL
                 break
-            if norm <= tolerance:
+            if self._passes(residual, iterate, tolerance):
                 termination = NewtonKrylovTermination.CONVERGED
                 break
             direction = self._direction(problem, iterate, residual, work)
@@ -333,7 +367,7 @@ class NewtonKrylovSolver:
             iterate = candidate
             work.iterations += 1
         norm = _rms(residual)
-        converged = np.isfinite(norm) and norm <= tolerance
+        converged = self._passes(residual, iterate, tolerance)
         if converged:
             termination = NewtonKrylovTermination.CONVERGED
         diagnostics = NonlinearSolveDiagnostics(
@@ -348,6 +382,13 @@ class NewtonKrylovSolver:
             termination=int(termination),
             jvp_evaluations=work.actions,
             backtracks=work.backtracks,
+            scaled_residual_norm=(
+                np.asarray(
+                    _scaled_rms(residual, iterate, self.config), dtype=iterate.dtype
+                )
+                if self.config.convergence == "scaled"
+                else None
+            ),
         )
         return NonlinearSolveResult(iterate, residual, diagnostics)
 

@@ -1474,6 +1474,8 @@ class CoreSolver:
                         "rtol",
                         "atol",
                         "damping",
+                        "convergence",
+                        "early_exit",
                     )
                 )
             elif isinstance(solver, NewtonKrylovSolver):

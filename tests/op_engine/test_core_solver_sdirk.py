@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import pytest
@@ -24,6 +24,11 @@ from op_engine.core_solver import (
     RunConfig,
 )
 from op_engine.model_core import ModelCoreOptions
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from numpy.typing import NDArray
 
 
 def _nonlinear_decay_config(
@@ -180,6 +185,80 @@ def test_live_adaptive_sdirk2_rejects_nonconvergence_then_recovers() -> None:
     assert np.all(np.asarray(diagnostics.stages_per_step) == 6)
     assert solver.last_adaptive_schedule is not None
     assert core.current_step == 1
+
+
+_SCALES = np.asarray([1e7, 1e3, 1.0, 1e-4, 1e-9])
+_RATES = np.asarray([0.3, 1.0, 2.0, 3.0, 4.0])
+
+
+def _badly_scaled_run(newton: NewtonConfig) -> tuple[ModelCore, Callable[[], object]]:
+    """Return a 5-state ``y' = -k*y*(1 + y/s)`` SDIRK2 run from ``y0 = s``."""
+
+    def rhs(_time: float, state: Array) -> Array:
+        value = cast("NDArray[np.float64]", state).ravel()
+        return (-_RATES * value * (1.0 + value / _SCALES)).reshape(state.shape)
+
+    def jacobian(_time: float, state: Array) -> Array:
+        value = cast("NDArray[np.float64]", state).ravel()
+        return np.diag(-_RATES * (1.0 + 2.0 * value / _SCALES))
+
+    core = ModelCore(5, 1, np.linspace(0.0, 1e-7, 11))
+    core.set_initial_state(_SCALES.reshape(5, 1))
+    config = RunConfig(
+        method="sdirk2",
+        nonlinear=NonlinearMethodConfig(
+            rhs_jacobian=jacobian, solver=DenseNewtonSolver(newton)
+        ),
+    )
+    return core, lambda: CoreSolver(core).run(rhs, config=config)
+
+
+def test_fixed_sdirk2_scaled_newton_accepts_badly_scaled_stages() -> None:
+    """Roundoff-limited stages of a 1e7..1e-9 state are converged (#357)."""
+    _, default_run = _badly_scaled_run(NewtonConfig())
+    with pytest.raises(NonlinearConvergenceError, match="after 8 iterations"):
+        default_run()
+
+    core, scaled_run = _badly_scaled_run(
+        NewtonConfig(convergence="scaled", early_exit=True)
+    )
+    diagnostics = scaled_run()
+
+    # Bernoulli solution of y' = -k*y*(1 + y/s) with y(0) = s.
+    decay = np.exp(-_RATES * 1e-7)
+    exact = _SCALES * decay / (2.0 - decay)
+    assert isinstance(diagnostics, NonlinearIntegrationDiagnostics)
+    assert diagnostics.require_converged() is diagnostics
+    assert np.all(np.asarray(diagnostics.iterations) < 8)
+    np.testing.assert_allclose(core.get_current_state().ravel(), exact, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "newton",
+    [
+        NewtonConfig(max_iterations=6, atol=1e-13, convergence="scaled"),
+        NewtonConfig(max_iterations=6, atol=1e-13, early_exit=True),
+    ],
+)
+def test_changed_newton_convergence_controls_invalidate_schedule(
+    newton: NewtonConfig,
+) -> None:
+    """Replay rejects a mesh discovered with another Newton acceptance rule."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+    solver.run(_nonlinear_decay, config=_nonlinear_decay_config(adaptive=True))
+    schedule = solver.last_adaptive_schedule
+    assert schedule is not None
+    target = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    target.set_initial_state(np.asarray([[1.0]]))
+
+    with pytest.raises(ValueError, match="nonlinear_signature mismatch"):
+        CoreSolver(target).replay_adaptive_schedule(
+            _nonlinear_decay,
+            schedule,
+            config=_nonlinear_decay_config(adaptive=True, newton=newton),
+        )
 
 
 def test_adaptive_nonconvergence_honors_max_reject_without_state_change() -> None:
