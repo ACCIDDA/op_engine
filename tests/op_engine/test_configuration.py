@@ -228,6 +228,7 @@ def test_adaptive_schedule_counts_accept_generator_steps_and_skip_identity() -> 
     unrecorded = AdaptiveStepSchedule((0.0, 0.5, 1.0), ((0.5,), (0.25, 0.25)))
 
     assert schedule.step_sizes == ((0.5,), (0.25, 0.25))
+    # Accepted plus rejected attempts per interval: (1 + 1, 2 + 0).
     assert schedule.attempted_steps == (2, 2)
     assert schedule == other == unrecorded
     assert hash(schedule) == hash(other) == hash(unrecorded)

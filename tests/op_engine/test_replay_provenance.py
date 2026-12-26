@@ -411,6 +411,7 @@ def test_pre_rejection_schedule_pickle_still_loads_and_replays() -> None:
     assert legacy.attempted_steps is None
     current = replace(legacy, rejected_attempts=(3, 0))
     assert pickle.loads(pickle.dumps(current)) == current  # noqa: S301
+    assert pickle.loads(pickle.dumps(current)).rejected_attempts == (3, 0)  # noqa: S301
     core = ModelCore(1, 1, np.asarray([0.0, 0.5, 1.0]))
     core.set_initial_state(np.zeros((1, 1)))
     CoreSolver(core).replay_adaptive_schedule(
