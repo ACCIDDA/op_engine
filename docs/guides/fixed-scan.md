@@ -1,11 +1,11 @@
-# Fixed explicit solves with compiled loops
+# Fixed-step solves with compiled loops
 
 For long JAX solves, set `RunConfig(fixed_loop="scan")` to run the fixed
-explicit mesh through one `jax.lax.scan`. This avoids tracing a Python copy
-of every step. It supports Euler, Heun, RK4 and Dormand–Prince, with the same
-fixed-step updates as the default eager driver. A spatial discretization or
-nonlocal model can supply the RHS just as an ODE can; the usual stability and
-discretization requirements still apply.
+mesh through one `jax.lax.scan`. This avoids tracing a Python copy
+of every step. It supports every deterministic method (explicit, implicit and
+IMEX) with the same fixed-step updates as the default eager driver. A spatial
+discretization or nonlocal model can supply the RHS just as an ODE can; the usual
+stability and discretization requirements still apply.
 
 ```python
 --8<-- "examples/fixed_scan.py"
@@ -39,17 +39,39 @@ A custom `LoopAdapter` provides this through its optional functional
 compiled adapter, still stack each step before selecting output boundaries.
 `ModelCoreOptions(store_history=False)` discards the adopted output history.
 
-This is a fixed explicit driver. Adaptive, implicit, IMEX and stochastic solves
-do not use `fixed_loop`; unsupported selections raise. For a previously
+Adaptive and stochastic solves do not use `fixed_loop`; unsupported selections
+raise. For a previously
 discovered adaptive mesh use [adaptive replay](replay-provenance.md).
 Fixed solves do not create an `AdaptiveStepSchedule` or adaptive provenance.
 The FlepiMoP2 provider's prepared execution has its own loop configuration;
 this option configures `CoreSolver.run` directly.
 
+## Implicit and IMEX methods
+
+Implicit steps are large programs, so unrolling them makes compilation slow. With
+the scan, the traced program has the same size for any number of steps. Only the
+first step is traced separately.
+
+- **Steps.** Implicit and IMEX methods take one step per output interval.
+  `fixed_max_step` applies to explicit methods only.
+- **Operators.** The step size is a loop input, so it is traced. Use dense IMEX
+  operators, or a factory made with `make_stage_operator_factory`. SciPy sparse
+  operators cannot be used in a JAX scan.
+- **SDIRK2 convergence.** The run returns the same `NonlinearIntegrationDiagnostics`
+  as the unrolled loop. A scan cannot stop at a failed step: outside `jax.jit` it
+  raises `NonlinearIntegrationConvergenceError` after the last step, without
+  changing the stored state. Inside `jax.jit`, call `require_converged()` on the
+  returned diagnostics. `NewtonKrylovSolver` runs on NumPy only, so it cannot be
+  used in a JAX scan.
+- **Torch.** The [Torch compiled loop](torch-loop.md) has not been tested with
+  implicit methods.
+
 ## Provider configuration
 
 The FlepiMoP2 provider exposes `fixed_loop: auto|scan|unroll` for deterministic
-fixed explicit methods on ordinary and prepared flat, PyTree and block paths.
+fixed-step methods on ordinary and prepared flat, PyTree and block paths.
+Implicit and IMEX methods, which prepared execution does not support, run
+unrolled unless `auto` or `scan` is set.
 Its default is `null`: omitted controls preserve the existing specialized JAX
 scans and eager execution for other namespaces. `auto` makes that choice explicit;
 `scan` requires JAX arrays, while `unroll` selects Python stepping. Block layouts
@@ -60,8 +82,8 @@ For rematerialization use `fixed_loop: scan` with
 `RunConfig.fixed_checkpoint` and applied to provider scan bodies. The provider's
 existing `fixed_checkpoint: none|step|chunk` remains its separate flat DOPRI5
 policy. Combining the two controls, or asking for legacy checkpointing with
-`unroll`, raises at configuration. Adaptive, implicit, IMEX and stochastic modes
-reject explicit fixed-loop controls. See the
+`unroll`, raises at configuration. Adaptive and stochastic modes reject
+fixed-loop controls. See the
 [provider examples](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md).
 
 The provider already used JAX scans before these explicit controls were added.

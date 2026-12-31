@@ -103,7 +103,7 @@ Native buffers retain their namespace, dtype and computation graphs unless the A
 | `adaptive_replay` | Automatic, unrolled or compact frozen-schedule execution strategy. |
 | `replay_checkpoint` | Rematerialization policy for compact JAX adaptive replay; none, step or chunk. |
 | `fixed_checkpoint` | Legacy fixed DOPRI5 rematerialization enum, distinct from fixed_scan_checkpoint. |
-| `fixed_loop` | Optional auto/scan/unroll fixed explicit loop choice; None preserves legacy dispatch. |
+| `fixed_loop` | Optional auto/scan/unroll fixed-step loop choice; None preserves legacy dispatch. |
 | `fixed_scan_checkpoint` | Strict Boolean requesting JAX scan-body rematerialization; requires fixed_loop='scan'. |
 | `checkpoint_chunk_size` | Positive number of internal steps per rematerialization chunk. |
 | `schedule_tag` | Optional caller structural context tag; update for relevant external model/context changes. |
