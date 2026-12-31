@@ -8,8 +8,9 @@ versioning while the project remains pre-1.0.
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux
   differences are divided by each cell's inferred width, so the width-weighted
-  total is conserved. Uniform `dx` operators are unchanged; periodic
-  non-uniform grids are rejected.
+  total is conserved. Uniform `dx` operators are unchanged, except that a NumPy
+  float64 scalar `dx` no longer promotes a float32 result; periodic non-uniform
+  grids are rejected.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).

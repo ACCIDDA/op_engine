@@ -643,11 +643,16 @@ face. Three points matter when building a model on this operator:
   the distinction is only a constant factor, so it is easy to miss there.
 - **Boundary influx is divided by the first width.** A birth rate `B` enters as
   `dy[0]/dt += B / widths[0]`; the operator itself supplies zero inflow.
-- **End cells differ from trapezoidal weights.** `widths` gives the first and
-  last cells their full adjacent spacing, whereas trapezoidal quadrature over
-  the centers, including op_system's continuous-axis integrals, gives them half.
-  Interior weights agree. The operator conserves `widths @ y`, so a trapezoidal
-  total drifts slightly as mass moves through the end cells.
+- **End cells differ from trapezoidal weights.** The outer faces lie half a
+  spacing beyond the first and last centers, so `widths` gives each end cell its
+  full adjacent spacing. Trapezoidal quadrature over the centers gives it half;
+  op_system's `integrate_over` and default `apply_along` use trapezoidal weights.
+  The operator conserves `widths @ y`, which exceeds the trapezoidal total by
+  half the mass in each end cell. That can be several percent or more when the
+  last cell is wide. Use `widths` explicitly for totals and force-of-infection
+  denominators that must match the transported population, or keep the end
+  cells narrow. For op_system observables, declare them as the axis measure,
+  `measure: {kind: cell, weights: [...]}`.
 
 The scheme is first-order accurate, including across abrupt spacing changes,
 and is numerically diffusive on coarse cells. An explicit Euler step keeps

@@ -41,23 +41,25 @@ INITIAL = np.asarray([[4.0, 3.0, 2.0, 1.0, 0.5], [1.0, 0.0, 2.0, 0.0, 1.0]])
 TIMES = np.linspace(0.0, 1.0, 101)
 
 
-def _aging_system(bc: str = "absorbing") -> tuple[OpSystemSystem, AxisCollection]:
+def _aging_system(
+    bc: str = "absorbing", ages: np.ndarray = AGES
+) -> tuple[OpSystemSystem, AxisCollection]:
     """Build mortality and unit-speed aging for two locations.
 
     Returns:
         The compiled system and the axes that shape its state.
     """
-    labels = tuple(str(age) for age in AGES)
+    labels = tuple(str(age) for age in ages)
     axes = AxisCollection({
         "loc": Axis(name="loc", kind="categorical", size=2, labels=("a", "b")),
-        "age": Axis(name="age", kind="categorical", size=AGES.size, labels=labels),
+        "age": Axis(name="age", kind="categorical", size=ages.size, labels=labels),
     })
     system = OpSystemSystem(
         spec={
             "kind": "expr",
             "axes": [
                 {"name": "loc", "coords": ["a", "b"]},
-                {"name": "age", "type": "continuous", "coords": AGES.tolist()},
+                {"name": "age", "type": "continuous", "coords": ages.tolist()},
             ],
             "state": ["X[loc, age]"],
             "equations": {"X[loc, age]": "-mortality * X[loc, age]"},
@@ -176,6 +178,19 @@ def test_adaptive_aging_replays_its_frozen_schedule(method: SolverMethod) -> Non
         _states(discovered.trajectory), _reference(MORTALITY), atol=1e-4
     )
     np.testing.assert_array_equal(replayed.trajectory, discovered.trajectory)
+
+    moved = AGES.copy()
+    moved[-1] = 4.0
+    other, other_axes = _aging_system(ages=moved)
+    with pytest.raises(ValueError, match="schedule"):
+        engine.run_adaptive(
+            other,
+            TIMES,
+            {},
+            parameters,
+            model_state=other.model_state(other_axes),
+            schedule=discovered.schedule,
+        )
 
 
 def test_no_outflow_aging_conserves_width_weighted_population() -> None:

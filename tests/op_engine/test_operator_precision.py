@@ -105,6 +105,14 @@ def test_integer_reference_still_constructs_floating_operator(kind: str) -> None
     np.testing.assert_allclose(result, 0.4 * STENCILS[kind])
 
 
+def test_float64_scalar_dx_does_not_promote_float32_reference() -> None:
+    """Static geometry never overrides the reference precision."""
+    reference = np.ones(3, dtype=np.float32)
+    result = build_advection_matrix(3, np.float64(0.5), 1.0, reference=reference)
+    assert result.dtype == np.float32
+    np.testing.assert_array_equal(result, [[-2, 0, 0], [2, -2, 0], [0, 2, -2]])
+
+
 @pytest.mark.parametrize("backend", BACKENDS)
 @pytest.mark.parametrize("dtype", ["float32", "float64"])
 def test_nonuniform_advection_preserves_namespace_and_velocity_derivative(
