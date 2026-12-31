@@ -35,9 +35,11 @@ from another model does not make that model compatible.
 Live core adaptive discovery also records `rejected_attempts`, the number of
 rejected step attempts in each output interval, and `attempted_steps`, the
 accepted plus rejected attempts. Use them as the step-attempt cost axis for
-work-precision comparisons and controller tuning. Right-hand-side evaluations
-per attempt depend on the method, so derive that total from the method's stage
-count rather than from `step_sizes` alone. SDIRK2's nonlinear diagnostics
+work-precision comparisons and controller tuning. Right-hand-side evaluation
+totals are not recorded. They also depend on stage counts, step doubling, FSAL
+reuse and nonlinear iterations, so they cannot be derived from these fields
+alone (#361). When editing a recorded mesh with `dataclasses.replace`, pass
+`rejected_attempts=None`, because the old counts no longer describe it. SDIRK2's nonlinear diagnostics
 additionally record each attempt. Provider discovery paths that call the core
 solver, such as NumPy `run_adaptive`, keep these counts because
 `AdaptiveSchedule.from_core` wraps the core schedule unchanged. Only the
