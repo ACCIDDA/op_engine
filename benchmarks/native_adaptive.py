@@ -6,6 +6,7 @@ import cProfile
 import importlib.metadata
 import pstats
 import time
+from collections import Counter
 from dataclasses import asdict
 from typing import TYPE_CHECKING, cast
 
@@ -14,11 +15,47 @@ from array_api_compat import device
 
 from benchmarks.native_ensemble import load_backend, synchronize, to_host
 from op_engine import CoreSolver, ModelCore, array_namespace
-from op_engine.core_solver import AdaptiveConfig, DtControllerConfig, RunConfig
+from op_engine.core_solver import (
+    AdaptiveConfig,
+    AdaptiveStepSchedule,
+    DtControllerConfig,
+    RunConfig,
+)
 from op_engine.model_core import ModelCoreOptions
 
 if TYPE_CHECKING:
     from op_engine import Array, Scalar
+
+
+def _same_discovery(left: AdaptiveStepSchedule, right: AdaptiveStepSchedule) -> bool:
+    """Compare measured work as well as the mesh's numerical identity.
+
+    Returns:
+        Whether repeated discovery produced identical steps and work records.
+    """
+    return (
+        left == right
+        and left.rejected_attempts == right.rejected_attempts
+        and left.rhs_evaluations == right.rhs_evaluations
+    )
+
+
+def _validate_profile_work(
+    schedule: AdaptiveStepSchedule, *, attempts: int, rhs_calls: int
+) -> None:
+    """Require discovery metadata to match independent Python profiling.
+
+    Raises:
+        RuntimeError: If work is missing or disagrees with actual profiled calls.
+    """
+    if (
+        schedule.attempted_steps is None
+        or schedule.rhs_evaluations is None
+        or sum(schedule.attempted_steps) != attempts
+        or sum(schedule.rhs_evaluations) != rhs_calls
+    ):
+        msg = "Discovery counters disagree with independently profiled calls"
+        raise RuntimeError(msg)
 
 
 def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
@@ -57,7 +94,7 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         flow = rates * state[:, 0]
         return cast("Array", namespace.stack((-flow, flow), axis=1))
 
-    def execute() -> tuple[Array, tuple[tuple[float, ...], ...]]:
+    def execute() -> tuple[Array, AdaptiveStepSchedule]:
         core = ModelCore(
             size, 2, times, options=ModelCoreOptions(axis_names=("replicate", "state"))
         )
@@ -67,7 +104,7 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         synchronize(core.state_array, backend)
         assert core.state_array is not None  # noqa: S101 - internal solver invariant
         assert solver.last_adaptive_schedule is not None  # noqa: S101
-        return core.state_array, solver.last_adaptive_schedule.step_sizes
+        return core.state_array, solver.last_adaptive_schedule
 
     start = time.perf_counter()
     history, schedule = execute()
@@ -77,7 +114,7 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         start = time.perf_counter()
         history, repeated_schedule = execute()
         samples.append(time.perf_counter() - start)
-        if repeated_schedule != schedule:
+        if not _same_discovery(repeated_schedule, schedule):
             msg = "Adaptive warm repetition changed the accepted schedule"
             raise RuntimeError(msg)
     profiler = cProfile.Profile()
@@ -85,7 +122,7 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
     history, profiled_schedule = profiler.runcall(execute)
     profiled_seconds = time.perf_counter() - start
     host = to_host(history, backend)
-    if profiled_schedule != schedule or not np.allclose(
+    if not _same_discovery(profiled_schedule, schedule) or not np.allclose(
         host, reference, rtol=1e-5, atol=1e-8
     ):
         msg = "Profiled adaptive run failed schedule or analytic validation"
@@ -98,7 +135,7 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         "_profile_rhs",
     }
     rows = []
-    attempts = 0
+    calls: Counter[str] = Counter()
     for (filename, _line, name), (
         primitive,
         total,
@@ -114,9 +151,11 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
                 "self_seconds": own,
                 "cumulative_seconds": cumulative,
             })
-        if name == "_attempt_explicit_step":
-            attempts += total
-    accepted = sum(map(len, schedule))
+        calls[name] += total
+    attempts = calls["_attempt_explicit_step"]
+    rhs_calls = calls["_profile_rhs"]
+    accepted = sum(map(len, schedule.step_sizes))
+    _validate_profile_work(schedule, attempts=attempts, rhs_calls=rhs_calls)
     if attempts < accepted:
         msg = "Profiler did not observe all accepted step attempts"
         raise RuntimeError(msg)
@@ -146,7 +185,11 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         "adaptive_accepted_steps": accepted,
         "adaptive_attempted_steps": attempts,
         "adaptive_rejected_steps": attempts - accepted,
-        "accepted_step_sizes": schedule,
+        "adaptive_rhs_evaluations": rhs_calls,
+        "adaptive_rhs_evaluations_per_interval": schedule.rhs_evaluations,
+        "adaptive_rejected_steps_per_interval": schedule.rejected_attempts,
+        "work_measurement_phase": "one separately profiled eager discovery",
+        "accepted_step_sizes": schedule.step_sizes,
         "trajectory_max_absolute_error": float(np.max(np.abs(host - reference))),
         "python_profile_rows": sorted(rows, key=lambda row: str(row["function"])),
         "profile_contract": (

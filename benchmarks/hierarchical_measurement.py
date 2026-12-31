@@ -323,6 +323,11 @@ def run_case(args: Namespace) -> dict[str, object]:  # noqa: C901, PLR0912, PLR0
         "requested_minimum_steps": args.steps[0],
         "accepted_steps": sum(map(len, schedule.step_sizes)),
         "core_discovery_accepted_steps": sum(map(len, schedule.step_sizes)),
+        "core_discovery_rejected_steps_per_interval": schedule.rejected_attempts,
+        "core_discovery_rhs_evaluations_per_interval": schedule.rhs_evaluations,
+        "core_discovery_work_scope": (
+            "Producing eager core discovery only; excludes selected replay/AD work"
+        ),
         "output_times": OUTPUT_TIMES.tolist(),
         "dtype": "float64",
         "platform": "cpu",

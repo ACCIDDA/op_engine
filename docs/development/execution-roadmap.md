@@ -49,9 +49,9 @@ separate GPL provider boundaries.
 | Surface | Commitment |
 | --- | --- |
 | NumPy, JAX, CPU Torch | Retain required operation-specific CPU qualification, including shapes, float32/float64, namespaces and supported transforms. |
-| CuPy / CUDA | Next end-to-end qualification target; optional sparse adapters and skipped GPU tests do not qualify the full pipeline. |
+| CuPy / CUDA | Bounded historical core/statistical device receipts exist; current-source, new-operation and end-to-end qualification remain separate. Optional adapters and CPU skips do not qualify a device pipeline. |
 | SciPy and CuPy sparse operators | Explicit accelerator contracts, distinct from portable dense `linalg.solve`. |
-| `array-api-strict` | Useful additional conformance testing; not a replacement for native backend checks. |
+| `array-api-strict` | Test-only CPU conformance for fixed explicit kernels; standard revision, precision and extensions are explicit. Native AD/JIT/device checks remain separate. |
 | Dask, PyData/Sparse and other namespaces | Consumer-driven experiments until numerical and execution contracts are qualified. |
 | Metal, ROCm and TPU | Separate device/operation qualification; CPU and CUDA evidence do not imply support. |
 | xarray, Arrow/Parquet and Polars | Containers or interchange/table boundaries, not implicit solver namespaces. |
@@ -150,12 +150,17 @@ qualified from ordinary eager Torch and JAX constant-size scan graphs. Its cold
 forward/backward, warm and memory costs must guide explicit use; it does not
 change defaults or establish GPU/training performance.
 
-All further CuPy, JAX and Torch GPU execution is on maintainer hold, pending a
-workstation session. [Draft op_system #339](https://github.com/ACCIDDA/op_system/pull/339)
-contains the complete isolated setup, source selection, commands, case counts,
-receipt requirements and native-device gates. It stays draft and #182 stays open.
-Earlier A100 records remain historical evidence. No publication or application
-adoption is authorized by this engineering handoff.
+The workstation handoff in [op_system #339](https://github.com/ACCIDDA/op_system/pull/339)
+was completed on 23 October 2026: PR #339 merged and issue #182 closed after
+independent source/receipt review. The [compiler device receipt](https://github.com/ACCIDDA/op_system/blob/main/docs/guides/cupy.md#device-evidence)
+records exact compiler `271fd43d59874c3c910fe180252bb7108c3d52ee`, engine
+`76edf594f5d4462f9c359482378e662e58668234` and inference
+`713a2b76119e174dab75290eaf5bff9ffce63af6` revisions, isolated wheels and
+bounded Blackwell workstation cases. Earlier A100 records remain historical.
+These completed checks do not qualify later source revisions, new laws/solvers,
+training or an end-to-end application. Further device campaigns retain their
+separate hardware, scope and resource approval; this status correction starts no
+GPU run or consumer adoption.
 
 The [stochastic CPU measurements](../guides/stochastic-performance.md) now cover
 168 exact-replay-gated workers, a NumPy single-event optimization and a separate

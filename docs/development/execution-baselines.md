@@ -235,3 +235,54 @@ immutable development dependency pins and package versions are recorded. These
 are execution-choice comparisons: the provider already used scans by default.
 No production workload, GPU, statistical calibration or new default-path speedup
 is established by this control fix.
+
+## Shared phase and work ledger
+
+Use the existing harness records below as one cross-package ledger. Keep their
+native field names and attach the producing source/dependency record, case and
+attempt identifier when comparing rows. Unavailable measurements stay `null` or
+explicitly unavailable; they are not zero cost. No central executor or dashboard
+is required.
+
+| Phase | Existing record | Work and memory interpretation |
+| --- | --- | --- |
+| Compiler construction and evaluator layout | OP System `benchmarks.hierarchical_benchmark`: normalization and compilation samples, evaluator timings and `process_peak_rss_bytes` | Separate the first process sample from within-process cache reuse. Values/derivative agreement precedes comparisons. |
+| Optional native lowering and packing | OP System `benchmarks.numba_rhs`: `compile_spec_seconds`, `native_phases_seconds`, `first_parameter_packing_seconds`, `first_call_seconds`, `samples_seconds` | Keep packing and structured-result conversion alongside the flat RHS cost. Whole-process RSS includes optional compilation; warm RHS savings alone do not establish pipeline savings. |
+| Adaptive discovery | `benchmarks.native_adaptive`: `adaptive_accepted_steps`, `adaptive_attempted_steps`, `adaptive_rejected_steps`, `adaptive_rhs_evaluations` and per-interval fields | Counters describe one separately profiled eager discovery, including rejected work. Compare recorded RHS calls to independent Python profiling; overlapping profiler times are not additive kernel costs. |
+| Producing mesh for replay/AD | `benchmarks.hierarchical_measurement`: `core_discovery_seconds`, `core_discovery_*_per_interval` | Discovery work is separate from the selected replay, gradient or Hessian execution. A mesh's producing RHS counts are not replay or AD work. |
+| Selected solver and derivative execution | Same hierarchical worker: `trace_lower_seconds`, `compile_seconds`, `first_execution_seconds`, `warm_execution_seconds`, `solver_step_statistics` when supplied natively | Preserve identical-mesh versus live-adaptive targets and each solver's native work definition. `NonlinearIntegrationDiagnostics` and `NonlinearWorkDiagnostics` separately expose residual/JVP/inner linear solve evidence for qualified nonlinear paths; absence of those records is not zero nonlinear work. |
+| Simulation, likelihood and gradient | OP Infer `examples/benchmark_statistical_pipeline.py`: `backend_setup_seconds`, `setup_seconds`, `first_seconds`, `warm_seconds` | These are separate fresh-worker targets. First call combines JIT and execution; do not invent separate compile/execute measurements from that total. `memory_before`/`memory_after` and `xla_memory_analysis` have different scopes. |
+| Native adaptation and sampling | OP Infer `fit_nuts` with `collect_warmup=True`: `WarmupRecord.initialization_warmup_seconds` and `sampling_seconds` | The first combines initialization, compilation and warmup; sampling can also include compilation. Preserve adaptation statistics/warnings separately from retained draws. The default in-memory collector is not bounded in total draw memory; no timing or adequacy threshold is implied. |
+| Bank loading, NPE fitting and conditional sampling | OP Infer `examples/benchmark_npe_pipeline.py`: `phases`, `training_trace`, bank digests and training/validation identities | Retain bank generation/storage separately when measured; an existing fixed bank's load time is not simulation cost. Epoch, checkpoint, transfer and placement evidence must accompany any training comparison. |
+
+RHS calls count callback invocations, not scalar trajectories, FLOPs or device
+kernels. IMEX counts only the explicit RHS callback. Supplied Jacobian/JVP actions,
+operator construction and linear factorization are different work categories;
+do not add their counts to RHS calls or assume equal costs between methods.
+Compiled JAX provider discovery records logical RHS-stage evaluations in native
+integer carries, including startup probes and rejected trials. These are numerical
+stage counts, not Python trace calls or physical device kernel counts. Historical
+core/provider combinations without those fields and opaque custom nonlinear
+solvers can leave RHS counts unavailable; preserve that distinction from zero.
+
+A complete comparison joins records only after verifying the same numerical
+accuracy, statistical target, output/mesh policy and seed/input identities.
+Preserve planned-case denominators and failed/retried/censored attempt identities.
+Store bulk draws, trajectories and banks in compressed numeric artifacts; receipts
+carry checksums and references rather than duplicating those arrays in JSON.
+
+Record requested and observed CPU concurrency, affinity, host/process memory,
+measured device allocator peaks and explicit transfer directions/bytes when those
+are available. Device allocator peaks, process RSS and XLA buffer estimates are
+not interchangeable. A shared cgroup peak cannot be attributed to one phase or
+worker without isolation. Synchronize native work before stopping a timer and
+report whether setup/first-call/serialization is included. Missing transfer or
+device-memory instrumentation limits that comparison; do not infer it from host
+memory. Required CI checks correctness and record meaning, with no timing limits
+used as performance acceptance thresholds.
+
+See OP Infer's [pipeline protocol](https://github.com/ACCIDDA/op_infer/blob/main/docs/pipeline-performance.md)
+and [NPE protocol](https://github.com/ACCIDDA/op_infer/blob/main/docs/npe-performance.md)
+for their native phase boundaries. The existing 75-worker CPU/CUDA NPE pilot is
+historical evidence for its exact workloads, not a new campaign or an established
+end-to-end CUDA advantage.
