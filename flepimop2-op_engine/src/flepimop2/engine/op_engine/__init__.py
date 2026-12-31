@@ -1935,9 +1935,13 @@ def _jax_first_proposal(
     else:
         tableau = EXPLICIT_TABLEAUS.get(method.value)
         order = 1 if tableau is None else (tableau.embedded_order or tableau.order)
+        # Keep the probe before the first forcing jump, as in the step itself.
+        one_sided = _ForcingSchedule(config.forcing_breakpoints).rhs_for_step(
+            rhs, start, state
+        )
         first = jax.jit(
             lambda value: estimate(
-                rhs,
+                one_sided,
                 xp.asarray(start, dtype=state.dtype),
                 value,
                 order=order,

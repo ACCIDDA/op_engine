@@ -155,3 +155,67 @@ def test_compiled_discovery_keeps_tolerance_errors(jnp: Any) -> None:  # noqa: A
                 jnp, SolverMethod.HEUN, lambda _t, state: -20.0 * state, times, config
             )
         assert not isinstance(caught.value, core_solver.NonFiniteStepError)
+
+
+def _first_step(
+    jnp: Any,  # noqa: ANN401
+    rhs: Callable[[Any, Any], Any],
+    reduction: Any = "rms",  # noqa: ANN401
+    initial: Any = ((1.0,), (0.5,)),  # noqa: ANN401
+    **options: Any,  # noqa: ANN401
+) -> float:
+    """Return the compiled controller's starting step on ``[0, 1]``."""
+    config = RunConfig(
+        method="dopri5",
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(rtol=1e-4, atol=1e-7),
+        **options,
+    )
+    return float(
+        provider._jax_first_proposal(  # noqa: SLF001
+            rhs,
+            method=SolverMethod.DOPRI5,
+            start=0.0,
+            end=min((1.0, *config.forcing_breakpoints)),
+            state=jnp.asarray(initial),
+            config=config,
+            error_reduction=reduction,
+        )
+    )
+
+
+def test_starting_probe_stays_on_the_incoming_side_of_a_jump(jnp: Any) -> None:  # noqa: ANN401
+    """A probe as long as the first segment does not see the later forcing."""
+
+    def rhs(time: Any, state: Any) -> Any:  # noqa: ANN401
+        return -state * jnp.where(time >= 0.1, 200.0, 1e-4)
+
+    assert _first_step(jnp, rhs, forcing_breakpoints=(0.1,)) == pytest.approx(0.1)
+
+
+def test_starting_step_uses_the_error_reduction_and_limits(jnp: Any) -> None:  # noqa: ANN401
+    """Independent blocks use the largest component; ``dt_min`` still applies."""
+
+    def rhs(_time: Any, state: Any) -> Any:  # noqa: ANN401
+        return state * jnp.asarray([[-20.0], [0.0]])
+
+    rms, largest = (_first_step(jnp, rhs, name) for name in ("rms", "max"))
+    assert largest < 0.95 * rms
+    limits = DtControllerConfig(dt_min=0.5)
+    assert _first_step(jnp, rhs, dt_controller=limits) == pytest.approx(0.5)
+
+
+def test_non_finite_start_fails_on_the_first_attempt(jnp: Any) -> None:  # noqa: ANN401
+    """No shorter step is tried when the first derivative is already non-finite."""
+    config = RunConfig(
+        method="heun", adaptive=True, adaptive_cfg=AdaptiveConfig(dt_init=0.4)
+    )
+    with pytest.raises(core_solver.NonFiniteStepError) as caught:
+        _discover(
+            jnp,
+            SolverMethod.HEUN,
+            lambda _t, state: state * jnp.nan,
+            np.asarray([0.0, 1.0]),
+            config,
+        )
+    assert caught.value.step_size == pytest.approx(0.4)
