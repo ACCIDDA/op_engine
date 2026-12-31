@@ -8,16 +8,18 @@ versioning while the project remains pre-1.0.
 ## [0.11.0] - 2026-12-31
 
 This minor release adds upwind transport on non-uniform grids and opt-in solver
-controls and diagnostics. Existing solver defaults and numerical results are
-unchanged.
+controls and diagnostics. Solver defaults are unchanged. Existing results are
+unchanged except for the grid-uniformity and float32 `dx` cases noted below.
 
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux
   differences are divided by each cell's inferred width, so the width-weighted
   total is conserved. Uniform `dx` operators are unchanged, except that a NumPy
   float64 scalar `dx` no longer promotes a float32 result; periodic non-uniform
-  grids are rejected. Both builders now judge grid uniformity relative to the
-  coordinate scale, so very finely spaced non-uniform grids are recognized.
+  grids are rejected. Periodic boundaries in both builders now judge uniformity
+  relative to the coordinate magnitude and spacing, not by a fixed `1e-12`.
+  Periodic diffusion therefore raises `ValueError` on very finely spaced
+  non-uniform grids that it previously treated as uniform.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).
@@ -56,6 +58,7 @@ unchanged.
   bitwise unchanged and derivatives agree to floating-point roundoff. Adapters
   without `update`, including the Torch compiled adapter, keep the stacked path
   (#362).
+- Correct type annotations for NumPy's current stubs without runtime changes (#350).
 
 ## [0.10.2] - 2026-12-12
 

@@ -41,7 +41,9 @@ and record a commit when running source that has newer interfaces.
 | Inspect runnable source | [Examples](https://github.com/ACCIDDA/op_engine/blob/main/examples/README.md), [provider](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md) and [profiling recipes](https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/benchmarks/README.md) |
 
 Version 0.11.0 adds upwind transport on non-uniform grids, opt-in scaled Newton
-convergence, rejected-step counts and fixed-step stage checks. See the
+convergence, rejected-step counts, fixed-step stage checks and JAX fixed-step scans
+that keep only requested output rows. These controls do not qualify an application.
+See the
 [changelog](https://github.com/ACCIDDA/op_engine/blob/main/CHANGELOG.md). Earlier
 immutable documentation remains unchanged.
 

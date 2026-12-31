@@ -729,6 +729,9 @@ def test_axis_uniformity_is_relative_to_coordinate_scale() -> None:
     compile_axis(stored.tolist())
     with pytest.raises(ValueError, match="explicit wrap spacing"):
         compile_axis([0.0, 1e-13, 3e-13])
+    # A large offset does not hide spacings that differ by half.
+    with pytest.raises(ValueError, match="explicit wrap spacing"):
+        compile_axis([1e7, 1e7 + 1e-5, 1e7 + 2.5e-5, 1e7 + 3.5e-5])
 
 
 def test_periodic_advection_rejects_nonuniform_axis_coordinates() -> None:
