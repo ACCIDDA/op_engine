@@ -3264,12 +3264,15 @@ custom configuration is caller-owned rather than automatically fingerprinted.</p
 <code>step_converged</code>, <code>step_accepted</code>, and <code>step_sizes</code> describe attempted steps;
 rejected adaptive attempts remain present. <code>stages_per_step</code> maps the flattened
 stage fields back to each attempt. The stage fields include convergence flags,
-iteration/evaluation counts, and initial, final, and update RMS norms.</p>
+iteration/evaluation counts, and initial, final, and update RMS norms. With
+<code>NewtonConfig(convergence="scaled")</code>, <code>scaled_residual_norm</code> holds each stage's
+final weighted norm; otherwise it is <code>None</code>.</p>
 <p>Live adaptive integration may therefore finish successfully even though a
 rejected attempt has <code>step_converged=False</code>; the aggregate <code>converged</code> flag
 requires every accepted step to converge. <code>last_nonlinear_diagnostics</code> retains
 the most recent record, including after a fixed failure or exhausted rejection
-budget.</p>
+budget. It is assembled once when a run completes or fails; reading it earlier
+assembles the attempts made so far.</p>
 <p>Compiled replay cannot change its frozen mesh. Return its diagnostics from the
 transformed function, then call <code>diagnostics.require_converged()</code> outside the
 trace. A <code>NonlinearIntegrationConvergenceError</code> means the replayed state and
