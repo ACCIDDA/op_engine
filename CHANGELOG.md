@@ -5,6 +5,12 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+This minor release adds upwind transport on non-uniform grids and opt-in solver
+controls and diagnostics. Existing solver defaults and numerical results are
+unchanged.
+
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux
   differences are divided by each cell's inferred width, so the width-weighted
@@ -15,8 +21,8 @@ versioning while the project remains pre-1.0.
   The existing step result and disabled-path arithmetic are unchanged (#349).
 - Add opt-in strict RHS-component lower bounds at every evaluated fixed explicit
   stage. Report domain failures separately from nonfinite derivatives and retain
-  numerical state/FSAL outputs. The diagnostics tuple gains one trailing field;
-  checked-forward consumers must explicitly forward it (#353).
+  numerical state/FSAL outputs. Code written against the earlier development
+  form of `FixedStageDiagnostics` must forward its new trailing field (#353).
 - Record rejected step attempts per output interval in live core adaptive
   schedules as the optional trailing `AdaptiveStepSchedule.rejected_attempts`
   field, with derived `attempted_steps`. Accepted steps, numerics and dtypes are

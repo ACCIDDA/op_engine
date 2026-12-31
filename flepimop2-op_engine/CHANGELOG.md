@@ -5,6 +5,11 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+Require the matching `op-engine==0.11.0` core, published separately before
+the provider.
+
 - Compile typed `advection` and `transport` operators along non-uniform
   continuous axes for explicit, IMEX, adaptive and replayed execution. These
   axes were previously rejected. Uniform axes are unchanged. Transported states
