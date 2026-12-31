@@ -28,6 +28,21 @@ versioning while the project remains pre-1.0.
   only the provider's compiled JAX explicit adaptive discovery currently leaves
   them `None`, so availability depends on the backend. Manual and previously
   pickled schedules load with `None` (#356).
+- Add opt-in, keyword-only scale-aware Newton convergence,
+  `NewtonConfig(convergence="scaled")`, which accepts
+  `rms(r_i / (atol + rtol * |x_i|)) <= 1`. It avoids reporting roundoff-limited
+  stages of badly scaled states as nonconvergent. Add keyword-only
+  `NewtonConfig(early_exit=True)`, which returns the first converged update; at
+  least one update is always applied, and the dense solver rejects damping with
+  it, so stiff SDIRK gradients stay implicit.
+  Eager NumPy/Torch/CuPy stop and report the work actually performed; JAX and
+  Torch with a registered compiled loop adapter keep the full trip and mask
+  later updates with a finite identity solve. `NewtonKrylovSolver` inherits the
+  scaled test. Diagnostics gain `scaled_residual_norm`, which the convergence
+  error reports. Defaults, positional construction and SDIRK results are
+  unchanged. SDIRK Newton provenance names only non-default controls, so
+  default-configured schedules recorded earlier still replay. Qualification
+  runs the new dense Newton tests on NumPy, JAX and CPU Torch (#357).
 
 ## [0.10.2] - 2026-12-12
 

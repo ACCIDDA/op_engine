@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import cast
 
 import numpy as np
@@ -180,6 +181,67 @@ def test_live_adaptive_sdirk2_rejects_nonconvergence_then_recovers() -> None:
     assert np.all(np.asarray(diagnostics.stages_per_step) == 6)
     assert solver.last_adaptive_schedule is not None
     assert core.current_step == 1
+
+
+@pytest.mark.parametrize(
+    "newton",
+    [
+        NewtonConfig(max_iterations=6, atol=1e-13, convergence="scaled"),
+        NewtonConfig(max_iterations=6, atol=1e-13, early_exit=True),
+    ],
+)
+def test_changed_newton_convergence_controls_invalidate_schedule(
+    newton: NewtonConfig,
+) -> None:
+    """Replay rejects a mesh discovered with another Newton acceptance rule."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+    solver.run(_nonlinear_decay, config=_nonlinear_decay_config(adaptive=True))
+    schedule = solver.last_adaptive_schedule
+    assert schedule is not None
+    target = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    target.set_initial_state(np.asarray([[1.0]]))
+
+    with pytest.raises(ValueError, match="nonlinear_signature mismatch"):
+        CoreSolver(target).replay_adaptive_schedule(
+            _nonlinear_decay,
+            schedule,
+            config=_nonlinear_decay_config(adaptive=True, newton=newton),
+        )
+
+
+@pytest.mark.parametrize(
+    ("newton", "recorded"),
+    [
+        (NewtonConfig(), ("8", "1e-08", "1e-10", "1.0")),
+        (NewtonConfig(max_iterations=6, atol=1e-13), ("6", "1e-08", "1e-13", "1.0")),
+    ],
+)
+def test_default_newton_controls_replay_schedules_recorded_before_them(
+    newton: NewtonConfig, recorded: tuple[str, ...]
+) -> None:
+    """Signatures recorded on main at 3457cc3 still validate (#357)."""
+    signature = ("op_engine.nonlinear_solver.DenseNewtonSolver", *recorded)
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+    config = _nonlinear_decay_config(adaptive=True, newton=newton)
+    solver.run(_nonlinear_decay, config=config)
+    schedule = solver.last_adaptive_schedule
+    assert schedule is not None
+    assert schedule.provenance is not None
+    assert schedule.provenance.nonlinear_signature == signature
+    legacy = replace(
+        schedule,
+        provenance=schedule.provenance._replace(nonlinear_signature=signature),
+    )
+    target = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    target.set_initial_state(np.asarray([[1.0]]))
+
+    CoreSolver(target).replay_adaptive_schedule(_nonlinear_decay, legacy, config=config)
+
+    np.testing.assert_array_equal(target.get_current_state(), core.get_current_state())
 
 
 def test_adaptive_nonconvergence_honors_max_reject_without_state_change() -> None:

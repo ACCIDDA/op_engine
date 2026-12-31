@@ -10,7 +10,15 @@ from typing import Any
 import numpy as np
 import pytest
 
-from op_engine import CoreSolver, ModelCore, array_namespace, loop_ops
+from op_engine import (
+    CoreSolver,
+    DenseNewtonSolver,
+    ModelCore,
+    NewtonConfig,
+    NonlinearProblem,
+    array_namespace,
+    loop_ops,
+)
 from op_engine.core_solver import AdaptiveStepSchedule, RunConfig
 from op_engine.model_core import ModelCoreOptions
 from op_engine.torch_loop import torch_compile_loop_adapter
@@ -149,6 +157,71 @@ def test_torch_one_step_has_no_empty_adapter_call(
     final.sum().backward()
     assert initial.grad is not None
     np.testing.assert_allclose(final.detach().numpy(), 2 * initial.grad.numpy())
+
+
+def test_torch_compiled_newton_early_exit_masks_updates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A registered adapter masks Newton early exit for fullgraph Inductor (#357)."""
+    torch = _torch()
+    monkeypatch.setattr(loop_ops, "_LOOP_ADAPTERS", {})
+    loop_ops.register_loop_adapter(
+        array_namespace(torch.ones(1)).__name__, torch_compile_loop_adapter()
+    )
+    # |x**2 - 2| <= 1e-5 + 1e-4 * 0.25 first holds after the second update.
+    early = DenseNewtonSolver(
+        NewtonConfig(max_iterations=6, rtol=1e-4, atol=1e-5, early_exit=True)
+    )
+    immediate = DenseNewtonSolver(NewtonConfig(early_exit=True))
+
+    def square_root(parameter: Any) -> Any:  # noqa: ANN401
+        return early.solve(
+            NonlinearProblem(
+                residual=lambda value: value * value - parameter,
+                jacobian=lambda value: torch.reshape(2.0 * value, (1, 1)),
+            ),
+            torch.full((1,), 1.5, dtype=parameter.dtype),
+        )
+
+    def singular_root(parameter: Any) -> Any:  # noqa: ANN401
+        return immediate.solve(
+            NonlinearProblem(
+                residual=lambda x: x * x * (2.0 - x) - parameter,
+                jacobian=lambda x: torch.reshape(4.0 * x - 3.0 * x * x, (1, 1)),
+            ),
+            torch.ones(1, dtype=parameter.dtype),
+        )
+
+    def compiled(solve: Any) -> Any:  # noqa: ANN401
+        return torch.compile(
+            lambda parameter: solve(parameter).value[0],
+            backend="inductor",
+            fullgraph=True,
+            dynamic=False,
+        )
+
+    parameter = torch.tensor(2.0, dtype=torch.float64, requires_grad=True)
+    eager = square_root(parameter)
+    root = compiled(square_root)(parameter)
+    (gradient,) = torch.autograd.grad(root, parameter)
+    # From x0 = 1 the first update gives exactly x1 = p, a root at p = 0; masked
+    # updates would otherwise solve with the singular Jacobian at x1 = 0.
+    origin = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
+    selected = compiled(singular_root)(origin)
+    (slope,) = torch.autograd.grad(selected, origin)
+
+    # Two Newton maps x <- (x + p / x) / 2 from 1.5, differentiated by hand.
+    first = (1.5 + 2.0 / 1.5) / 2.0
+    second = (first + 2.0 / first) / 2.0
+    first_derivative = 1.0 / (2.0 * 1.5)
+    second_derivative = 0.5 * (first_derivative * (1.0 - 2.0 / first**2) + 1.0 / first)
+    assert eager.diagnostics.iterations == 6
+    assert bool(eager.diagnostics.converged)
+    np.testing.assert_allclose(eager.value.detach().numpy(), [second], rtol=1e-15)
+    np.testing.assert_allclose(root.item(), second, rtol=1e-15)
+    np.testing.assert_allclose(gradient.item(), second_derivative, rtol=1e-12)
+    assert selected.item() == 0.0
+    assert slope.item() == 1.0
 
 
 def test_torch_rejects_unsupported_bounds_dtypes_and_inputs() -> None:

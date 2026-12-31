@@ -906,7 +906,9 @@
       "definition": "op_engine.nonlinear_solver.NewtonConfig",
       "fields": [
         "atol",
+        "convergence",
         "damping",
+        "early_exit",
         "max_iterations",
         "rtol"
       ],
@@ -928,7 +930,9 @@
         "armijo",
         "atol",
         "backtrack_factor",
+        "convergence",
         "damping",
+        "early_exit",
         "linear_options",
         "max_backtracks",
         "max_iterations",
@@ -1169,6 +1173,7 @@
         "linear_solves",
         "residual_evaluations",
         "residual_norm",
+        "scaled_residual_norm",
         "step_norm",
         "termination"
       ],
@@ -5006,7 +5011,9 @@
         "armijo",
         "atol",
         "backtrack_factor",
+        "convergence",
         "damping",
+        "early_exit",
         "linear_options",
         "max_backtracks",
         "max_iterations",
@@ -5149,7 +5156,9 @@
       "definition": "op_engine.nonlinear_solver.NewtonConfig",
       "fields": [
         "atol",
+        "convergence",
         "damping",
+        "early_exit",
         "max_iterations",
         "rtol"
       ],
@@ -5249,6 +5258,7 @@
         "linear_solves",
         "residual_evaluations",
         "residual_norm",
+        "scaled_residual_norm",
         "step_norm",
         "termination"
       ],
