@@ -43,12 +43,12 @@ A frozen grid discovered at one parameter also needs off-anchor checks.
 ## Reproduce the figure
 
 Use development source containing these recipes, managed Python 3.12, the
-`diffrax` extra and `op-system==0.12.0`. Retain the source commit alongside
+`diffrax` extra and `op-system==0.13.0`. Retain the source commit alongside
 `pip freeze`; package version alone does not identify a development checkout.
 
 ```sh
 uv sync --dev --extra diffrax
-uv pip install 'op-system==0.12.0'
+uv pip install 'op-system==0.13.0'
 JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   uv run --no-sync python -m benchmarks.compiled_adaptive --directory NEW
 uv run --no-sync python -m benchmarks.plot_equilibrium NEW equilibrium-errors.svg
