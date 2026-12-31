@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import pytest
+from array_api_compat import array_namespace
 from scipy.sparse import csr_matrix
 
 from op_engine import CoreSolver, ModelCore, loop_ops
@@ -119,19 +120,47 @@ def test_scanned_imex_replay_accepts_traced_steps(
 
 
 def test_stage_factory_edge_inputs(jax: Any) -> None:  # noqa: ANN401
-    """SciPy operators need host steps; host steps must be finite."""
+    """SciPy operators need concrete steps; host steps must be finite."""
     context = StageOperatorContext(t=0.0, y=np.ones((2, 1)))
     sparse = make_stage_operator_factory(lambda _ctx: csr_matrix(OPERATOR))
     left, right = sparse(0.1, 1.0, context)
     assert isinstance(left, csr_matrix)
     assert isinstance(right, csr_matrix)
-    with pytest.raises(TypeError, match="host step size"):
+    with pytest.raises(TypeError, match="concrete step size"):
         jax.jit(lambda dt: sparse(dt, 1.0, context)[0])(0.1)
     dense = make_stage_operator_factory(
         lambda _ctx: cast("Any", jax.numpy.asarray(OPERATOR))
     )
     with pytest.raises(ValueError, match="finite"):
         dense(float("inf"), 1.0, context)
+    scalar = make_stage_operator_factory(lambda _ctx: cast("Any", np.float64(1.0)))
+    with pytest.raises(TypeError, match="base_builder"):
+        scalar(0.1, 1.0, context)
+
+
+@pytest.mark.parametrize("backend", ["jax.numpy", "torch"])
+def test_sparse_factory_reads_concrete_backend_steps(backend: str) -> None:
+    """A concrete backend scalar gives the same CSR operators as a float."""
+    xp = pytest.importorskip(backend)
+    context = StageOperatorContext(t=0.0, y=np.ones((2, 1)))
+    factory = make_stage_operator_factory(
+        lambda _ctx: csr_matrix(OPERATOR), scheme="trapezoidal"
+    )
+    # A power of two is the same number in float32 and float64.
+    actual = factory(cast("Any", xp.asarray(0.125)), 1.0, context)
+    for native, host in zip(actual, factory(0.125, 1.0, context), strict=True):
+        assert isinstance(native, csr_matrix)
+        np.testing.assert_array_equal(native.toarray(), np.asarray(host.todense()))
+
+
+def test_numpy_operator_keeps_a_float32_traced_solve(jax: Any) -> None:  # noqa: ANN401
+    """A float64 NumPy operator is cast to the traced step's precision."""
+    context = StageOperatorContext(t=0.0, y=np.ones((2, 1)))
+    factory = make_stage_operator_factory(lambda _ctx: OPERATOR)
+    left, right = jax.jit(lambda dt: factory(dt, 1.0, context))(
+        jax.numpy.asarray(0.1, dtype="float32")
+    )
+    assert left.dtype == right.dtype == "float32"
 
 
 REPLAY_METHODS = ("euler", "rk4", "dopri5", "trapezoidal", "ros2")
@@ -226,6 +255,54 @@ def test_fixed_implicit_steps_skip_the_unused_estimate(
         history.append((2.0 * history[-1] - 0.5 * history[-2]) / 1.6)
     expected = (0.95 / 1.05) ** 10 if method == "trapezoidal" else history[-1]
     assert float(core.get_current_state()[0, 0]) == pytest.approx(expected, rel=1e-6)
+
+
+@pytest.mark.parametrize("loop", ["unroll", "scan"])
+def test_trapezoidal_replay_skips_the_unused_estimate(
+    loop: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each replayed step evaluates one right-hand side and one Jacobian."""
+
+    def scan(body: Any, carry: Any, inputs: Any) -> tuple[Any, None]:  # noqa: ANN401
+        for item in zip(*inputs, strict=True):
+            carry, _ = body(carry, item)
+        return carry, None
+
+    def update(buffer: Any, index: Any, value: Any) -> Any:  # noqa: ANN401
+        result = buffer.copy()
+        result[int(index)] = value
+        return result
+
+    monkeypatch.setattr(
+        loop_ops,
+        "_LOOP_ADAPTERS",
+        {array_namespace(np.ones(1)).__name__: LoopAdapter(scan=scan, update=update)},
+    )
+    calls = {"rhs": 0, "jacobian": 0}
+
+    def rhs(_time: float, state: Any) -> Any:  # noqa: ANN401
+        calls["rhs"] += 1
+        return -state
+
+    def jacobian(_time: float, _state: Any) -> Any:  # noqa: ANN401
+        calls["jacobian"] += 1
+        return -np.ones((1, 1))
+
+    core = ModelCore(1, 1, np.asarray([0.0, 0.5, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    CoreSolver(core).replay_adaptive_schedule(
+        rhs,
+        AdaptiveStepSchedule(
+            output_times=(0.0, 0.5, 1.0), step_sizes=((0.25, 0.25), (0.5,))
+        ),
+        config=RunConfig(
+            method="trapezoidal",
+            adaptive=True,
+            jacobian=jacobian,
+            replay_loop=cast("Any", loop),
+        ),
+    )
+    assert calls == {"rhs": 3, "jacobian": 3}
 
 
 def test_adaptive_trapezoidal_still_estimates_its_error() -> None:

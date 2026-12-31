@@ -46,7 +46,7 @@ default, runtime dependency, supported model class or qualification result.
 
 ## Published package combinations
 
-Engine release metadata select 0.10.2. System 0.12.0 remains the selected
+Engine release metadata select 0.11.0. System 0.12.0 remains the selected
 published compatibility baseline for this guide; it is not a statement of the
 current system source version. Matching providers pin their respective cores
 exactly. Check the distribution histories for publication availability. The numerical fixture below intentionally
