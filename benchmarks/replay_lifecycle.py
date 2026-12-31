@@ -217,7 +217,7 @@ def run(directory: Path) -> None:  # noqa: C901, PLR0914, PLR0915 -- retained se
     plan = {
         "source_sha256": hashlib.sha256(source).hexdigest(),
         "engine_sources": engine_sources,
-        "engine_import_path": str(runtime_root),
+        "engine_import_path": "/".join(runtime_root.parts[-2:]),
         "devices": [device.platform for device in jax.devices()],
         "rates": RATES,
         "policies": POLICIES,

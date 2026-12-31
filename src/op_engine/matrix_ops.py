@@ -336,9 +336,10 @@ def _require_uniform_periodic(
         ValueError: If the center spacings are not uniform.
     """
     # Differencing rounds in proportion to coordinate magnitude, not spacing. The
-    # allowance also covers coordinates stored to about 12 significant digits.
+    # allowance also covers coordinates stored to 12 decimals or digits, but
+    # never exceeds a millionth of the spacing it is compared with.
     magnitude = 0.0 if grid is None else float(np.max(np.abs(np.asarray(grid))))
-    rounding = 1e-12 * magnitude
+    rounding = min(1e-12 * max(1.0, magnitude), 1e-6 * abs(float(spacings[0])))
     if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=rounding):
         msg = (
             f"periodic {operator} on a non-uniform grid requires an explicit "

@@ -23,6 +23,7 @@ from op_engine.core_solver import (
     RunConfig,
     initial_step_size,
 )
+from op_engine.impulses import StateImpulse
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -371,3 +372,257 @@ def test_finite_exhaustion_keeps_its_own_errors() -> None:
             dt_controller=DtControllerConfig(dt_min=0.5),
         )
     assert not isinstance(underflow.value, NonFiniteStepError)
+
+
+def test_torch_gradient_run_passes_host_times() -> None:
+    """Time lookups on the host work, as they do in ordinary explicit steps."""
+    torch = pytest.importorskip("torch")
+    rate = torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
+    times = np.asarray([0.0, 1.0, 2.0])
+    core = ModelCore(1, 1, times)
+    core.set_initial_state(rate * torch.ones((1, 1), dtype=torch.float64))
+    table = np.asarray([1.0, 2.0])
+
+    def rhs(time: float, y: Any) -> Any:  # noqa: ANN401
+        return -float(np.interp(time, [0.0, 2.0], table)) * rate * y
+
+    CoreSolver(core).run(
+        rhs, config=RunConfig(method="dopri5", adaptive=True, adaptive_cfg=TIGHT)
+    )
+    final = core.get_current_state()[0, 0]
+    cast("Any", final).backward()
+    # y(2) = k * exp(-3 k), so the derivative at k = 1 is -2 * exp(-3).
+    assert float(final) == pytest.approx(np.exp(-3.0), rel=1e-5)
+    assert float(cast("Any", rate.grad)) == pytest.approx(-2.0 * np.exp(-3.0), rel=1e-5)
+
+
+@pytest.mark.parametrize("method", ["heun", "implicit-euler", "sdirk2"])
+def test_steps_add_up_at_a_large_time_offset(xp: Any, method: str) -> None:  # noqa: ANN401
+    """Recorded steps match the clock where its resolution is about 1e-10."""
+    solver = _solve(
+        xp,
+        method,
+        lambda _t, y: -3.0 * y,
+        1.0,
+        738_000.0 + np.asarray([0.0, 0.7, 1.1]),
+        slope=lambda y: -3.0 * xp.ones_like(y),
+        adaptive=AdaptiveConfig(rtol=1e-5, atol=1e-8),
+    )
+    schedule = _schedule(solver)
+    for left, right, steps in zip(
+        schedule.output_times[:-1],
+        schedule.output_times[1:],
+        schedule.step_sizes,
+        strict=True,
+    ):
+        assert len(steps) > 10
+        assert sum(steps) == right - left
+
+
+@pytest.mark.parametrize("method", ["heun", "implicit-euler", "ros2", "sdirk2"])
+def test_steps_land_exactly_on_output_times(xp: Any, method: str) -> None:  # noqa: ANN401
+    """Rounding in ``t + (t1 - t)`` never adds a sliver step."""
+    start, end = 0.13, 1.7
+    assert start + (end - start) < end
+    solver = _solve(
+        xp,
+        method,
+        lambda _t, y: 0.0 * y,
+        1.0,
+        [start, end],
+        slope=lambda y: 0.0 * y,
+        adaptive=AdaptiveConfig(dt_init=5.0),
+    )
+    assert len(_schedule(solver).step_sizes[0]) == 1
+
+
+def test_starting_step_respects_controller_limits() -> None:
+    """``dt_min`` and ``dt_max`` bound the estimate and ``dt_init``."""
+
+    def first(controller: DtControllerConfig, dt_init: float | None = None) -> float:
+        solver = _solve(
+            np,
+            "heun",
+            lambda _t, y: -y,
+            1.0,
+            [0.0, 1.0],
+            slope=operator.neg,
+            adaptive=AdaptiveConfig(rtol=1e-3, atol=1e-6, dt_init=dt_init),
+            dt_controller=controller,
+        )
+        return _schedule(solver).step_sizes[0][0]
+
+    free = first(DtControllerConfig())
+    assert 0.001 < free < 0.01
+    assert first(DtControllerConfig(dt_max=0.001)) == pytest.approx(0.001)
+    assert first(DtControllerConfig(dt_max=0.001), 0.5) == pytest.approx(0.001)
+    assert first(DtControllerConfig(dt_min=0.01)) == pytest.approx(0.01)
+
+
+@pytest.mark.parametrize("kind", ["forcing", "impulse"])
+def test_starting_probe_scales_with_the_first_segment(kind: str) -> None:
+    """A flat start probes 1e-6 of the distance to the first jump."""
+    seen: list[float] = []
+
+    def rhs(time: float, y: Any) -> Any:  # noqa: ANN401
+        seen.append(float(time))
+        return 0.0 * y
+
+    options: dict[str, Any] = (
+        {"forcing_breakpoints": (0.1,)}
+        if kind == "forcing"
+        else {
+            "impulses": (StateImpulse(0.1, lambda _t, state: state),),
+            "replay_model_id": "flat",
+        }
+    )
+    _solve(np, "heun", rhs, 1.0, [0.0, 1.0], slope=lambda y: 0.0 * y, **options)
+    assert seen[1] == pytest.approx(1e-7, rel=1e-6)
+
+
+def test_impulse_discards_the_reusable_stage() -> None:
+    """Dormand--Prince re-evaluates the derivative after a state jump."""
+    solver = _solve(
+        np,
+        "dopri5",
+        lambda _t, y: -y,
+        1.0,
+        [0.0, 1.0, 2.0],
+        slope=operator.neg,
+        adaptive=AdaptiveConfig(rtol=1e-8, atol=1e-10),
+        impulses=(StateImpulse(1.0, lambda _t, state: state + 10.0),),
+        replay_model_id="jump",
+    )
+    expected = np.exp(-2.0) + 10.0 * np.exp(-1.0)
+    assert _final(solver) == pytest.approx(expected, rel=1e-7)
+
+
+def test_rejection_reuses_the_first_stage() -> None:
+    """A shorter retry starts from the same state and derivative."""
+    times: list[float] = []
+
+    def rhs(time: float, y: Any) -> Any:  # noqa: ANN401
+        times.append(float(time))
+        return -y
+
+    solver = _solve(
+        np,
+        "heun",
+        rhs,
+        1.0,
+        [0.0, 1.0],
+        slope=operator.neg,
+        adaptive=AdaptiveConfig(rtol=1e-6, atol=1e-9, dt_init=1.0),
+    )
+    rejected = _schedule(solver).rejected_attempts
+    assert rejected is not None
+    assert rejected[0] > 0
+    assert times.count(0.0) == 1
+
+
+@pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")
+def test_sdirk_names_only_the_non_finite_start_component(xp: Any) -> None:  # noqa: ANN401
+    """A non-finite state fails at once, before the solve spreads it."""
+    core = ModelCore(2, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(xp.asarray([[float("nan")], [1.0]], dtype=xp.float64))
+    calls = []
+
+    def rhs(time: float, y: Any) -> Any:  # noqa: ANN401
+        calls.append(time)
+        return -y
+
+    config = RunConfig(
+        method="sdirk2",
+        adaptive=True,
+        nonlinear=NonlinearMethodConfig(
+            rhs_jacobian=lambda _t, y: -xp.eye(2, dtype=y.dtype)
+        ),
+    )
+    with pytest.raises(NonFiniteStepError) as caught:
+        CoreSolver(core).run(rhs, config=config)
+    assert caught.value.components == (0,)
+    assert len(calls) < 100
+
+
+@pytest.mark.parametrize("method", ["heun", "sdirk2"])
+@pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")
+def test_smallest_allowed_step_reports_non_finite_components(method: str) -> None:
+    """Reaching ``dt_min`` names the components when the step is non-finite."""
+
+    def rhs(time: float, y: Any) -> Any:  # noqa: ANN401
+        return y * (float("nan") if time > 0.0 else -1.0)
+
+    with pytest.raises(NonFiniteStepError) as caught:
+        _solve(
+            np,
+            method,
+            rhs,
+            1.0,
+            [0.0, 1.0],
+            slope=operator.neg,
+            adaptive=AdaptiveConfig(dt_init=0.5),
+            dt_controller=DtControllerConfig(dt_min=0.2),
+        )
+    assert caught.value.components == (0,)
+    assert caught.value.step_size >= 0.2
+
+
+def test_sdirk_starting_step_uses_its_controller_order() -> None:
+    """The estimate for SDIRK2 is the order-2 estimate."""
+    solver = _solve(
+        np,
+        "sdirk2",
+        lambda _t, y: -2.0 * y,
+        1.0,
+        [0.0, 10.0],
+        slope=lambda y: -2.0 * np.ones_like(y),
+        adaptive=AdaptiveConfig(rtol=0.0, atol=1e-3),
+    )
+    expected = initial_step_size(
+        lambda _t, y: cast("Any", -2.0 * cast("Any", y)),
+        0.0,
+        cast("Any", np.asarray([[1.0]])),
+        order=2,
+        max_step=10.0,
+        rtol=0.0,
+        atol=1e-3,
+    )
+    assert _schedule(solver).step_sizes[0][0] == pytest.approx(
+        float(cast("Any", expected)), rel=1e-12
+    )
+
+
+def test_zero_tolerance_scale_keeps_the_numpy_warning() -> None:
+    """``0 / 0`` from ``atol=0`` and a zero component is still visible."""
+    core = ModelCore(2, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0], [0.0]]))
+    config = RunConfig(
+        method="heun", adaptive=True, adaptive_cfg=AdaptiveConfig(rtol=1e-3, atol=0.0)
+    )
+    with (
+        pytest.warns(RuntimeWarning, match="invalid value"),
+        pytest.raises(RuntimeError, match="rejected"),
+    ):
+        CoreSolver(core).run(lambda _t, y: cast("Any", -cast("Any", y)), config=config)
+
+
+def test_rounding_to_the_clock_is_not_a_shortened_step() -> None:
+    """A step rounded down by 1e-11 may still propose a shorter successor.
+
+    On ``y' = 2 (t - t0)`` the Euler error norm is ``50 h**2``: a first step of about
+    0.14 is accepted and the next should be ``0.9 / sqrt(50)``.
+    """
+    offset = 738_000.0
+    first = next(h for h in (0.14, 0.139, 0.138) if (offset + h) - offset < h)
+    solver = _solve(
+        np,
+        "euler",
+        lambda t, y: 2.0 * (t - offset) + 0.0 * y,
+        0.0,
+        [offset, offset + 1.0],
+        slope=lambda y: 0.0 * y,
+        adaptive=AdaptiveConfig(rtol=0.0, atol=1e-2, dt_init=first),
+    )
+    steps = _schedule(solver).step_sizes[0]
+    assert steps[0] == pytest.approx(first, abs=1e-9)
+    assert steps[1] == pytest.approx(0.9 / np.sqrt(50.0), rel=1e-6)
