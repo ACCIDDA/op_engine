@@ -38,7 +38,7 @@
     "thinning_ssa.py": "368f9781c8fe96ce7a0567a358d2d6ea35d4627680fbb125154aeda74a2a723c",
     "torch_loop.py": "4882b07fdd784de0dd7f7b523b7ac026d2dfc8de2190c883c1e3bed29a34b806"
   },
-  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op_engine-362-scan/src/op_engine",
+  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op_engine-release-0.11.0/src/op_engine",
   "devices": [
     "cpu"
   ],
@@ -69,10 +69,10 @@
   "accuracy_limit": 2e-06,
   "python": "3.12.14",
   "versions": {
-    "op-engine": "0.10.2",
+    "op-engine": "0.11.0",
     "jax": "0.12.2",
     "jaxlib": "0.12.2",
-    "numpy": "2.5.5",
+    "numpy": "2.6.0",
     "scipy": "1.18.1"
   },
   "scope": "manufactured CPU; imports excluded; shared process",
