@@ -1008,7 +1008,8 @@ def _make_core(times: np.ndarray, y0: Array) -> ModelCore:
         options=ModelCoreOptions(
             other_axes=(),
             store_history=True,
-            dtype=cast("DTypeLike", y0.dtype),
+            # Torch dtypes are not NumPy dtypes, but share their names.
+            dtype=np.dtype(str(y0.dtype).removeprefix("torch.")),
         ),
     )
     xp = _namespace_of(y0)

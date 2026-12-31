@@ -39,6 +39,8 @@ versioning while the project remains pre-1.0.
   trapezoidal replay, saving one right-hand side, Jacobian and linear solve per
   step. States are unchanged. Implicit Euler and TR-BDF2 are not affected, because
   their accepted state uses the estimate's half steps (#364).
+- Support `forcing_breakpoints` in fixed scans through the compiled Torch loop
+  adapter, which previously failed to trace them (#374).
 
 ## [0.11.0] - 2026-12-31
 
