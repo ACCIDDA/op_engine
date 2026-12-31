@@ -107,7 +107,7 @@ The factory does not accept or silently translate an OP Engine `RunConfig`.
 The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
 array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.12.0.
-Run `python scripts/qualify_backend.py jax --diffrax`; @@N@@ selected cases must
+Run `python scripts/qualify_backend.py jax --diffrax`; 48 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
 blocked, including an actionable missing-extra error.
