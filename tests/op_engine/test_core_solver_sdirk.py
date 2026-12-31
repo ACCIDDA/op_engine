@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import cast
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import pytest
@@ -18,6 +18,7 @@ from op_engine import (
     NonlinearIntegrationConvergenceError,
     NonlinearIntegrationDiagnostics,
     NonlinearMethodConfig,
+    core_solver,
 )
 from op_engine.core_solver import (
     AdaptiveConfig,
@@ -25,6 +26,9 @@ from op_engine.core_solver import (
     RunConfig,
 )
 from op_engine.model_core import ModelCoreOptions
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def _nonlinear_decay_config(
@@ -152,6 +156,106 @@ def test_fixed_eager_nonconvergence_raises_without_advancing_state() -> None:
     assert diagnostics is not None
     assert not bool(diagnostics.converged.item())
     assert np.array_equal(diagnostics.step_accepted, [False])
+
+
+@pytest.mark.parametrize("n_steps", [4, 40])
+@pytest.mark.parametrize("adaptive", [False, True])
+def test_sdirk2_assembles_diagnostics_once_per_run(
+    n_steps: int, monkeypatch: pytest.MonkeyPatch, *, adaptive: bool
+) -> None:
+    """Collection passes do not grow with the number of attempted steps (#363)."""
+    collected: list[int] = []
+    original = core_solver._collect_nonlinear_diagnostics  # noqa: SLF001
+
+    def counted(
+        reference: Array, records: Sequence[Any], *, complete: bool
+    ) -> NonlinearIntegrationDiagnostics:
+        collected.append(len(records))
+        return original(reference, records, complete=complete)
+
+    monkeypatch.setattr(core_solver, "_collect_nonlinear_diagnostics", counted)
+    core = ModelCore(1, 1, np.linspace(0.0, 1.0, n_steps + 1))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+
+    diagnostics = solver.run(
+        _nonlinear_decay, config=_nonlinear_decay_config(adaptive=adaptive)
+    )
+
+    assert diagnostics is not None
+    assert solver.last_nonlinear_diagnostics is diagnostics
+    assert collected == [diagnostics.step_accepted.shape[0]]
+    assert collected[0] >= n_steps
+
+
+def test_unfinished_sdirk2_record_is_readable_during_and_after_a_failed_run() -> None:
+    """Reads see every completed attempt, and a callback error keeps them."""
+    core = ModelCore(1, 1, np.linspace(0.0, 1.0, 5))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+    seen: list[int] = []
+
+    def rhs(time: float, state: Array) -> Array:
+        record = solver.last_nonlinear_diagnostics
+        seen.append(0 if record is None else record.step_accepted.shape[0])
+        assert record is None or not bool(record.converged.item())
+        if time > 0.5:
+            msg = "stop in the third step"
+            raise LookupError(msg)
+        return _nonlinear_decay(time, state)
+
+    with pytest.raises(LookupError):
+        solver.run(rhs, config=_nonlinear_decay_config())
+
+    assert sorted(set(seen)) == [0, 1, 2]
+    record = solver.last_nonlinear_diagnostics
+    assert record is not None
+    np.testing.assert_array_equal(record.step_sizes, [0.25, 0.25])
+    np.testing.assert_array_equal(record.stages_per_step, [2, 2])
+    assert not bool(record.converged.item())
+    assert solver.last_nonlinear_diagnostics is record
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
+@pytest.mark.parametrize("path", ["fixed", "adaptive", "replay"])
+def test_scaled_residual_norms_are_collected_per_stage(backend: str, path: str) -> None:
+    """Each stage reports its weighted norm; residual mode reports none (#370)."""
+    module = {"numpy": "numpy", "jax": "jax.numpy", "torch": "torch"}[backend]
+    xp = pytest.importorskip(module)
+
+    def run(newton: NewtonConfig) -> tuple[NonlinearIntegrationDiagnostics, Array]:
+        config = _nonlinear_decay_config(adaptive=path != "fixed", newton=newton)
+
+        def prepared() -> tuple[ModelCore, CoreSolver]:
+            core = ModelCore(1, 1, np.asarray([0.0, 0.5, 1.0]))
+            core.set_initial_state(xp.asarray([[1.0]], dtype=xp.float32))
+            return core, CoreSolver(core)
+
+        core, solver = prepared()
+        diagnostics = solver.run(_nonlinear_decay, config=config)
+        if path == "replay":
+            schedule = solver.last_adaptive_schedule
+            assert schedule is not None
+            core, solver = prepared()
+            diagnostics = solver.replay_adaptive_schedule(
+                _nonlinear_decay, schedule, config=config
+            )
+        assert diagnostics is not None
+        return diagnostics, core.get_current_state()
+
+    scaled, state = run(NewtonConfig(rtol=1e-3, atol=1e-3, convergence="scaled"))
+    default, _ = run(NewtonConfig(rtol=1e-3, atol=1e-3))
+
+    norms = scaled.scaled_residual_norm
+    assert norms is not None
+    assert default.scaled_residual_norm is None
+    assert norms.shape == scaled.residual_norm.shape
+    assert norms.dtype == state.dtype
+    # The state decays from 1 to about 1/2, so each stage scale
+    # 1e-3 * (1 + |Y|) lies between 1.4e-3 and 2.1e-3.
+    residual = np.asarray(scaled.residual_norm)
+    assert np.all(np.asarray(norms) <= residual / 1.4e-3)
+    assert np.all(np.asarray(norms) >= residual / 2.1e-3)
 
 
 def test_live_adaptive_sdirk2_rejects_nonconvergence_then_recovers() -> None:
