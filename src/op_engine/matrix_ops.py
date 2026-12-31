@@ -988,7 +988,7 @@ def build_trapezoidal_operators(
 
 def _ensure_operator_type(op: object) -> Operator:
     if issparse(op):
-        return cast("SparseOperator", op.tocsr())
+        return cast("SparseOperator", cast("Any", op).tocsr())
     if not isinstance(op, np.ndarray):
         try:
             _namespace_of(op)
