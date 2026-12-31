@@ -18,13 +18,13 @@ figures, interpreted results and reproducible numerical controls.
 | Use compiled adaptive execution | [Optional Diffrax boundary](guides/diffrax.md) |
 | Compare numerical costs | [Backend measurements](guides/backends.md) and [hierarchical measurements](guides/hierarchical-measurements.md) |
 
-Core/provider release metadata select 0.10.2, adding qualification and
-documentation for existing runtime APIs. Check each distribution history for
+Core/provider release metadata select 0.11.0, adding non-uniform
+upwind transport and opt-in solver controls and diagnostics. Check each distribution history for
 publication availability; source metadata alone is not proof of publication.
 
 Choose `latest` for the published release, an immutable numeric version for a
 specific release, or `dev` for public `main`. New development guides can describe
-interfaces and checks added after 0.10.1. Navigation separates deterministic
+interfaces and checks added after 0.11.0. Navigation separates deterministic
 execution, accuracy/derivatives, spatial/stochastic models, qualification and
 measurement, contributor material and API reference.
 
