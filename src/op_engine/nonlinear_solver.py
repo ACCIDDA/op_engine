@@ -101,7 +101,9 @@ class NewtonConfig:
         early_exit: Keyword-only. Return the first updated iterate that passes
             the test. At least one update is always applied, so a passing
             initial guess still yields a derivative of the implicit equation
-            rather than of the guess. Namespaces without a registered loop
+            rather than of the guess. ``DenseNewtonSolver`` requires
+            ``damping=1`` for this, because one damped update would keep part of
+            the guess's derivative. Namespaces without a registered loop
             adapter (eager NumPy, Torch, CuPy) stop updating, reading one host
             boolean per update. Namespaces with an adapter (JAX, or Torch after
             registering ``torch_compile_loop_adapter``) run the full trip and
@@ -309,6 +311,16 @@ class DenseNewtonSolver:
     """
 
     config: NewtonConfig = NewtonConfig()
+
+    def __post_init__(self) -> None:
+        """Reject early exit from damped updates.
+
+        Raises:
+            ValueError: If ``early_exit`` is combined with ``damping < 1``.
+        """
+        if self.config.early_exit and self.config.damping < 1.0:
+            msg = "DenseNewtonSolver early_exit requires damping=1"
+            raise ValueError(msg)
 
     def solve(  # noqa: PLR0914
         self,

@@ -73,12 +73,16 @@ the default arithmetic, values and iteration counts unchanged:
   other residuals the weights have no physical meaning. It requires `atol > 0`.
   The final weighted norm is reported as
   `NonlinearSolveDiagnostics.scaled_residual_norm`, and
-  `NonlinearConvergenceError` includes it in its message.
+  `NonlinearConvergenceError` includes it in its message. In float32, raise
+  `rtol` above its default `1e-8`, which is below that dtype's roundoff.
 - `NewtonConfig(early_exit=True)` returns the first updated iterate that passes
   the configured test. At least one update is always applied, even when the
   initial guess already passes. Returning the guess would give an SDIRK stage
   the derivative of an explicit method, which grows without bound over stiff
-  steps although the values are correct. Namespaces
+  steps although the values are correct. A single damped update would keep part
+  of that derivative, so `DenseNewtonSolver` rejects `early_exit=True` with
+  `damping < 1`. Without early exit, strong damping with few iterations has the
+  same effect; check stiff gradients before relying on it. Namespaces
   without a registered loop adapter (eager NumPy, Torch and CuPy) stop
   updating. They report the updates actually applied, with one more residual
   evaluation and that many Jacobian evaluations. This reads one host boolean

@@ -462,6 +462,15 @@ def test_jax_masked_singular_update_keeps_gradient_finite() -> None:
     assert all(not np.isfinite(float(item)) for item in default(parameter))
 
 
+def test_early_exit_rejects_damped_dense_updates() -> None:
+    """One damped update would keep part of the guess's explicit derivative."""
+    config = NewtonConfig(damping=0.9, early_exit=True)
+    with pytest.raises(ValueError, match="requires damping=1"):
+        DenseNewtonSolver(config)
+    assert DenseNewtonSolver(NewtonConfig(damping=0.9)).config.damping == 0.9
+    assert NewtonKrylovConfig(damping=0.9).early_exit
+
+
 @pytest.mark.parametrize("backend", ["jax", "torch"])
 @pytest.mark.parametrize("convergence", ["residual", "scaled"])
 def test_early_exit_keeps_stiff_sdirk_gradients_implicit(
