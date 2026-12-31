@@ -43,7 +43,7 @@ solver, such as NumPy `run_adaptive`, keep these counts because
 `AdaptiveSchedule.from_core` wraps the core schedule unchanged. Only the
 provider's compiled JAX explicit adaptive discovery currently leaves
 `rejected_attempts=None`, so the same provider API returns counts on some
-backends and `None` on others. Manually constructed schedules and pickles
+backends and `None` on others (#361). Manually constructed schedules and pickles
 written before the field existed also load with `None`. The counts do not take
 part in schedule equality or hashing, or in the provider's prepared-execution
 cache key. Replay results do not depend on the field, and replay retains the

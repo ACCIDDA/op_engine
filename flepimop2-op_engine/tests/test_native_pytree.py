@@ -28,6 +28,7 @@ from flepimop2.parameter.abc import ParameterValue
 from flepimop2.system.op_system import OpSystemSystem
 from flepimop2.typing import StateChangeEnum
 from op_engine import array_namespace
+from op_engine.core_solver import AdaptiveStepSchedule
 
 import flepimop2.engine.op_engine as provider
 from flepimop2.engine.op_engine import (
@@ -136,3 +137,67 @@ def test_namespace_discovery_rejects_non_arrays() -> None:
     """Delegation retains the core's explicit unsupported-input failure."""
     with pytest.raises(TypeError, match="supported array objects"):
         provider._namespace_of([1.0])  # noqa: SLF001
+
+
+# Torch is excluded deliberately: provider adaptive discovery rejects Torch
+# dtypes before the controller runs (#368). Core Torch eager counts are
+# qualified in tests/op_engine/test_backend_qualification.py.
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> None:
+    """Core-driven discovery records counts; compiled JAX discovery does not yet.
+
+    NumPy discovery calls the core controller, whose per-interval counts are
+    wrapped unchanged. JAX explicit discovery uses the provider's compiled
+    controller, which documents ``rejected_attempts=None`` (#361).
+    """
+    if "rejected_attempts" not in AdaptiveStepSchedule.__dataclass_fields__:
+        pytest.skip("installed core predates rejected-attempt counts (#356)")
+    initial = _array(backend, [1.0, 2.0])
+    rate = _array(backend, 0.1)
+    axes = AxisCollection({
+        "loc": Axis(name="loc", kind="categorical", size=2, labels=("a", "b")),
+    })
+    system = OpSystemSystem(
+        spec={
+            "kind": "expr",
+            "axes": [{"name": "loc", "coords": ["a", "b"]}],
+            "state": ["X[loc]"],
+            "equations": {"X[loc]": "-rate * X[loc]"},
+            "initial_state": {"X[loc]": {"shaped": "x0", "axes": ["loc"]}},
+        }
+    )
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            method=SolverMethod.HEUN,
+            adaptive=True,
+            rtol=1e-6,
+            atol=1e-9,
+            state_layout=StateLayout.PYTREE,
+        ),
+    )
+    times = np.asarray([0.0, 0.5, 1.0])
+
+    schedule = engine.run_adaptive(
+        system,
+        times,
+        {},
+        {
+            "x0": ParameterValue(initial, axes.resolve_shape(("loc",))),
+            "rate": ParameterValue(rate, ResolvedShape()),
+        },
+        model_state=system.model_state(axes),
+    ).schedule.step_schedule
+
+    counts = schedule.rejected_attempts
+    if backend == "jax":
+        assert counts is None
+        assert schedule.attempted_steps is None
+    else:
+        assert counts is not None
+        assert len(counts) == len(times) - 1
+        assert all(isinstance(count, int) and count >= 0 for count in counts)
+        assert schedule.attempted_steps == tuple(
+            len(steps) + count
+            for steps, count in zip(schedule.step_sizes, counts, strict=True)
+        )

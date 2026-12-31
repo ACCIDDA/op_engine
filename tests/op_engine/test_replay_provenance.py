@@ -326,84 +326,12 @@ _PRE_REJECTION_PICKLE = (
 )
 
 
-def _time_ramp_record(
-    method: str,
-    xp: Any,  # noqa: ANN401
-    times: tuple[float, ...] = (0.0, 1.0),
-) -> tuple[CoreSolver, AdaptiveStepSchedule, RunConfig]:
-    """Discover a mesh for the state-independent ramp ``y' = 2t``.
-
-    Returns:
-        The discovering solver, its recorded schedule and run configuration.
-    """
-    core = ModelCore(1, 1, np.asarray(times))
-    core.set_initial_state(xp.zeros((1, 1), dtype=xp.float64))
-    config = RunConfig(
-        method=method,
-        adaptive=True,
-        adaptive_cfg=AdaptiveConfig(rtol=0.0, atol=1e-2, dt_init=1.0),
-        jacobian=lambda _t, _y: xp.zeros((1, 1), dtype=xp.float64),
-    )
-    solver = CoreSolver(core)
-    solver.run(lambda t, y: 2.0 * t + 0.0 * y, config=config)
-    assert solver.last_adaptive_schedule is not None
-    return solver, solver.last_adaptive_schedule, config
-
-
-@pytest.mark.parametrize(
-    ("method", "backend"),
-    [("euler", "numpy"), ("implicit-euler", "numpy"), ("implicit-euler", "jax")],
-)
-def test_forced_first_attempt_rejections_are_recorded(
-    method: str, backend: str
-) -> None:
-    """Large first attempts on ``y' = 2t`` are rejected exactly twice.
-
-    For either Euler variant, one ``h`` step and two ``h/2`` steps differ by
-    ``h**2 / 2`` for this ramp, so with ``atol=1e-2`` and ``rtol=0`` the error
-    norm is ``50 h**2``. ``h=1`` gives 50 and the controller's ``fac_min``
-    floor gives ``h=0.2``; that gives 2 and ``0.9 / sqrt(2)`` gives
-    ``h=0.1273``, whose norm 0.81 is accepted. Each later proposal repeats
-    0.81, so only those two attempts are rejected.
-    """
-    if backend == "jax":
-        jax = pytest.importorskip("jax")
-        jnp = pytest.importorskip("jax.numpy")
-        enable = getattr(jax, "enable_x64", None)
-        if enable is None:
-            enable = jax.experimental.enable_x64
-        with enable():
-            solver, schedule, config = _time_ramp_record(method, jnp)
-    else:
-        solver, schedule, config = _time_ramp_record(method, np)
-
-    assert schedule.rejected_attempts == (2,)
-    np.testing.assert_allclose(schedule.step_sizes[0][0], 0.18 / np.sqrt(2.0))
-    assert schedule.attempted_steps == (len(schedule.step_sizes[0]) + 2,)
-    if backend == "numpy":
-        expected = np.asarray(solver.core.state_array)
-        for recorded in (schedule, replace(schedule, rejected_attempts=None)):
-            replay = CoreSolver(ModelCore(1, 1, np.asarray([0.0, 1.0])))
-            replay.core.set_initial_state(np.zeros((1, 1)))
-            replay.replay_adaptive_schedule(
-                lambda t, y: 2.0 * t + 0.0 * y, recorded, config=config
-            )
-            np.testing.assert_array_equal(replay.core.state_array, expected)
-
-
-def test_smooth_exact_discovery_records_zero_rejections() -> None:
-    """The trapezoidal rule integrates ``y' = 2t`` exactly, so nothing is rejected."""
-    _solver, schedule, _config = _time_ramp_record(
-        "trapezoidal", np, times=(0.0, 0.5, 1.0)
-    )
-
-    assert schedule.step_sizes == ((0.5,), (0.5,))
-    assert schedule.rejected_attempts == (0, 0)
-    assert schedule.attempted_steps == (1, 1)
-
-
 def test_pre_rejection_schedule_pickle_still_loads_and_replays() -> None:
-    """Schedules pickled before the field existed load as unrecorded counts."""
+    """Schedules pickled before the field existed load as unrecorded counts.
+
+    The pickle holds host floats only, so this check is backend independent;
+    live counts and replay are covered per namespace in backend qualification.
+    """
     legacy = pickle.loads(_PRE_REJECTION_PICKLE)  # noqa: S301
 
     assert legacy == AdaptiveStepSchedule((0.0, 0.5, 1.0), ((0.25, 0.25), (0.5,)))

@@ -32,6 +32,7 @@ from flepimop2.axis import ResolvedShape
 from flepimop2.parameter.abc import ModelStateSpecification, ParameterValue
 from flepimop2.system.abc import SystemABC
 from flepimop2.typing import StateChangeEnum
+from op_engine.core_solver import AdaptiveStepSchedule
 from typing_extensions import override
 
 from flepimop2.engine.op_engine import (
@@ -385,6 +386,10 @@ def test_adaptive_schedule_discovery_and_replay_are_explicit() -> None:
     np.testing.assert_allclose(ordinary_replay, discovered.trajectory)
 
 
+@pytest.mark.skipif(
+    "rejected_attempts" not in AdaptiveStepSchedule.__dataclass_fields__,
+    reason="installed core predates rejected-attempt counts (#356)",
+)
 def test_rejected_attempt_counts_do_not_split_prepared_replay_cache() -> None:
     """Descriptive discovery counts are outside the prepared structural key."""
     engine = OpEngineFlepimop2Engine(
