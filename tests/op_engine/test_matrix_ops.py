@@ -280,6 +280,8 @@ def test_periodic_uniformity_tolerates_rounding_but_not_tiny_nonuniformity(
     """Uniformity is judged relative to the grid's own scale."""
     offset_grid = 1000.0 + np.arange(50) * 1e-4
     builder(50, None, 1.0, grid=offset_grid, bc="periodic")
+    stored_grid = np.round(np.arange(301) / 300, 12)
+    builder(301, None, 1.0, grid=stored_grid, bc="periodic")
     with pytest.raises(ValueError, match="explicit wrap spacing"):
         builder(3, None, 1.0, grid=[0.0, 1e-13, 3e-13], bc="periodic")
 
