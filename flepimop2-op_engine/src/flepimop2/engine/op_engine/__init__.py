@@ -1735,7 +1735,7 @@ def _jax_discovery_interval(
             xp.logical_and(running, xp.less(accepted, adaptive.max_steps)),
         )
 
-    def attempt_step(carry: Any) -> Any:  # noqa: ANN401
+    def advance_step(carry: Any, attempted_dt: Array, landed: Array) -> Any:  # noqa: ANN401
         (
             time,
             current_dt,
@@ -1751,8 +1751,6 @@ def _jax_discovery_interval(
             _non_finite,
             status,
         ) = carry
-        remaining = xp.subtract(target, time)
-        attempted_dt = xp.minimum(current_dt, remaining)
         stage = (
             None
             if config.forcing_breakpoints
@@ -1799,11 +1797,6 @@ def _jax_discovery_interval(
             lambda _operand: steps,
             operand=None,
         )
-        landed = xp.where(
-            xp.greater_equal(attempted_dt, remaining),
-            target,
-            xp.add(time, attempted_dt),
-        )
         next_time = xp.where(accepted, landed, time)
         next_state = xp.where(accepted, attempt.state, state)
 
@@ -1847,7 +1840,12 @@ def _jax_discovery_interval(
         hopeless = xp.any(bad_start)
         exhausted = xp.logical_or(
             xp.logical_or(underflow, reject_limit),
-            xp.equal(xp.add(time, proposed_dt), time),
+            xp.less(
+                proposed_dt,
+                xp.subtract(
+                    xp.nextafter(time, xp.asarray(xp.inf, dtype=time.dtype)), time
+                ),
+            ),
         )
         overflowed = xp.logical_and(
             rejected,
@@ -1861,7 +1859,7 @@ def _jax_discovery_interval(
         # A step shortened to land on ``target`` is no evidence against the
         # longer one already proposed.
         next_proposal = xp.where(
-            xp.logical_and(accepted, xp.less(attempted_dt, current_dt)),
+            xp.logical_and(accepted, xp.less(xp.subtract(target, time), current_dt)),
             xp.maximum(proposed_dt, current_dt),
             proposed_dt,
         )
@@ -1879,6 +1877,28 @@ def _jax_discovery_interval(
             attempted_dt,
             xp.where(hopeless, bad_start, bad_attempt),
             next_status,
+        )
+
+    def attempt_step(carry: Any) -> Any:  # noqa: ANN401
+        time, current_dt, *_tail = carry
+        remaining = xp.subtract(target, time)
+        bounded = xp.minimum(current_dt, remaining)
+        landed = xp.where(
+            xp.greater_equal(bounded, remaining), target, xp.add(time, bounded)
+        )
+        # The duration integrated below must equal the actual clock advance,
+        # without rounding a proposal upward to a longer representable step.
+        landed = xp.where(
+            xp.greater(xp.subtract(landed, time), bounded),
+            xp.nextafter(landed, time),
+            landed,
+        )
+        attempted_dt = xp.subtract(landed, time)
+        return jax.lax.cond(
+            xp.greater(landed, time),
+            lambda value: advance_step(value, attempted_dt, landed),
+            lambda value: (*value[:-1], xp.asarray(5, dtype=xp.int32)),
+            carry,
         )
 
     completed = jax.lax.while_loop(condition, attempt_step, initial_carry)
@@ -1974,6 +1994,7 @@ def _jax_discovery_error(result: _JaxDiscoveryInterval, status: int) -> RuntimeE
         1: "Adaptive JAX discovery exceeded max_steps within an output interval.",
         2: "Adaptive JAX discovery exceeded max_reject for one accepted step.",
         3: "Adaptive JAX discovery reached dt_min after a rejected step.",
+        5: "Adaptive JAX discovery cannot advance the floating-point time coordinate.",
     }
     return RuntimeError(messages.get(status, "Adaptive JAX discovery failed."))
 
