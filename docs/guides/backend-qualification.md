@@ -190,3 +190,17 @@ executed GPU evidence. A green baseline with optional skips is insufficient.
 This matrix addresses numerical parity and execution boundaries; scientific
 validity and accuracy outside these fixtures need independent references.
 See [backend strategies](backends.md) for functional steps and loop contracts.
+
+## Strict Array API fixed explicit slice
+
+`just qualify-strict` uses the pinned test-only strict group and requires
+16 CPU cases without skips: float32/float64, standard revisions 2024.12 and
+2025.12, and the Euler, Heun, RK4 and DOPRI5 fixed explicit kernels. Optional
+extensions, boolean indexing and data-dependent shapes are disabled.
+Independent stability polynomials check the numerical method, alongside native
+namespace/dtype/device, state shape, unchanged input and DOPRI5 FSAL values.
+
+This slice does not qualify the stateful full driver, adaptive discovery,
+implicit solvers, replay, scans, gradients, JIT, distributions or accelerators.
+Those interfaces retain their separately required native qualification.
+The strict runner refuses flags requesting those other contract suites.

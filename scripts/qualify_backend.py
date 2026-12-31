@@ -18,7 +18,7 @@ def main() -> int:
         Zero only after selected tests execute successfully without skips.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["numpy", "jax", "torch"])
+    parser.add_argument("backend", choices=["numpy", "jax", "torch", "strict"])
     contracts = parser.add_mutually_exclusive_group()
     contracts.add_argument(
         "--sdirk-jvp",
@@ -46,12 +46,22 @@ def main() -> int:
         help="Require the separately qualified CPU fullgraph Inductor adapter",
     )
     args = parser.parse_args()
+    if args.backend == "strict" and any((
+        args.sdirk_jvp,
+        args.linear_operators,
+        args.compiler_contract,
+        args.diffrax,
+        args.torch_compile,
+    )):
+        parser.error("strict qualification is limited to fixed explicit kernels")
     if args.torch_compile and args.backend != "torch":
         parser.error("--torch-compile requires the torch backend")
     if args.diffrax and args.backend != "jax":
         parser.error("--diffrax requires the jax backend")
     try:
-        module = importlib.import_module(args.backend)
+        module = importlib.import_module(
+            "array_api_strict" if args.backend == "strict" else args.backend
+        )
     except ImportError:
         print(
             f"Required backend {args.backend!r} is missing; "
@@ -168,6 +178,8 @@ def main() -> int:
                 ),
             ]
         )
+        if args.backend == "strict":
+            files = ["tests/op_engine/test_array_api_strict.py"]
         process = subprocess.run(  # noqa: S603
             [
                 sys.executable,
