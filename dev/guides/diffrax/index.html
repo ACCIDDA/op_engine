@@ -14,7 +14,7 @@
         <link rel="prev" href="../steady-states/">
       
       
-        <link rel="next" href="../state-and-sensitivity/">
+        <link rel="next" href="../fitted-origin/">
       
       
         
@@ -977,6 +977,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fitted-origin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fitting an Unknown Start Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2841,6 +2869,9 @@ not expand a reporting cadence, stack an unrequested state history or convert
 solver failures into a statistical score. <code>throw=False</code> preserves Diffrax's
 <code>solution.result</code>; the caller must inspect it before using the values. The
 failure test exercises an actual step-limit failure with both throw policies.</p>
+<p>For an unknown start time, pass it as a differentiable <code>t0</code> and clamp the save times
+to it. <a href="../fitted-origin/">Fitting an unknown start time</a> gives the convention for
+outputs before the origin and a tested example.</p>
 <h2 id="adjoint-and-mesh-choices">Adjoint and mesh choices<a class="headerlink" href="#adjoint-and-mesh-choices" title="Permanent link">&para;</a></h2>
 <p><a href="https://docs.kidger.site/diffrax/api/adjoints/">Diffrax's adjoint contracts</a> require
 separate transform choices. <code>RecursiveCheckpointAdjoint</code> supports reverse-mode
@@ -2859,7 +2890,7 @@ The factory does not accept or silently translate an OP Engine <code>RunConfig</
 <p>The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
 array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.12.0.
-Run <code>python scripts/qualify_backend.py jax --diffrax</code>; 40 selected cases must
+Run <code>python scripts/qualify_backend.py jax --diffrax</code>; 48 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
 blocked, including an actionable missing-extra error.</p>

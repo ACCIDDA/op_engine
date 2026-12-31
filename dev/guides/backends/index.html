@@ -874,6 +874,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../fitted-origin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fitting an Unknown Start Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../state-and-sensitivity/" class="md-nav__link">
         
   
@@ -2969,6 +2997,9 @@ to <code>CoreSolver</code>.</p>
 <p>This keeps optional packages such as Diffrax out of the core dependency and
 method surfaces. The portable fixed-step methods and their differentiation
 contract remain identical across conforming array namespaces.</p>
+<p>An unknown start time moves the output times, which a frozen schedule cannot do.
+<a href="../fitted-origin/">Fitting an unknown start time</a> shows how to move fixed or recorded
+steps with the origin, and defines outputs requested before it.</p>
 <h2 id="stochastic-sampling-boundary">Stochastic sampling boundary<a class="headerlink" href="#stochastic-sampling-boundary" title="Permanent link">&para;</a></h2>
 <p><code>DirectSSASolver</code>, <code>AdaptiveTauLeapingSolver</code>, and <code>TauLeapingSolver</code> keep
 reaction-channel arithmetic in the state array's namespace. Direct SSA injects
