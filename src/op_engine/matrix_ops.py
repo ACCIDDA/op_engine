@@ -40,10 +40,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from importlib import import_module
-from numbers import Integral
+from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 import numpy as np
+from array_api_compat import device
 from numpy.typing import ArrayLike, DTypeLike, NDArray
 from scipy.sparse import coo_matrix, csr_matrix, diags, identity, issparse, kron
 from scipy.sparse.linalg import LinearOperator
@@ -272,7 +273,11 @@ _KRON_INCOMPATIBLE_ERROR = "All operators must be square; got shapes: {shapes}"
 _OPERATOR_SCALE_ERROR = "scale must be a finite float; got {scale}"
 _UNKNOWN_SCHEME_ERROR = "Unknown scheme: {scheme}"
 _BASE_BUILDER_ERROR = (
-    "base_builder must return a dense ndarray or csr_matrix; got {typ}"
+    "base_builder must return a dense Array-API array or csr_matrix; got {typ}"
+)
+_TRACED_SPARSE_ERROR = (
+    "SciPy sparse operators need a concrete step size; use a dense base operator "
+    "inside a transformed solve"
 )
 _SPARSE_ECOSYSTEM_ERROR = (
     "Sparse operators from the '{ecosystem_id}' ecosystem require a compatible "
@@ -982,12 +987,72 @@ def build_trapezoidal_operators(
     return left_arr, right_arr
 
 
-def _ensure_operator_type(op: np.ndarray | csr_matrix) -> Operator:
-    if isinstance(op, np.ndarray):
-        return cast("DenseOperator", op)
+def _ensure_operator_type(op: object) -> Operator:
     if issparse(op):
-        return op.tocsr()
-    raise TypeError(_BASE_BUILDER_ERROR.format(typ=type(op)))
+        return cast("SparseOperator", cast("Any", op).tocsr())
+    if isinstance(op, np.generic):
+        raise TypeError(_BASE_BUILDER_ERROR.format(typ=type(op)))
+    if not isinstance(op, np.ndarray):
+        try:
+            _namespace_of(op)
+        except TypeError as error:
+            raise TypeError(_BASE_BUILDER_ERROR.format(typ=type(op))) from error
+    return cast("DenseOperator", op)
+
+
+def _is_host_real(value: object) -> bool:
+    return isinstance(value, (Real, np.ndarray))
+
+
+def _build_stage_operators(
+    operator: Operator, dt: float, scale: float, *, trapezoidal: bool
+) -> tuple[Operator, Operator]:
+    """Build one stage's ``(L, R)`` in the namespace of its inputs.
+
+    NumPy and SciPy operators with a host step size use the public builders, and
+    a SciPy operator reads the value of any concrete step size. Otherwise the
+    step size or operator may be traced, so nothing is converted to a host value.
+
+    Returns:
+        Left and right stage operators.
+
+    Raises:
+        TypeError: If a SciPy sparse operator meets a traced step size.
+        ValueError: If a host step size is not finite.
+    """
+    if issparse(operator):
+        try:
+            dt, scale = float(dt), float(scale)
+        except (TypeError, RuntimeError) as error:
+            raise TypeError(_TRACED_SPARSE_ERROR) from error
+    host_step = _is_host_real(dt) and _is_host_real(scale)
+    if host_step:
+        dt_scale = float(dt) * float(scale)
+        if issparse(operator) or isinstance(operator, np.ndarray):
+            build = (
+                build_trapezoidal_operators
+                if trapezoidal
+                else build_implicit_euler_operators
+            )
+            return build(operator, dt_scale)
+        if not np.isfinite(dt_scale):
+            raise ValueError(_OPERATOR_SCALE_ERROR.format(scale=dt_scale))
+        factor: Any = dt_scale
+        xp = _namespace_of(operator)
+        base: Any = operator
+    else:
+        factor = dt * scale
+        xp = _namespace_of(factor)
+        base = operator
+        if isinstance(operator, np.ndarray):
+            base = xp.asarray(operator, dtype=factor.dtype, device=device(factor))
+    identity_op = xp.eye(base.shape[0], dtype=base.dtype, device=device(base))
+    scaled = xp.multiply(base, 0.5 * factor if trapezoidal else factor)
+    right = xp.add(identity_op, scaled) if trapezoidal else identity_op
+    return (
+        cast("DenseOperator", xp.subtract(identity_op, scaled)),
+        cast("DenseOperator", right),
+    )
 
 
 def make_stage_operator_factory(
@@ -999,7 +1064,9 @@ def make_stage_operator_factory(
     Create a stage operator factory supporting time/state dependent base ops.
 
     Args:
-        base_builder: Function that builds a base operator given stage context.
+        base_builder: Function that builds a base operator given stage context:
+            a SciPy sparse matrix, or a dense array in any supported namespace.
+            Dense operators and step sizes may be traced by JAX.
         scheme: Implicit scheme; either "implicit-euler" or "trapezoidal".
 
     Returns:
@@ -1010,27 +1077,20 @@ def make_stage_operator_factory(
     """
     scheme_norm = str(scheme).strip().lower()
 
-    if scheme_norm == "implicit-euler":
+    if scheme_norm not in {"implicit-euler", "trapezoidal"}:
+        raise ValueError(_UNKNOWN_SCHEME_ERROR.format(scheme=scheme))
 
-        def _factory(
-            dt: float, scale: float, ctx: StageOperatorContext
-        ) -> tuple[Operator, Operator]:
-            operator = _ensure_operator_type(base_builder(ctx))
-            return build_implicit_euler_operators(operator, float(dt) * float(scale))
+    def _factory(
+        dt: float, scale: float, ctx: StageOperatorContext
+    ) -> tuple[Operator, Operator]:
+        return _build_stage_operators(
+            _ensure_operator_type(base_builder(ctx)),
+            dt,
+            scale,
+            trapezoidal=scheme_norm == "trapezoidal",
+        )
 
-        return _factory
-
-    if scheme_norm == "trapezoidal":
-
-        def _factory(
-            dt: float, scale: float, ctx: StageOperatorContext
-        ) -> tuple[Operator, Operator]:
-            operator = _ensure_operator_type(base_builder(ctx))
-            return build_trapezoidal_operators(operator, float(dt) * float(scale))
-
-        return _factory
-
-    raise ValueError(_UNKNOWN_SCHEME_ERROR.format(scheme=scheme))
+    return _factory
 
 
 def make_constant_base_builder(operator: Operator) -> BaseOperatorBuilder:

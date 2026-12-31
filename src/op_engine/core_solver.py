@@ -1610,6 +1610,7 @@ class _LinearizedStepFunction(Protocol):
         *,
         step: StepIO,
         jacobian: JacobianFunction,
+        estimate_error: bool = True,
     ) -> int:
         """Attempt one step and return its method order."""
 
@@ -2872,7 +2873,7 @@ class CoreSolver:
         error = cast("Array", xp.multiply(xp.subtract(y_two_half, y_high), 4.0 / 3.0))
         return y_high, error
 
-    def _attempt_array_implicit_step(  # noqa: C901, PLR0911, PLR0913, PLR0914
+    def _attempt_array_implicit_step(  # noqa: C901, PLR0911, PLR0912, PLR0913, PLR0914, PLR0915
         self,
         rhs_func: RHSFunction,
         *,
@@ -3028,6 +3029,8 @@ class CoreSolver:
                 left_op=left_op,
                 right_op=self._identity_array(y),
             )
+            if not estimate_error:
+                return y_high, cast("Array", xp.zeros_like(y_high)), 2
             y_low = self._implicit_euler_array_once(
                 rhs_func,
                 plan.jacobian,
@@ -3072,7 +3075,7 @@ class CoreSolver:
                 solve=solve,
                 weighted_sum=self._weighted_array_state,
             )
-            if bdf_tableau.order == 1:
+            if not estimate_error or bdf_tableau.order == 1:
                 return (
                     y_high,
                     cast("Array", xp.zeros_like(y_high)),
@@ -4547,6 +4550,7 @@ class CoreSolver:
         *,
         step: StepIO,
         jacobian: JacobianFunction,
+        estimate_error: bool = True,  # noqa: ARG002
     ) -> int:
         """Implicit Euler with linearization + step-doubling estimator.
 
@@ -4592,6 +4596,7 @@ class CoreSolver:
         *,
         step: StepIO,
         jacobian: JacobianFunction,
+        estimate_error: bool = True,
     ) -> int:
         """Trapezoidal (Crank-Nicolson-style) with linearized residual.
 
@@ -4616,6 +4621,8 @@ class CoreSolver:
             right_op=self._identity_operator(),
             out=step.out,
         )
+        if not estimate_error:
+            return 2
 
         self._implicit_euler_linearized_once(
             rhs_func,
@@ -4634,6 +4641,7 @@ class CoreSolver:
         *,
         step: StepIO,
         jacobian: JacobianFunction,
+        estimate_error: bool = True,
     ) -> int:
         """BDF2 with linearized residual (uniform dt, non-adaptive).
 
@@ -4695,6 +4703,8 @@ class CoreSolver:
             weighted_sum=weighted_sum,
         )
 
+        if not estimate_error:
+            return tableau.order
         if tableau.order == 1:
             err_out.fill(0.0)
             return tableau.order
@@ -4717,6 +4727,7 @@ class CoreSolver:
         *,
         step: StepIO,
         jacobian: JacobianFunction,
+        estimate_error: bool = True,  # noqa: ARG002
     ) -> int:
         """Rosenbrock-W 2(1) pair (linearly implicit, stiff ODEs).
 
@@ -4787,8 +4798,8 @@ class CoreSolver:
             rhs_func: RHS function.
             plan: Run plan.
             step: Step bundle.
-            estimate_error: Whether to refine Heun--trapezoidal for error control.
-                Other methods retain their existing attempt kernels.
+            estimate_error: Whether the caller uses the error estimate. When
+                False, methods whose accepted state does not depend on it skip it.
 
         Returns:
             Method order.
@@ -4818,6 +4829,7 @@ class CoreSolver:
                 rhs_func,
                 step=step,
                 jacobian=plan.jacobian,
+                estimate_error=estimate_error,
             )
         if plan.method != "imex-trbdf2":
             raise RuntimeError(_UNKNOWN_METHOD_ERROR_MSG.format(method=plan.method))
@@ -5637,7 +5649,7 @@ class CoreSolver:
                 t += dt
             self._advance_output_state(self._y_curr)
 
-    def _replay_scan_schedule(  # noqa: PLR0913, PLR0914
+    def _replay_scan_schedule(  # noqa: PLR0913
         self,
         rhs_func: RHSFunction,
         *,
@@ -5660,7 +5672,6 @@ class CoreSolver:
             msg = "The selected loop adapter does not support checkpointing"
             raise ValueError(msg)
         initial = self.core.get_current_state()
-        xp = _namespace_of(initial)
         starts: list[float] = []
         sizes: list[float] = []
         output_indices: list[int] = []
@@ -5674,15 +5685,14 @@ class CoreSolver:
             output_indices.append(len(sizes) - 1)
         if not sizes:
             return
-        times = xp.asarray(starts, dtype=initial.dtype)
-        steps = xp.asarray(sizes, dtype=initial.dtype)
 
         def advance(
             carry: tuple[Array, Array | None],
-            step: tuple[float, float],
+            step: tuple[Scalar, Scalar],
         ) -> tuple[tuple[Array, Array | None], Array]:
             state, cached = carry
-            time, dt = step
+            # The step kernels accept traced scalars, though typed for host ones.
+            time, dt = cast("tuple[float, float]", step)
             if plan.method in _EXPLICIT_METHODS:
                 result = self._attempt_explicit_step(
                     rhs_func,
@@ -5709,14 +5719,10 @@ class CoreSolver:
             if checkpoint and adapter.checkpoint
             else advance
         )
-        carry, first = body((initial, None), (times[0], steps[0]))
-        tail = xp.expand_dims(first, axis=0)
-        if len(sizes) > 1:
-            _final, remaining = adapter.scan(body, carry, (times[1:], steps[1:]))
-            tail = xp.concat((tail, remaining), axis=0)
-        outputs = tail[xp.asarray(output_indices, dtype=xp.int32)]
-        trajectory = xp.concat((xp.expand_dims(initial, axis=0), outputs), axis=0)
-        self._apply_output_trajectory(cast("Array", trajectory))
+        trajectory = _scan_output_rows(
+            adapter, body, initial, (starts, sizes), output_indices
+        )
+        self._apply_output_trajectory(trajectory)
 
     def replay_adaptive_schedule(
         self,
