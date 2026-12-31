@@ -3039,6 +3039,7 @@
         "output_times",
         "provenance",
         "rejected_attempts",
+        "rhs_evaluations",
         "step_sizes"
       ],
       "owned_methods": [
