@@ -282,8 +282,15 @@ def test_periodic_uniformity_tolerates_rounding_but_not_tiny_nonuniformity(
     builder(50, None, 1.0, grid=offset_grid, bc="periodic")
     stored_grid = np.round(np.arange(301) / 300, 12)
     builder(301, None, 1.0, grid=stored_grid, bc="periodic")
+    # Coordinates below one, stored to 12 decimals, keep the absolute allowance.
+    short_grid = np.round(np.linspace(0.0, 0.5, 104), 12)
+    builder(104, None, 1.0, grid=short_grid, bc="periodic")
     with pytest.raises(ValueError, match="explicit wrap spacing"):
         builder(3, None, 1.0, grid=[0.0, 1e-13, 3e-13], bc="periodic")
+    # A large offset does not hide spacings that differ by half.
+    offset = 1e7 + np.asarray([0.0, 1e-5, 2.5e-5, 3.5e-5])
+    with pytest.raises(ValueError, match="explicit wrap spacing"):
+        builder(4, None, 1.0, grid=offset, bc="periodic")
 
 
 @pytest.mark.parametrize("velocity", [-1.75, 1.75])

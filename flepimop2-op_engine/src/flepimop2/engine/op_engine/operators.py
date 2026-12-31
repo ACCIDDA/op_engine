@@ -239,9 +239,10 @@ def _axis_geometry(
     coordinates = _axis_coordinates(axis, axis_coords=axis_coords, size=size)
     spacings = np.diff(coordinates)
     # Differencing rounds in proportion to coordinate magnitude, not spacing. The
-    # allowance also covers coordinates stored to about 12 significant digits.
+    # allowance also covers coordinates stored to 12 decimals or digits, but
+    # never exceeds a millionth of the spacing it is compared with.
     magnitude = float(np.max(np.abs(coordinates)))
-    rounding = 1e-12 * magnitude
+    rounding = min(1e-12 * max(1.0, magnitude), 1e-6 * abs(float(spacings[0])))
     if np.allclose(spacings, spacings[0], rtol=1e-10, atol=rounding):
         return float(spacings[0]), None
     return None, coordinates

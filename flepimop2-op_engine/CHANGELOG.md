@@ -5,10 +5,21 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+Require the matching `op-engine==0.11.0` core, published separately before
+the provider.
+
 - Compile typed `advection` and `transport` operators along non-uniform
   continuous axes for explicit, IMEX, adaptive and replayed execution. These
-  axes were previously rejected. Uniform axes are unchanged. Transported states
-  are densities; the README describes the end-cell widths.
+  axes were previously rejected. All typed spatial
+  operators, including diffusion, now judge uniformity relative to the coordinate
+  magnitude and spacing, not by a fixed `1e-12`. Diffusion results change on very
+  finely spaced non-uniform axes, which were previously treated as uniform.
+  Uniform axes with large coordinate offsets, previously judged non-uniform because
+  of rounding, are now treated as uniform; diffusion on them changes only at
+  roundoff level. Results on other uniform axes are unchanged.
+  Transported states are densities; the README describes the end-cell widths.
 - Exclude the descriptive core `AdaptiveStepSchedule.rejected_attempts` counts
   from the prepared-execution cache key, so schedules that differ only in
   recorded rejections share one prepared replay. Adaptive schedules discovered
