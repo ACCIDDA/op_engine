@@ -708,6 +708,26 @@ def test_advection_lifts_nonuniform_axis_coordinates(
     )
 
 
+def test_axis_uniformity_is_relative_to_coordinate_scale() -> None:
+    """Periodic axes tolerate rounding noise but not tiny non-uniform spacing."""
+
+    def compile_axis(coordinates: list[float]) -> None:
+        compile_operator_descriptors(
+            (_advection_descriptor(bc="periodic"),),
+            method="imex-euler",
+            state_names=("X__imm_x0", "X__imm_x1", "X__imm_x2"),
+            axis_order=("state", "subgroup", "imm"),
+            axis_labels={"imm": ("x0", "x1", "x2")},
+            axis_coords={"imm": np.asarray(coordinates)},
+            params={},
+        )
+
+    # These decimal coordinates differ from uniform spacing only by rounding.
+    compile_axis([1000.0001, 1000.0002, 1000.0003])
+    with pytest.raises(ValueError, match="explicit wrap spacing"):
+        compile_axis([0.0, 1e-13, 3e-13])
+
+
 def test_periodic_advection_rejects_nonuniform_axis_coordinates() -> None:
     """Center coordinates do not define the spacing across a periodic wrap."""
     with pytest.raises(ValueError, match="explicit wrap spacing"):
