@@ -1448,11 +1448,12 @@ def initial_step_size(  # noqa: PLR0913
     """Estimate a first adaptive step without host scalar extraction.
 
     This is the starting-step algorithm of Hairer, Norsett and Wanner, *Solving
-    Ordinary Differential Equations I*, section II.4, except that the fallback
-    probe for a negligible state or derivative is ``1e-6 * max_step`` instead of
-    an absolute time. It evaluates ``rhs`` once
-    at ``time``, unless ``first_stage`` supplies that value, and once after a
-    small Euler step of at most ``max_step``.
+    Ordinary Differential Equations I*, section II.4, with two changes. The
+    fallback probe for a negligible state or derivative is ``1e-6 * max_step``
+    instead of an absolute time, and a constant state gives 100 times the probe.
+    It evaluates ``rhs`` once at ``time``, unless ``first_stage`` supplies that
+    value, and once after a small Euler step of at most ``max_step``. Do not
+    differentiate the result; its norms have no derivative at zero.
 
     Args:
         rhs: Complete right-hand side of the system.
@@ -1508,7 +1509,7 @@ def initial_step_size(  # noqa: PLR0913
 
 
 class NonFiniteStepError(RuntimeError):
-    """Raised when an adaptive step stays non-finite however small it becomes.
+    """Raised when an adaptive run stops at a step that is still non-finite.
 
     Attributes:
         time: Time at which the failing step starts.
@@ -1545,6 +1546,7 @@ class _StepController:
     accepted: list[float] = field(default_factory=list)
     rejected: int = 0
     _attempt_rejects: int = 0
+    _shortened: bool = False
 
     def start_interval(self) -> None:
         """Begin recording a new output interval."""
@@ -1552,8 +1554,12 @@ class _StepController:
         self.rejected = 0
         self._attempt_rejects = 0
 
-    def next_size(self, remaining: float) -> float:
-        """Return the next attempted step, at most ``remaining``.
+    def next_size(self, time: float, remaining: float) -> float:
+        """Return the next attempted step from ``time``, at most ``remaining``.
+
+        A step that stops short is rounded down to the resolution of the time
+        coordinate, so that accepted steps add up to the output interval. A
+        step too short to move the time is left alone.
 
         Raises:
             RuntimeError: If the step or rejection budget is exhausted.
@@ -1562,13 +1568,20 @@ class _StepController:
             raise RuntimeError(_MAX_STEPS_ERROR_MSG)
         if self._attempt_rejects >= self.adaptive.max_reject:
             raise RuntimeError(_TOO_MANY_REJECTS_ERROR_MSG)
+        self._shortened = remaining < self.proposal
         self.dt = min(self.proposal, remaining)
+        if self.dt < remaining:
+            end = time + self.dt
+            if end - time > self.dt:
+                # Round down: a retry must stay shorter than the rejected step.
+                end = math.nextafter(end, -math.inf)
+            self.dt = end - time or self.dt
         return self.dt
 
     def accept(self, error_norm: float, order: int) -> None:
         """Record the attempted step and propose its successor."""
         proposed = self._propose(error_norm, order)
-        if self.dt < self.proposal:
+        if self._shortened:
             # A step shortened to land on a time is no evidence against the
             # longer one already proposed.
             proposed = max(proposed, self.proposal)
@@ -3632,10 +3645,18 @@ class CoreSolver:
         Returns:
             RMS scaled error norm.
         """
-        # Overflow is reported by the step controller, not as NumPy warnings.
+        # The step controller reports non-finite attempts, without NumPy warnings.
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             norm = scaled_error_norm(err, y_ref, y_prev, rtol=rtol, atol=atol)
-        return float(norm.item())
+        value = float(norm.item())
+        if (
+            not np.isfinite(value)
+            and CoreSolver._non_finite_components(err, y_ref, y_prev) is None
+        ):
+            # Finite inputs mean a bad scale, such as 0 / 0 when atol is zero.
+            # Repeat the calculation so that NumPy says so.
+            scaled_error_norm(err, y_ref, y_prev, rtol=rtol, atol=atol)
+        return value
 
     @staticmethod
     def _non_finite_components(*arrays: Array) -> Array | None:
@@ -3712,9 +3733,18 @@ class CoreSolver:
                 rhs_func, t0, state
             )
             first_stage = self._rhs_array(rhs, t0, state)
+            user_errors = np.geterr()
+
+            def host_time_rhs(time: Scalar, value: Array) -> Array:
+                # Pass a Python time, as ordinary steps do, and keep the
+                # caller's NumPy error settings inside the caller's function.
+                moment = float(cast("Any", time).item())
+                with np.errstate(**user_errors):
+                    return self._rhs_array(rhs, moment, value)
+
             with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
                 estimate = initial_step_size(
-                    lambda time, value: self._rhs_array(rhs, time, value),
+                    host_time_rhs,
                     t0,
                     state,
                     order=_CONTROLLER_ORDERS[method],
@@ -4869,7 +4899,7 @@ class CoreSolver:
         while t < t1:
             step_target = min(t1, boundaries.next_after(t))
             remaining = step_target - t
-            dt = control.next_size(remaining)
+            dt = control.next_size(t, remaining)
             result = self._attempt_explicit_step(
                 rhs_func,
                 method=method,
@@ -5162,7 +5192,7 @@ class CoreSolver:
         control.start_interval()
         while t < t1:
             remaining = t1 - t
-            dt = control.next_size(remaining)
+            dt = control.next_size(t, remaining)
             y_try, error, order = self._attempt_array_implicit_step(
                 rhs_func, plan=plan, t=t, dt=dt, y=y_current
             )
@@ -5307,7 +5337,7 @@ class CoreSolver:
         control.start_interval()
         while t < t1:
             remaining = t1 - t
-            dt = control.next_size(remaining)
+            dt = control.next_size(t, remaining)
             step = StepIO(
                 t=t, dt=dt, y=self._y_curr, out=self._y_try, err_out=self._err
             )
@@ -5410,6 +5440,9 @@ class CoreSolver:
 
         Returns:
             State at ``t1`` in the input namespace.
+
+        Raises:
+            NonFiniteStepError: If the state at a step's start is non-finite.
         """
         nonlinear = self._require_nonlinear_plan(plan)
         t = t0
@@ -5417,7 +5450,7 @@ class CoreSolver:
         control.start_interval()
         while t < t1:
             remaining = t1 - t
-            dt = control.next_size(remaining)
+            dt = control.next_size(t, remaining)
             attempt = attempt_sdirk_step(
                 tableau=SDIRK2_ALEXANDER,
                 nonlinear_solver=nonlinear.solver,
@@ -5464,6 +5497,9 @@ class CoreSolver:
                     order=attempt.controller_order,
                 )
             else:
+                hopeless = self._non_finite_components(y_current)
+                if hopeless is not None:
+                    raise NonFiniteStepError(t, dt, hopeless)
                 control.reject_nonconvergence(
                     t, self._non_finite_components(attempt.state)
                 )

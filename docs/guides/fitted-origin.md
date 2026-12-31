@@ -7,11 +7,11 @@ respect to that start time, the *origin*, on the JAX paths.
 ## Convention
 
 Let the initial state apply at the origin `tau`. An output requested at time `t`
-is computed at the elapsed time `s = max(t - tau, 0)`.
+is computed after the elapsed time `s = max(t - tau, 0)`.
 
 | Output time | Returned state | `after_origin` | Derivative with respect to `tau` |
 | --- | --- | --- | --- |
-| `t > tau` | Solution after `t - tau` | true | `-dy/ds`, including the effect of moving the steps |
+| `t > tau` | Solution after `t - tau` | true | Full derivative, including the effect of moving the steps |
 | `t == tau` | Initial state | true | Zero by choice; the one-sided derivatives differ |
 | `t < tau` | Initial state | false | Zero |
 
@@ -21,9 +21,9 @@ is computed at the elapsed time `s = max(t - tau, 0)`.
 - **The likelihood has a kink where `tau` crosses an observation time.** The state
   is continuous in `tau`, but its derivative jumps. If the observation model
   before the origin does not match the initial state, the value jumps too.
-- **The right-hand side receives elapsed time.** For a forcing given in calendar
-  time, evaluate it at `tau + s`. The gradient then also includes the forcing's own
-  time derivative.
+- **The right-hand side receives calendar time, `tau + s`.** The gradient then also
+  includes the effect of `tau` on any time-dependent rate, such as the virus
+  production below. A model without such rates ignores this argument.
 
 ## Fixed steps
 
@@ -40,15 +40,17 @@ from op_engine import CoreSolver, ModelCore
 
 jax.config.update("jax_enable_x64", True)
 
-# Target cells, infected cells and virus, with times in days.
+# Target cells, infected cells and virus, with times in days. Virus production
+# declines with calendar time.
 stepper = CoreSolver(ModelCore(3, 1, np.asarray([0.0, 1.0])))
 initial = jnp.asarray([[1.0], [0.0], [1e-3]])
 
 
-def rhs(_elapsed, state):
+def rhs(time, state):
     target, infected, virus = state
     infection = 8.0 * target * virus
-    return jnp.stack([-infection, infection - infected, 20.0 * (infected - virus)])
+    production = 20.0 * jnp.exp(-0.1 * time) * infected
+    return jnp.stack([-infection, infection - infected, production - 20.0 * virus])
 
 
 def solve_from_origin(origin, times, fractions, method="rk4"):
@@ -67,7 +69,7 @@ def solve_from_origin(origin, times, fractions, method="rk4"):
         carry, _ = jax.lax.scan(step, carry, sizes)
         return carry, carry[1]
 
-    start = (jnp.zeros((), dtype=times.dtype), initial)
+    start = (jnp.asarray(origin, dtype=times.dtype), initial)
     _, states = jax.lax.scan(interval, start, widths[:, None] * fractions)
     return states, times >= origin
 
@@ -95,12 +97,12 @@ unchanged.
 ```python
 from op_engine.core_solver import AdaptiveConfig, RunConfig
 
-representative = 0.5
+representative = 0.5  # earlier than every output
 grid = np.concatenate([[0.0], np.asarray(times) - representative])
 recorder = CoreSolver(ModelCore(3, 1, grid))
 recorder.core.set_initial_state(np.asarray(initial))
 recorder.run(
-    lambda time, state: np.asarray(rhs(time, state)),
+    lambda elapsed, state: np.asarray(rhs(representative + elapsed, state)),
     config=RunConfig(
         method="dopri5",
         adaptive=True,
@@ -129,7 +131,7 @@ import diffrax
 
 def diffrax_from_origin(origin, times):
     solution = diffrax.diffeqsolve(
-        diffrax.ODETerm(lambda time, state, _args: rhs(time - origin, state)),
+        diffrax.ODETerm(lambda time, state, _args: rhs(time, state)),
         diffrax.Tsit5(),
         t0=origin,
         t1=jnp.where(times[-1] > origin, times[-1], origin),

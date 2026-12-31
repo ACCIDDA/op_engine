@@ -276,7 +276,7 @@ _BASE_BUILDER_ERROR = (
     "base_builder must return a dense Array-API array or csr_matrix; got {typ}"
 )
 _TRACED_SPARSE_ERROR = (
-    "SciPy sparse operators need a host step size; use a dense base operator "
+    "SciPy sparse operators need a concrete step size; use a dense base operator "
     "inside a transformed solve"
 )
 _SPARSE_ECOSYSTEM_ERROR = (
@@ -336,9 +336,10 @@ def _require_uniform_periodic(
         ValueError: If the center spacings are not uniform.
     """
     # Differencing rounds in proportion to coordinate magnitude, not spacing. The
-    # allowance also covers coordinates stored to about 12 significant digits.
+    # allowance also covers coordinates stored to 12 decimals or digits, but
+    # never exceeds a millionth of the spacing it is compared with.
     magnitude = 0.0 if grid is None else float(np.max(np.abs(np.asarray(grid))))
-    rounding = 1e-12 * magnitude
+    rounding = min(1e-12 * max(1.0, magnitude), 1e-6 * abs(float(spacings[0])))
     if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=rounding):
         msg = (
             f"periodic {operator} on a non-uniform grid requires an explicit "
@@ -988,7 +989,9 @@ def build_trapezoidal_operators(
 
 def _ensure_operator_type(op: object) -> Operator:
     if issparse(op):
-        return cast("SparseOperator", op.tocsr())
+        return cast("SparseOperator", cast("Any", op).tocsr())
+    if isinstance(op, np.generic):
+        raise TypeError(_BASE_BUILDER_ERROR.format(typ=type(op)))
     if not isinstance(op, np.ndarray):
         try:
             _namespace_of(op)
@@ -1006,17 +1009,22 @@ def _build_stage_operators(
 ) -> tuple[Operator, Operator]:
     """Build one stage's ``(L, R)`` in the namespace of its inputs.
 
-    NumPy and SciPy operators with a host step size use the public builders.
-    Otherwise the step size or operator may be traced, so nothing is converted
-    to a host value.
+    NumPy and SciPy operators with a host step size use the public builders, and
+    a SciPy operator reads the value of any concrete step size. Otherwise the
+    step size or operator may be traced, so nothing is converted to a host value.
 
     Returns:
         Left and right stage operators.
 
     Raises:
-        TypeError: If a SciPy sparse operator meets a non-host step size.
+        TypeError: If a SciPy sparse operator meets a traced step size.
         ValueError: If a host step size is not finite.
     """
+    if issparse(operator):
+        try:
+            dt, scale = float(dt), float(scale)
+        except (TypeError, RuntimeError) as error:
+            raise TypeError(_TRACED_SPARSE_ERROR) from error
     host_step = _is_host_real(dt) and _is_host_real(scale)
     if host_step:
         dt_scale = float(dt) * float(scale)
@@ -1032,8 +1040,6 @@ def _build_stage_operators(
         factor: Any = dt_scale
         xp = _namespace_of(operator)
         base: Any = operator
-    elif issparse(operator):
-        raise TypeError(_TRACED_SPARSE_ERROR)
     else:
         factor = dt * scale
         xp = _namespace_of(factor)

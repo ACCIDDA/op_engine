@@ -35,40 +35,54 @@ def guide() -> Iterator[dict[str, Any]]:
     jax.config.update("jax_enable_x64", previous)
 
 
-def _derivative(_time: float, state: np.ndarray) -> np.ndarray:
+def _derivative(time: float, state: np.ndarray) -> np.ndarray:
     target, infected, virus = state
     infection = 8.0 * target * virus
-    return np.asarray([-infection, infection - infected, 20.0 * (infected - virus)])
+    production = 20.0 * np.exp(-0.1 * time) * infected
+    return np.asarray([-infection, infection - infected, production - 20.0 * virus])
 
 
-def _reference(elapsed: float) -> np.ndarray:
-    """Integrate the guide's model independently.
+def _reference(origin: float, time: float) -> np.ndarray:
+    """Integrate the guide's model independently in calendar time.
 
     Returns:
-        State after ``elapsed`` days.
+        State at ``time`` when the initial state applies at ``origin``.
     """
     solution = solve_ivp(
         _derivative,
-        (0.0, elapsed),
+        (origin, time),
         [1.0, 0.0, 1e-3],
-        method="LSODA",
-        rtol=1e-11,
-        atol=1e-13,
+        method="DOP853",
+        rtol=1e-12,
+        atol=1e-14,
     )
     return np.asarray(solution.y[:, -1])
 
 
+def _reference_slope(origin: float, time: float) -> np.ndarray:
+    """Differentiate the independent solution by centred differences.
+
+    Returns:
+        Derivative of the state at ``time`` with respect to ``origin``.
+    """
+    step = 1e-4
+    later, earlier = _reference(origin + step, time), _reference(origin - step, time)
+    return (later - earlier) / (2 * step)
+
+
 def _check_convention(states: Any, gradient: Any, times: Any, tolerance: float) -> None:  # noqa: ANN401
-    """Compare with an independent solution and ``d y / d tau = -f(y)``."""
+    """Compare with an independent solution and its derivative in the origin."""
     values = np.asarray(states)[..., 0]
     slopes = np.asarray(gradient)[..., 0]
     np.testing.assert_array_equal(values[0], [1.0, 0.0, 1e-3])
     np.testing.assert_array_equal(slopes[0], 0.0)
     for index in range(1, len(times)):
-        expected = _reference(float(times[index]) - ORIGIN)
-        np.testing.assert_allclose(values[index], expected, rtol=0, atol=tolerance)
+        time = float(times[index])
         np.testing.assert_allclose(
-            slopes[index], -_derivative(0.0, expected), rtol=0, atol=20 * tolerance
+            values[index], _reference(ORIGIN, time), rtol=0, atol=tolerance
+        )
+        np.testing.assert_allclose(
+            slopes[index], _reference_slope(ORIGIN, time), rtol=0, atol=20 * tolerance
         )
 
 
@@ -144,7 +158,7 @@ def test_recorded_fractions_move_with_the_origin(guide: dict[str, Any]) -> None:
     replayed = np.asarray(guide["replayed"])[..., 0]
     for index, time in enumerate(times):
         np.testing.assert_allclose(
-            replayed[index], _reference(float(time) - 0.6), rtol=0, atol=1e-6
+            replayed[index], _reference(0.6, float(time)), rtol=0, atol=1e-6
         )
     gradient = guide["jax"].jacfwd(
         lambda tau: guide["solve_from_origin"](
@@ -152,7 +166,7 @@ def test_recorded_fractions_move_with_the_origin(guide: dict[str, Any]) -> None:
         )[0]
     )(0.6)
     np.testing.assert_allclose(
-        gradient[-1, :, 0], -_derivative(0.0, _reference(5.4)), rtol=0, atol=2e-5
+        gradient[-1, :, 0], _reference_slope(0.6, 6.0), rtol=0, atol=2e-5
     )
 
 
@@ -163,3 +177,12 @@ def test_diffrax_uses_the_same_convention(guide: dict[str, Any]) -> None:
     _check_convention(
         guide["diffrax_states"], guide["diffrax_gradient"], guide["times"], 2e-6
     )
+    jax, solve, times = guide["jax"], guide["diffrax_from_origin"], guide["times"]
+    np.testing.assert_array_equal(solve(ORIGIN, times)[1], [False, True, True, True])
+    origin = float(times[1])
+    states, observed = solve(origin, times)
+    np.testing.assert_array_equal(observed, [False, True, True, True])
+    np.testing.assert_array_equal(states[1], guide["initial"])
+    gradient = jax.jacrev(lambda tau: solve(tau, times)[0])(origin)
+    np.testing.assert_array_equal(gradient[1], 0.0)
+    assert np.any(np.asarray(gradient[2]) != 0.0)

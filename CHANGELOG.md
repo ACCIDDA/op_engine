@@ -5,20 +5,68 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Assemble SDIRK2 nonlinear diagnostics once per run instead of after every
+  attempted step, removing a cost that grew quadratically with the step count.
+  Record contents are unchanged, including after a failed run (#363).
+- Add trailing `NonlinearIntegrationDiagnostics.scaled_residual_norm`, the
+  per-stage weighted norm under scaled Newton convergence and `None` otherwise.
+  Consumers that rebuild the record field by field must forward it (#370).
+- **Changed adaptive steps:** live adaptive runs keep one step size across output
+  times instead of restarting in every output interval, so extra output times no
+  longer cause repeated rejections. `AdaptiveConfig.dt_init` now sets the first
+  step of the run only. When it is `None`, the first step comes from the new
+  `initial_step_size` estimate instead of the first output interval, except for
+  IMEX methods. Accepted steps and results change within tolerance; recorded
+  schedules replay unchanged (#355).
+- Round each adaptive step to the resolution of the time coordinate, so recorded
+  steps add up to their output interval. Long runs at large time offsets no longer
+  fail with "Adaptive schedule steps must sum to each output interval" (#355).
+- Raise `NonFiniteStepError`, a `RuntimeError` naming the time, step size and
+  state components, when an adaptive step is still non-finite at a step limit. A
+  non-finite starting state, or explicit first derivative, fails at once.
+  Tolerance failures keep their messages (#358).
+- Remove the internal `AdaptiveAdvanceParams` argument bundle (#355).
+- Keep only requested output rows in scanned adaptive replay, as fixed-step scans
+  already do, so state-sized forward memory no longer grows with the recorded
+  step count. Values are bitwise unchanged (#372).
+- Accept dense base operators from any supported namespace, and traced step sizes,
+  in `make_stage_operator_factory`. IMEX methods can now run under `jax.jit` and
+  scanned replay with JAX operators. SciPy sparse operators still need a concrete step
+  size (#366).
+- Skip the unused embedded error estimate in fixed trapezoidal and BDF2 steps and in
+  trapezoidal replay, saving one right-hand side, Jacobian and linear solve per
+  step. States are unchanged. Implicit Euler and TR-BDF2 are not affected, because
+  their accepted state uses the estimate's half steps (#364).
+- Support `forcing_breakpoints` in fixed scans through the compiled Torch loop
+  adapter, which previously failed to trace them (#374).
+- Add a guide to fitting an unknown start time, with a tested convention for outputs
+  before the origin and gradients through fixed steps, recorded steps and Diffrax
+  (#347).
+
+## [0.11.0] - 2026-12-31
+
+This minor release adds upwind transport on non-uniform grids and opt-in solver
+controls and diagnostics. Solver defaults are unchanged. Existing results are
+unchanged except for the grid-uniformity and float32 `dx` cases noted below.
+
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux
   differences are divided by each cell's inferred width, so the width-weighted
   total is conserved. Uniform `dx` operators are unchanged, except that a NumPy
   float64 scalar `dx` no longer promotes a float32 result; periodic non-uniform
-  grids are rejected. Both builders now judge grid uniformity relative to the
-  coordinate scale, so very finely spaced non-uniform grids are recognized.
+  grids are rejected. Periodic boundaries in both builders now judge uniformity
+  relative to the coordinate magnitude and spacing, not by a fixed `1e-12`.
+  Periodic diffusion therefore raises `ValueError` on very finely spaced
+  non-uniform grids that it previously treated as uniform, and accepts uniform
+  grids with large coordinate offsets that it previously rejected because of
+  rounding.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).
 - Add opt-in strict RHS-component lower bounds at every evaluated fixed explicit
   stage. Report domain failures separately from nonfinite derivatives and retain
-  numerical state/FSAL outputs. The diagnostics tuple gains one trailing field;
-  checked-forward consumers must explicitly forward it (#353).
+  numerical state/FSAL outputs. Code written against the earlier development
+  form of `FixedStageDiagnostics` must forward its new trailing field (#353).
 - Record rejected step attempts per output interval in live core adaptive
   schedules as the optional trailing `AdaptiveStepSchedule.rejected_attempts`
   field, with derived `attempted_steps`. Accepted steps, numerics and dtypes are
@@ -43,45 +91,14 @@ versioning while the project remains pre-1.0.
   unchanged. SDIRK Newton provenance names only non-default controls, so
   default-configured schedules recorded earlier still replay. Qualification
   runs the new dense Newton tests on NumPy, JAX and CPU Torch (#357).
-- Keep only requested output rows in `CoreSolver` JAX fixed-step scans. `LoopAdapter` gains an
-  optional functional `update(buffer, index, value)`; with it the scan carries a
-  save-grid buffer instead of stacking every internal step, so state-sized forward
-  memory no longer grows with the step count. Values are bitwise
-  unchanged and derivatives agree to floating-point roundoff; adapters without `update`, including the Torch compiled adapter,
-  keep the stacked path (#362).
-- Assemble SDIRK2 nonlinear diagnostics once per run instead of after every
-  attempted step, removing a cost that grew quadratically with the step count.
-  Record contents are unchanged, including after a failed run (#363).
-- Add trailing `NonlinearIntegrationDiagnostics.scaled_residual_norm`, the
-  per-stage weighted norm under scaled Newton convergence and `None` otherwise.
-  Consumers that rebuild the record field by field must forward it (#370).
-- **Changed adaptive steps:** live adaptive runs keep one step size across output
-  times instead of restarting in every output interval, so extra output times no
-  longer cause repeated rejections. `AdaptiveConfig.dt_init` now sets the first
-  step of the run only. When it is `None`, the first step comes from the new
-  `initial_step_size` estimate instead of the first output interval, except for
-  IMEX methods. Accepted steps and results change within tolerance; recorded
-  schedules replay unchanged (#355).
-- Raise `NonFiniteStepError`, a `RuntimeError` naming the time, step size and
-  state components, when an adaptive step stays non-finite however short it
-  becomes. Runs that start non-finite fail at once. Tolerance failures keep their
-  messages (#358).
-- Keep only requested output rows in scanned adaptive replay, as fixed-step scans
-  already do, so state-sized forward memory no longer grows with the recorded
-  step count. Values are bitwise unchanged (#372).
-- Accept dense base operators from any supported namespace, and traced step sizes,
-  in `make_stage_operator_factory`. IMEX methods can now run under `jax.jit` and
-  scanned replay with JAX operators. SciPy sparse operators still need a host step
-  size (#366).
-- Skip the unused embedded error estimate in fixed trapezoidal and BDF2 steps and in
-  trapezoidal replay, saving one right-hand side, Jacobian and linear solve per
-  step. States are unchanged. Implicit Euler and TR-BDF2 are not affected, because
-  their accepted state uses the estimate's half steps (#364).
-- Support `forcing_breakpoints` in fixed scans through the compiled Torch loop
-  adapter, which previously failed to trace them (#374).
-- Add a guide to fitting an unknown start time, with a tested convention for outputs
-  before the origin and gradients through fixed steps, recorded steps and Diffrax
-  (#347).
+- Keep only requested output rows in `CoreSolver` JAX fixed-step scans.
+  `LoopAdapter` gains an optional functional `update(buffer, index, value)`; with
+  it the scan carries a save-grid buffer instead of stacking every internal step,
+  so state-sized forward memory no longer grows with the step count. Values are
+  bitwise unchanged and derivatives agree to floating-point roundoff. Adapters
+  without `update`, including the Torch compiled adapter, keep the stacked path
+  (#362).
+- Correct type annotations for NumPy's current stubs without runtime changes (#350).
 
 ## [0.10.2] - 2026-12-12
 

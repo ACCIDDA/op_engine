@@ -797,7 +797,7 @@ ordinary Array-API operations. With JAX arrays, those same methods can run
 under `jax.jit` and be differentiated with `jax.grad`; no JAX-specific solver
 implementation is selected. `make_stage_operator_factory` accepts dense base
 operators in any supported namespace, including traced JAX arrays and step sizes.
-SciPy sparse base operators need a host step size, so use a dense operator inside
+SciPy sparse base operators need a concrete step size, so use a dense operator inside
 a transformed solve.
 
 Fixed trapezoidal and BDF2 steps, and replay of recorded trapezoidal steps, do not
