@@ -135,6 +135,7 @@ def main() -> int:
                 "tests/op_engine/test_native_ensemble.py",
                 "tests/op_engine/test_sensitivities.py",
                 "tests/op_engine/test_explicit_forcing.py",
+                "tests/op_engine/test_fixed_scan.py",
                 "tests/op_engine/test_impulses.py",
                 "tests/op_engine/test_operator_precision.py",
                 "tests/op_engine/test_linear_operator.py",

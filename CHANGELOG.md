@@ -43,6 +43,12 @@ versioning while the project remains pre-1.0.
   unchanged. SDIRK Newton provenance names only non-default controls, so
   default-configured schedules recorded earlier still replay. Qualification
   runs the new dense Newton tests on NumPy, JAX and CPU Torch (#357).
+- Keep only requested output rows in `CoreSolver` JAX fixed-step scans. `LoopAdapter` gains an
+  optional functional `update(buffer, index, value)`; with it the scan carries a
+  save-grid buffer instead of stacking every internal step, so state-sized forward
+  memory no longer grows with the step count. Values are bitwise
+  unchanged and derivatives agree to floating-point roundoff; adapters without `update`, including the Torch compiled adapter,
+  keep the stacked path (#362).
 
 ## [0.10.2] - 2026-12-12
 
