@@ -2608,6 +2608,10 @@ still become inaccurate when model parameters or initial conditions move.</p>
 <td>Descriptive; changing fitted values or requested accuracy requires an external accuracy decision, not an automatic incompatibility</td>
 </tr>
 <tr>
+<td>Rejected step attempts per output interval (<code>rejected_attempts</code>)</td>
+<td>Descriptive discovery cost; replay never reads it, and <code>None</code> means not recorded</td>
+</tr>
+<tr>
 <td>Callback bodies and arbitrary custom solver internals</td>
 <td>No automatic semantic identity guarantee; use the structural identity and independently qualify changed implementations</td>
 </tr>
@@ -2624,6 +2628,24 @@ compatibility is unverified and remains the caller's responsibility. Use
 <code>RunConfig(replay_require_provenance=True)</code> to reject unverified schedules.
 Adding a provenance record is not an accuracy certificate, and copying labels
 from another model does not make that model compatible.</p>
+<p>Live core adaptive discovery also records <code>rejected_attempts</code>, the number of
+rejected step attempts in each output interval, and <code>attempted_steps</code>, the
+accepted plus rejected attempts. Use them as the step-attempt cost axis for
+work-precision comparisons and controller tuning. Right-hand-side evaluation
+totals are not recorded. They also depend on stage counts, step doubling, FSAL
+reuse and nonlinear iterations, so they cannot be derived from these fields
+alone (#361). When editing a recorded mesh with <code>dataclasses.replace</code>, pass
+<code>rejected_attempts=None</code>, because the old counts no longer describe it.
+SDIRK2's nonlinear diagnostics additionally record each attempt. Provider discovery paths that call the core
+solver, such as NumPy <code>run_adaptive</code>, keep these counts because
+<code>AdaptiveSchedule.from_core</code> wraps the core schedule unchanged. Only the
+provider's compiled JAX explicit adaptive discovery currently leaves
+<code>rejected_attempts=None</code>, so the same provider API returns counts on some
+backends and <code>None</code> on others (#361). Manually constructed schedules and pickles
+written before the field existed also load with <code>None</code>. The counts do not take
+part in schedule equality or hashing, or in the provider's prepared-execution
+cache key. Replay results do not depend on the field, and replay retains the
+supplied schedule's counts as a description of its discovery.</p>
 <p>Controller settings are recorded to explain discovery. Replay ignores error
 control even if the supplied configuration requests tighter tolerances. A
 provider may impose stronger configuration/context checks on its own artifact;
