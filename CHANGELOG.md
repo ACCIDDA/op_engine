@@ -66,6 +66,17 @@ versioning while the project remains pre-1.0.
   state components, when an adaptive step stays non-finite however short it
   becomes. Runs that start non-finite fail at once. Tolerance failures keep their
   messages (#358).
+- Keep only requested output rows in scanned adaptive replay, as fixed-step scans
+  already do, so state-sized forward memory no longer grows with the recorded
+  step count. Values are bitwise unchanged (#372).
+- Accept dense base operators from any supported namespace, and traced step sizes,
+  in `make_stage_operator_factory`. IMEX methods can now run under `jax.jit` and
+  scanned replay with JAX operators. SciPy sparse operators still need a host step
+  size (#366).
+- Skip the unused embedded error estimate in fixed trapezoidal and BDF2 steps and in
+  trapezoidal replay, saving one right-hand side, Jacobian and linear solve per
+  step. States are unchanged. Implicit Euler and TR-BDF2 are not affected, because
+  their accepted state uses the estimate's half steps (#364).
 
 ## [0.10.2] - 2026-12-12
 

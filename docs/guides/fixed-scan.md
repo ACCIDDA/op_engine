@@ -33,6 +33,7 @@ internal step count; the per-step time/size inputs remain small O(N) vectors.
 Output values are bitwise those of the previous stack-then-gather scan;
 derivatives agree to floating-point roundoff.
 Reverse mode still stores per-step residuals unless `fixed_checkpoint=True`.
+Scanned replay of a recorded adaptive mesh stores its output rows the same way.
 A custom `LoopAdapter` provides this through its optional functional
 `update(buffer, index, value)`; adapters without it, including the bounded Torch
 compiled adapter, still stack each step before selecting output boundaries.
