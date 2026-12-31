@@ -2189,6 +2189,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.early_exit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        early_exit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3023,6 +3034,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_engine.newton_krylov.NewtonKrylovConfig.early_exit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        early_exit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3417,7 +3439,7 @@ differentiation rule. It never constructs a dense Jacobian or probes a basis.</p
 
 
 <h3 id="op_engine.newton_krylov.NewtonKrylovConfig" class="doc doc-heading">
-              <code class="highlight language-python"><span class="n">NewtonKrylovConfig</span><span class="p">(</span><span class="n">max_iterations</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-08</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span> <span class="n">damping</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">linear_options</span><span class="o">=</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">LinearSolveOptions</span><span class="p">(</span><span class="n">rtol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))(),</span> <span class="n">max_backtracks</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">backtrack_factor</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">armijo</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">)</span></code>
+              <code class="highlight language-python"><span class="n">NewtonKrylovConfig</span><span class="p">(</span><span class="n">max_iterations</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-08</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span> <span class="n">damping</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">linear_options</span><span class="o">=</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">LinearSolveOptions</span><span class="p">(</span><span class="n">rtol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))(),</span> <span class="n">max_backtracks</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">backtrack_factor</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">armijo</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">convergence</span><span class="o">=</span><span class="s1">'residual'</span><span class="p">,</span> <span class="n">early_exit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code>
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
@@ -3428,7 +3450,7 @@ differentiation rule. It never constructs a dense Jacobian or probes a basis.</p
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="NewtonConfig(max_iterations=8, rtol=1e-08, atol=1e-10, damping=1.0)
+              Bases: <code><a class="autorefs autorefs-internal" title="NewtonConfig(max_iterations=8, rtol=1e-08, atol=1e-10, damping=1.0, *, convergence='residual', early_exit=False)
 
   
       dataclass
@@ -3438,7 +3460,9 @@ differentiation rule. It never constructs a dense Jacobian or probes a basis.</p
 
         <p>Outer RMS tolerances, inner true-residual gate and Armijo backtracking.</p>
 <p>Inherited <code>max_iterations</code> is a maximum number of applied Newton updates,
-not an exact unroll count. The outer gate is <code>atol + rtol * initial_rms</code>.
+not an exact unroll count; <code>early_exit</code> is therefore always true. The
+outer gate is <code>atol + rtol * initial_rms</code>, or the inherited opt-in
+<code>convergence="scaled"</code> test <code>rms(r_i / (atol + rtol * |x_i|)) &lt;= 1</code>.
 Inner options independently use the checked linear solver's L2 gate
 <code>max(atol, rtol * ||rhs||)</code> and its documented iteration budget.</p>
 
@@ -3453,6 +3477,21 @@ Inner options independently use the checked linear solver's L2 gate
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="early_exit = field(default=True, kw_only=True)
+
+  
+      instance-attribute
+   (op_engine.newton_krylov.NewtonKrylovConfig.early_exit)" href="#op_engine.newton_krylov.NewtonKrylovConfig.early_exit">early_exit</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always true; this eager solver stops at its outer gate.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="linear_options = field(default_factory=lambda: LinearSolveOptions(rtol=1e-06, atol=0.0))
 
@@ -3582,6 +3621,26 @@ Inner options independently use the checked linear solver's L2 gate
 
 
 
+<h4 id="op_engine.newton_krylov.NewtonKrylovConfig.early_exit" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">early_exit</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.newton_krylov.NewtonKrylovConfig.early_exit" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h4 id="op_engine.newton_krylov.NewtonKrylovConfig.linear_options" class="doc doc-heading">
             <code class="highlight language-python"><span class="n">linear_options</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">LinearSolveOptions</span><span class="p">(</span><span class="n">rtol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span></code>
 
@@ -3672,7 +3731,7 @@ applies its existing fixed/adaptive/replay failure policy.</p>
       instance-attribute
    (op_engine.newton_krylov.NewtonKrylovSolver.config)" href="#op_engine.newton_krylov.NewtonKrylovSolver.config">config</a></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="NewtonKrylovConfig(max_iterations=8, rtol=1e-08, atol=1e-10, damping=1.0, linear_options=(lambda: LinearSolveOptions(rtol=1e-06, atol=0.0))(), max_backtracks=12, backtrack_factor=0.5, armijo=0.0001)
+                  <code><a class="autorefs autorefs-internal" title="NewtonKrylovConfig(max_iterations=8, rtol=1e-08, atol=1e-10, damping=1.0, linear_options=(lambda: LinearSolveOptions(rtol=1e-06, atol=0.0))(), max_backtracks=12, backtrack_factor=0.5, armijo=0.0001, *, convergence='residual', early_exit=True)
 
   
       dataclass
@@ -3884,41 +3943,7 @@ float32/float64 with matching shape/dtype/namespace.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/newton_krylov.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">277</span>
-<span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
-<span class="normal">285</span>
-<span class="normal">286</span>
-<span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
-<span class="normal">290</span>
-<span class="normal">291</span>
-<span class="normal">292</span>
-<span class="normal">293</span>
-<span class="normal">294</span>
-<span class="normal">295</span>
-<span class="normal">296</span>
-<span class="normal">297</span>
-<span class="normal">298</span>
-<span class="normal">299</span>
-<span class="normal">300</span>
-<span class="normal">301</span>
-<span class="normal">302</span>
-<span class="normal">303</span>
-<span class="normal">304</span>
-<span class="normal">305</span>
-<span class="normal">306</span>
-<span class="normal">307</span>
-<span class="normal">308</span>
-<span class="normal">309</span>
-<span class="normal">310</span>
-<span class="normal">311</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">311</span>
 <span class="normal">312</span>
 <span class="normal">313</span>
 <span class="normal">314</span>
@@ -3959,7 +3984,48 @@ float32/float64 with matching shape/dtype/namespace.</p>
 <span class="normal">349</span>
 <span class="normal">350</span>
 <span class="normal">351</span>
-<span class="normal">352</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span>
+<span class="normal">374</span>
+<span class="normal">375</span>
+<span class="normal">376</span>
+<span class="normal">377</span>
+<span class="normal">378</span>
+<span class="normal">379</span>
+<span class="normal">380</span>
+<span class="normal">381</span>
+<span class="normal">382</span>
+<span class="normal">383</span>
+<span class="normal">384</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span> <span class="n">problem</span><span class="p">:</span> <span class="n">NonlinearProblem</span><span class="p">,</span> <span class="n">initial_guess</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">/</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NonlinearSolveResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a root candidate and explicit eager termination evidence.</span>
@@ -4000,7 +4066,7 @@ float32/float64 with matching shape/dtype/namespace.</p>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">norm</span><span class="p">):</span>
             <span class="n">termination</span> <span class="o">=</span> <span class="n">NewtonKrylovTermination</span><span class="o">.</span><span class="n">NONFINITE_RESIDUAL</span>
             <span class="k">break</span>
-        <span class="k">if</span> <span class="n">norm</span> <span class="o">&lt;=</span> <span class="n">tolerance</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_passes</span><span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">iterate</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">):</span>
             <span class="n">termination</span> <span class="o">=</span> <span class="n">NewtonKrylovTermination</span><span class="o">.</span><span class="n">CONVERGED</span>
             <span class="k">break</span>
         <span class="n">direction</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_direction</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">iterate</span><span class="p">,</span> <span class="n">residual</span><span class="p">,</span> <span class="n">work</span><span class="p">)</span>
@@ -4018,7 +4084,7 @@ float32/float64 with matching shape/dtype/namespace.</p>
         <span class="n">iterate</span> <span class="o">=</span> <span class="n">candidate</span>
         <span class="n">work</span><span class="o">.</span><span class="n">iterations</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="n">norm</span> <span class="o">=</span> <span class="n">_rms</span><span class="p">(</span><span class="n">residual</span><span class="p">)</span>
-    <span class="n">converged</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">norm</span><span class="p">)</span> <span class="ow">and</span> <span class="n">norm</span> <span class="o">&lt;=</span> <span class="n">tolerance</span>
+    <span class="n">converged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_passes</span><span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">iterate</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">converged</span><span class="p">:</span>
         <span class="n">termination</span> <span class="o">=</span> <span class="n">NewtonKrylovTermination</span><span class="o">.</span><span class="n">CONVERGED</span>
     <span class="n">diagnostics</span> <span class="o">=</span> <span class="n">NonlinearSolveDiagnostics</span><span class="p">(</span>
@@ -4033,6 +4099,13 @@ float32/float64 with matching shape/dtype/namespace.</p>
         <span class="n">termination</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">termination</span><span class="p">),</span>
         <span class="n">jvp_evaluations</span><span class="o">=</span><span class="n">work</span><span class="o">.</span><span class="n">actions</span><span class="p">,</span>
         <span class="n">backtracks</span><span class="o">=</span><span class="n">work</span><span class="o">.</span><span class="n">backtracks</span><span class="p">,</span>
+        <span class="n">scaled_residual_norm</span><span class="o">=</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+                <span class="n">_scaled_rms</span><span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">iterate</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">iterate</span><span class="o">.</span><span class="n">dtype</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">convergence</span> <span class="o">==</span> <span class="s2">"scaled"</span>
+            <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">),</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">NonlinearSolveResult</span><span class="p">(</span><span class="n">iterate</span><span class="p">,</span> <span class="n">residual</span><span class="p">,</span> <span class="n">diagnostics</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -4488,11 +4561,11 @@ No iterate history is retained in solve diagnostics.</p>
 <tbody>
 <tr>
 <td><code>rtol</code></td>
-<td>Nonnegative relative outer RMS residual tolerance, scaled by the initial RMS residual.</td>
+<td>Nonnegative relative outer tolerance, scaled by the initial RMS residual or, with scaled convergence, by each iterate component.</td>
 </tr>
 <tr>
 <td><code>atol</code></td>
-<td>Nonnegative absolute outer RMS residual tolerance in residual units.</td>
+<td>Nonnegative absolute outer RMS residual tolerance in residual units, or the positive per-component scale floor with scaled convergence.</td>
 </tr>
 <tr>
 <td><code>max_iterations</code></td>
@@ -4501,6 +4574,14 @@ No iterate history is retained in solve diagnostics.</p>
 <tr>
 <td><code>damping</code></td>
 <td>Initial Newton trial step multiplier before Armijo backtracking.</td>
+</tr>
+<tr>
+<td><code>convergence</code></td>
+<td>Inherited outer test: residual (default) or scaled, rms(r_i / (atol + rtol * abs(x_i))) &lt;= 1 for residuals in iterate units.</td>
+</tr>
+<tr>
+<td><code>early_exit</code></td>
+<td>Always true; this eager solver stops at its outer gate and rejects false.</td>
 </tr>
 <tr>
 <td><code>linear_options</code></td>
