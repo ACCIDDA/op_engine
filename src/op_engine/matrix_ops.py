@@ -1006,7 +1006,9 @@ def _ensure_operator_type(op: object) -> Operator:
         if cast("Any", op).ndim != 2:
             msg = "sparse operators must be two-dimensional"
             raise ValueError(msg)
-        return csr_matrix(op)
+        # Bridge issparse narrowing across supported SciPy stub versions.
+        normalized: csr_matrix = csr_matrix(cast("Any", op))
+        return normalized
     if isinstance(op, np.generic):
         raise TypeError(_BASE_BUILDER_ERROR.format(typ=type(op)))
     if not isinstance(op, np.ndarray):
