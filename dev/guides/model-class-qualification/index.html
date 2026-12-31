@@ -2872,12 +2872,12 @@ reported daily-forced GPU workload, a compiled controller, or production
 calibration performance. This documentation increment changes no solver,
 default, runtime dependency, supported model class or qualification result.</p>
 <h2 id="published-package-combinations">Published package combinations<a class="headerlink" href="#published-package-combinations" title="Permanent link">&para;</a></h2>
-<p>Engine release metadata select 0.11.0. System 0.12.0 remains the selected
-published compatibility baseline for this guide; it is not a statement of the
-current system source version. Matching providers pin their respective cores
-exactly. Check the distribution histories for publication availability. The numerical fixture below intentionally
-retains its earlier qualified pair; it is not relabeled as a new-version run. New
-features on <code>main</code> are development source until included in a later release.</p>
+<p>The current isolated core qualifier selects engine 0.11.0 and system 0.13.0.
+Matching providers pin their respective cores exactly, but framework broker
+compatibility remains a separate qualification. The table below intentionally
+retains the earlier historical fixture and framework floor. Its receipts keep
+their original versions. New features on <code>main</code> are development source until
+included in a later release.</p>
 <h3 id="historical-fixture-and-framework-floor">Historical fixture and framework floor<a class="headerlink" href="#historical-fixture-and-framework-floor" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2928,7 +2928,8 @@ success cannot establish Torch compatibility.</p>
 uv run --script scripts/qualify_current_released_stack.py &gt; current-released-stack.json
 </code></pre>
 <p>The first recipe retains engine 0.10.0/system 0.11.0. The second uses the same
-independent controls with engine 0.10.1/system 0.12.0. Provider/framework
+independent controls with engine 0.11.0/system 0.13.0. The earlier
+engine 0.10.1/system 0.12.0 receipts retain their original source/version scope. Provider/framework
 qualification is separate.</p>
 <p>The PEP 723 dependencies install the exact published core versions into a separate
 script environment. The checkout is not installed as the runtime engine or
