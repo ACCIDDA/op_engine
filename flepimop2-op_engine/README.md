@@ -95,9 +95,10 @@ diffusion on uniform or monotone non-uniform cell-center axes,
 including dynamic rates, kernels, signed velocities, and diffusion coefficients.
 Non-uniform advection and no-flux diffusion are conservative under
 the inferred cell widths, apart from advective outflow at an absorbing boundary.
-Transported states are densities per unit coordinate. The end-cell widths are
-twice op_system's trapezoidal end weights, so scale boundary influx by the cell
-width; see the
+Transported states are densities per unit coordinate. Divide a boundary influx
+(amount per time) by the first cell's full width. End-cell widths are twice the
+trapezoidal end weights of op_system's `integrate_over`, so the two totals
+differ by half the mass in each end cell; see the
 [grid geometry notes](https://accidda.github.io/op_engine/dev/guides/solver-methods/).
 Non-uniform periodic operators require more
 domain geometry than axis centers provide and are rejected explicitly.

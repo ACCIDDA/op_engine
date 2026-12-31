@@ -74,8 +74,11 @@ the default arithmetic, values and iteration counts unchanged:
   The final weighted norm is reported as
   `NonlinearSolveDiagnostics.scaled_residual_norm`, and
   `NonlinearConvergenceError` includes it in its message.
-- `NewtonConfig(early_exit=True)` returns the first iterate that passes the
-  configured test, including an already converged initial guess. Namespaces
+- `NewtonConfig(early_exit=True)` returns the first updated iterate that passes
+  the configured test. At least one update is always applied, even when the
+  initial guess already passes. Returning the guess would give an SDIRK stage
+  the derivative of an explicit method, which grows without bound over stiff
+  steps although the values are correct. Namespaces
   without a registered loop adapter (eager NumPy, Torch and CuPy) stop
   updating. They report the updates actually applied, with one more residual
   evaluation and that many Jacobian evaluations. This reads one host boolean
@@ -87,8 +90,10 @@ the default arithmetic, values and iteration counts unchanged:
   finite iteration, and their diagnostics count the computed updates:
   `max_iterations`. Masked updates solve with an identity matrix and zero
   right-hand side, so a singular Jacobian at a converged iterate does not
-  produce non-finite gradients. The default path has no such guard: an update
-  through a singular Jacobian is non-finite.
+  produce non-finite gradients. Two cases are not guarded: an update applied
+  through a singular Jacobian is non-finite, as on the default path, and masked
+  updates still evaluate the residual and Jacobian callbacks, so a callback that
+  is not differentiable at the converged iterate can produce a `nan` gradient.
 
 Both controls are keyword-only. The example solves one backward-Euler stage
 `Y - y0 + h * k * Y**2 = 0` for `y' = -k * y**2` with states of size `1e7` and
@@ -122,11 +127,10 @@ signature, so schedules recorded before these controls existed still replay.
 and rejects `early_exit=False`. The defaults remain unchanged because switching
 them would alter established roots, iteration counts and SDIRK trajectories.
 
-A missing dense
-Jacobian, callback shape/dtype/namespace violation, or exception raised by the
-underlying linear solve is a fatal evaluation error. If a backend instead
-represents a singular solve with non-finite arrays, the final diagnostic reports
-nonconvergence.
+A missing dense Jacobian, callback shape/dtype/namespace violation, or exception
+raised by the underlying linear solve is a fatal evaluation error. If a backend
+instead represents a singular solve with non-finite arrays, the final diagnostic
+reports nonconvergence.
 
 The dense default is intentionally small. Sparse direct solvers, Krylov/JVP
 methods, line searches, trust regions, and PETSc- or package-specific state

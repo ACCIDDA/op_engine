@@ -98,13 +98,15 @@ class NewtonConfig:
             scalar ``atol`` and the current iterate rather than
             ``max(|previous|, |new|)``. It assumes residuals in the iterate's
             units (such as SDIRK stage residuals) and requires ``atol > 0``.
-        early_exit: Keyword-only. Return the first iterate that passes the
-            test. Namespaces without a registered loop adapter (eager NumPy,
-            Torch, CuPy) stop updating, reading one host boolean per update.
-            Namespaces with an adapter (JAX, or Torch after registering
-            ``torch_compile_loop_adapter``) run the full trip and mask updates
-            after convergence, which ``jax.jit`` and ``torch.compile`` can
-            capture.
+        early_exit: Keyword-only. Return the first updated iterate that passes
+            the test. At least one update is always applied, so a passing
+            initial guess still yields a derivative of the implicit equation
+            rather than of the guess. Namespaces without a registered loop
+            adapter (eager NumPy, Torch, CuPy) stop updating, reading one host
+            boolean per update. Namespaces with an adapter (JAX, or Torch after
+            registering ``torch_compile_loop_adapter``) run the full trip and
+            mask updates after convergence, which ``jax.jit`` and
+            ``torch.compile`` can capture.
     """
 
     max_iterations: int = 8
@@ -244,6 +246,10 @@ def _scaled_rms(residual: Array, iterate: Array, config: NewtonConfig) -> Array:
     """Return ``rms(r_i / (atol + rtol * |x_i|))`` in ``residual``'s namespace."""
     xp = _namespace_of(residual)
     scale = xp.add(xp.multiply(xp.abs(iterate), config.rtol), config.atol)
+    # An atol below the dtype's range would make exact zero components 0 / 0.
+    scale = xp.maximum(
+        scale, xp.asarray(xp.finfo(scale.dtype).smallest_normal, dtype=scale.dtype)
+    )
     return _rms_norm(cast("Array", xp.divide(xp.abs(residual), scale)))
 
 
@@ -293,7 +299,7 @@ class DenseNewtonSolver:
     """Portable dense Newton solver with statically unrolled iterations.
 
     ``NewtonConfig.early_exit`` opts into stopping at the first converged
-    iterate. The solver has no hidden warm-start state. Every call begins from the
+    update. The solver has no hidden warm-start state. Every call begins from the
     explicit ``initial_guess`` supplied by the numerical method. Automatic
     differentiation follows the performed Newton iterations; this class does
     not install an implicit-function or custom derivative rule.
@@ -355,13 +361,12 @@ class DenseNewtonSolver:
         )
         # Adapter namespaces (JAX, compiled Torch) may be traced; they mask.
         host_exit = config.early_exit and get_loop_adapter(xp) is None
-        done = (
-            _passes(residual, iterate, tolerance, config) if config.early_exit else None
-        )
+        # The guess is never returned: its derivative ignores the implicit equation.
+        done: Array | None = None
         iterations = 0
 
         for _ in range(config.max_iterations):
-            if host_exit and bool(done):
+            if host_exit and done is not None and bool(done):
                 break
             jacobian_value = _checked_jacobian(jacobian, iterate, n_unknowns)
             rhs = xp.negative(xp.reshape(residual, (n_unknowns,)))
@@ -387,7 +392,7 @@ class DenseNewtonSolver:
                 applied_step = cast("Array", xp.where(done, applied_step, step))
                 iterate = cast("Array", xp.where(done, iterate, candidate))
                 residual = cast("Array", xp.where(done, residual, candidate_residual))
-            if done is not None:
+            if config.early_exit:
                 done = _passes(residual, iterate, tolerance, config)
 
         residual_norm = _rms_norm(residual)

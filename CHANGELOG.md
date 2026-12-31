@@ -8,8 +8,10 @@ versioning while the project remains pre-1.0.
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux
   differences are divided by each cell's inferred width, so the width-weighted
-  total is conserved. Uniform `dx` operators are unchanged; periodic
-  non-uniform grids are rejected.
+  total is conserved. Uniform `dx` operators are unchanged, except that a NumPy
+  float64 scalar `dx` no longer promotes a float32 result; periodic non-uniform
+  grids are rejected. Both builders now judge grid uniformity relative to the
+  coordinate scale, so very finely spaced non-uniform grids are recognized.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).
@@ -30,7 +32,8 @@ versioning while the project remains pre-1.0.
   `NewtonConfig(convergence="scaled")`, which accepts
   `rms(r_i / (atol + rtol * |x_i|)) <= 1`. It avoids reporting roundoff-limited
   stages of badly scaled states as nonconvergent. Add keyword-only
-  `NewtonConfig(early_exit=True)`, which returns the first converged iterate.
+  `NewtonConfig(early_exit=True)`, which returns the first converged update; at
+  least one update is always applied, so stiff SDIRK gradients stay implicit.
   Eager NumPy/Torch/CuPy stop and report the work actually performed; JAX and
   Torch with a registered compiled loop adapter keep the full trip and mask
   later updates with a finite identity solve. `NewtonKrylovSolver` inherits the
