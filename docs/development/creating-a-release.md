@@ -7,9 +7,9 @@ coordination with FlepiMoP2's maintainers and `release-scope=provider` in the sa
 
 ## Current preparation
 
-Core/provider 0.10.2 include the reviewed CPU qualification, worked examples and
-complete public API audit added since 0.10.1. No core/provider runtime source or
-numerical defaults changed in that delta. Core and provider publication are
+Core/provider 0.11.0 add non-uniform upwind transport, opt-in Newton acceptance
+controls, rejected-step counts, fixed-step stage checks and save-grid JAX scans
+since 0.10.2. Numerical defaults are unchanged. Core and provider publication are
 separate operations. Verify each distribution history, exact tag and versioned
 documentation after dispatch; candidate metadata alone is not a release.
 
@@ -158,11 +158,11 @@ enablement, community submission, and acceptance remain manual operations.
 
 ## Provider publication
 
-The published provider 0.10.1 pins `op-engine==0.10.1`. Both distributions
+The published provider 0.10.2 pins `op-engine==0.10.2`. Both distributions
 are available on PyPI. Future provider versions still require independent
 qualification and publication; source declarations alone do not establish a release.
 
-The prepared provider 0.10.2 requires `op-engine==0.10.2`. Publish that core
+The prepared provider 0.11.0 requires `op-engine==0.11.0`. Publish that core
 first, then publish the provider independently.
 
 Run `python scripts/release_validate.py --scope provider` and
@@ -173,7 +173,7 @@ Configure the separate PyPI trusted publisher for owner `ACCIDDA`, repository
 `op_engine`, workflow `release.yaml`, without a GitHub environment.
 Coordinate with FlepiMoP2 maintainers before production publication and verify
 that PyPI serves both provider artifacts afterwards. Its tag is
-`flepimop2-op_engine-v0.10.2`; core tags use the separate `v<version>` namespace.
+`flepimop2-op_engine-v0.11.0`; core tags use the separate `v<version>` namespace.
 
 ### Provider dependency qualification
 
