@@ -11,6 +11,9 @@ repository-root changelog and use an independent release lifecycle.
   raises the core `NonFiniteStepError` (#355, #358).
 - Support adaptive runs with eager Torch states, which previously failed when the
   provider passed a Torch dtype to the core (#368).
+- Accept `fixed_loop` and `fixed_scan_checkpoint` for implicit and IMEX methods, so
+  JAX solves compile one step instead of every step. Omitting `fixed_loop` keeps the
+  unrolled loop (#365).
 
 ## [0.11.0] - 2026-12-31
 
