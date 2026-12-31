@@ -63,7 +63,8 @@ builds both wheels, validates metadata, then tests installed packages in clean
 environments. Use focused checks during iteration, then the full commands
 above when the change is ready.
 
-`qualify` is the separate required NumPy/JAX/CPU Torch matrix. It fails for a
+`qualify` includes the separate required NumPy/JAX/CPU Torch matrix and the
+bounded CPU strict Array API fixed-explicit slice (`just qualify-strict`). It fails for a
 missing namespace, no executed cases or a selected skip. Baseline optional
 skips and provider success cannot substitute for these core jobs. Targets
 refresh extras in the root environment; use `uv run --no-sync` when retaining a

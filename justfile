@@ -205,7 +205,7 @@ serve: api-reference
 
 
 # Required CPU solver qualification, separate from provider integration checks.
-qualify: qualify-numpy qualify-jax qualify-torch qualify-observations
+qualify: qualify-numpy qualify-jax qualify-torch qualify-observations qualify-strict
 
 qualify-numpy:
     uv sync --dev
@@ -243,3 +243,8 @@ doctest:
 
 example-replicates:
 	uv run python examples/replicate_ssa.py
+
+# Bounded CPU standard-conformance slice; strict is only a test dependency.
+qualify-strict:
+	uv sync --dev --group strict
+	uv run --no-sync python scripts/qualify_backend.py strict

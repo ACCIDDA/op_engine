@@ -6,6 +6,7 @@ versioning while the project remains pre-1.0.
 ## [Unreleased]
 
 - Use a consistently weighted Armijo merit function for opt-in scaled Newton--Krylov convergence, freezing component scales at each current iterate. Candidate-based convergence and raw residual diagnostics are unchanged. Scaled-mode replay signatures distinguish the new globalization rule; rediscover older scaled schedules. Default residual-mode signatures and acceptance are unchanged (#371).
+- Add a required test-only strict Array API qualification slice for fixed Euler, Heun, RK4 and DOPRI5 kernels: float32/float64 under standard revisions 2024.12 and 2025.12, with optional extensions disabled. Other drivers, methods, transformations and devices retain their separate qualification scopes (#385).
 
 - Qualify the Diffrax adapter against released op_system 0.13.0 and update its
   install instructions (#348).
