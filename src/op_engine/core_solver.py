@@ -1526,8 +1526,9 @@ class _StepController:
     def next_size(self, time: float, remaining: float) -> float:
         """Return the next attempted step from ``time``, at most ``remaining``.
 
-        A step that stops short is rounded to the resolution of the time
-        coordinate, so that accepted steps add up to the output interval.
+        A step that stops short is rounded down to the resolution of the time
+        coordinate, so that accepted steps add up to the output interval. A
+        step too short to move the time is left alone.
 
         Raises:
             RuntimeError: If the step or rejection budget is exhausted.
@@ -1539,7 +1540,11 @@ class _StepController:
         self._shortened = remaining < self.proposal
         self.dt = min(self.proposal, remaining)
         if self.dt < remaining:
-            self.dt = min((time + self.dt) - time, remaining) or self.dt
+            end = time + self.dt
+            if end - time > self.dt:
+                # Round down: a retry must stay shorter than the rejected step.
+                end = math.nextafter(end, -math.inf)
+            self.dt = end - time or self.dt
         return self.dt
 
     def accept(self, error_norm: float, order: int) -> None:
