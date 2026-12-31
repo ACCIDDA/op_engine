@@ -3744,7 +3744,12 @@ state shape, or resolved operators occur when <code>CoreSolver</code> builds its
 <p>Fixed-step explicit, dense IMEX, and dense linearly implicit methods use
 ordinary Array-API operations. With JAX arrays, those same methods can run
 under <code>jax.jit</code> and be differentiated with <code>jax.grad</code>; no JAX-specific solver
-implementation is selected.</p>
+implementation is selected. <code>make_stage_operator_factory</code> accepts dense base
+operators in any supported namespace, including traced JAX arrays and step sizes.
+SciPy sparse base operators need a concrete step size, so use a dense operator inside
+a transformed solve.</p>
+<p>Fixed trapezoidal and BDF2 steps, and replay of recorded trapezoidal steps, do not
+compute the error estimate that only live adaptive runs use.</p>
 <p>The built-in adaptive controller uses eager Python loops and scalar acceptance
 decisions. It preserves JAX arrays, and an eager <code>jax.grad</code> differentiates the
 accepted sequence of native steps, but the live controller is not itself
