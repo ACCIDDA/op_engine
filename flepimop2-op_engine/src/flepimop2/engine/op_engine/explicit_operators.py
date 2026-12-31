@@ -19,15 +19,14 @@ from .operators import (
     _advection_direction_sign,
     _apply_to_bases,
     _array_namespace,
+    _axis_geometry,
     _axis_label_map,
     _axis_type_map,
-    _diffusion_axis_geometry,
     _parse_expanded_state_name,
     _require_string_sequence,
     _resolve_generator_array,
     _resolve_jump_generator_array,
     _resolve_scalar_array,
-    _uniform_axis_spacing,
 )
 
 if TYPE_CHECKING:
@@ -96,7 +95,7 @@ def _row_source_operator(
             "Array",
             xp.multiply(velocity, _advection_direction_sign(descriptor)),
         )
-        dx = _uniform_axis_spacing(
+        dx, grid = _axis_geometry(
             descriptor.axis,
             axis_coords=axis_coords,
             size=len(labels),
@@ -105,6 +104,7 @@ def _row_source_operator(
             len(labels),
             dx,
             velocity,
+            grid=grid,
             bc=descriptor.bc or "absorbing",
             reference=reference,
         )
@@ -117,14 +117,14 @@ def _row_source_operator(
             xp=xp,
             dtype=reference.dtype,
         )
-        diffusion_dx, grid = _diffusion_axis_geometry(
+        dx, grid = _axis_geometry(
             descriptor.axis,
             axis_coords=axis_coords,
             size=len(labels),
         )
         column_operator = build_diffusion_matrix(
             len(labels),
-            diffusion_dx,
+            dx,
             coefficient,
             grid=grid,
             bc=descriptor.bc or "neumann",
