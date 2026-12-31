@@ -127,6 +127,21 @@ def test_adaptive_profile_preserves_shared_controller(
         == row["adaptive_accepted_steps"] + row["adaptive_rejected_steps"]
     )
     assert row["adaptive_accepted_steps"] > 0
+    assert row["adaptive_rhs_evaluations"] == sum(
+        row["adaptive_rhs_evaluations_per_interval"]
+    )
+    assert (
+        sum(row["adaptive_rejected_steps_per_interval"])
+        == row["adaptive_rejected_steps"]
+    )
+    # With no forcing: DOPRI reuses FSAL; RK4 doubles steps but not accepted starts.
+    expected_rhs = (
+        1 + 6 * row["adaptive_attempted_steps"]
+        if method == "dopri5"
+        else 10 * row["adaptive_attempted_steps"] + row["adaptive_accepted_steps"]
+    )
+    assert row["adaptive_rhs_evaluations"] == expected_rhs
+    assert row["work_measurement_phase"] == "one separately profiled eager discovery"
     assert row["trajectory_max_absolute_error"] < 1e-5
     assert "global RMS" in row["controller_contract"]
     functions = {entry["function"] for entry in row["python_profile_rows"]}

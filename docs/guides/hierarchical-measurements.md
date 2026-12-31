@@ -83,6 +83,7 @@ reverse agreement and refinement. Failed agreement produces an error row.
 | --- | --- |
 | `groups`, `local_parameter_dimension`, `parameter_count`, `state_shape` | Problem dimensions and fitted initial-condition contribution |
 | `accepted_steps`, `core_discovery_accepted_steps`, `solver_step_statistics` | Actual measured-solver steps and nominal core discovery counts; Diffrax statistics distinguish rejection |
+| `core_discovery_rejected_steps_per_interval`, `core_discovery_rhs_evaluations_per_interval` | Producing eager discovery work, including retries; not measured replay/AD work |
 | `core_discovery_seconds`, `reference_seconds`, `backend_setup_seconds` | Preprocessing/reference/imported-backend setup, outside selected compiled numerical timing |
 | `trace_lower_seconds`, `compile_seconds` | First selected transform tracing/lowering and compilation in a fresh process |
 | `first_execution_seconds`, `warm_execution_seconds` | Synchronized execution after compilation and full warm samples |
