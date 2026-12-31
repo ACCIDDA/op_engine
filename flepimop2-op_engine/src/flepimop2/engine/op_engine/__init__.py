@@ -532,6 +532,7 @@ class _JaxDiscoveryInterval(NamedTuple):
     step_sizes: Array
     accepted_steps: Array
     rejected_steps: Array
+    rhs_evaluations: Array
     max_error_norm: Array
     status: Array
     proposal: Array
@@ -1677,6 +1678,55 @@ def _run_jax_adaptive_explicit_trajectory(
     )
 
 
+def _jax_discovery_rhs_cost(method: SolverMethod) -> int:
+    """Return logical RHS stages after an already available first stage.
+
+    Returns:
+        Additional RHS evaluations in the selected numerical attempt.
+    """
+    return {
+        SolverMethod.EULER: 1,
+        SolverMethod.HEUN: 1,
+        SolverMethod.RK4: 10,
+        SolverMethod.DOPRI5: 6,
+    }[method]
+
+
+def _validate_jax_discovery_work(config: RunConfig, method: SolverMethod) -> None:
+    """Refuse potentially overflowing device work counters before allocation.
+
+    Raises:
+        ValueError: If the configured per-segment attempt bound exceeds int32.
+    """
+    bound = (
+        (_jax_discovery_rhs_cost(method) + 1)
+        * int(config.adaptive_cfg.max_steps)
+        * int(config.adaptive_cfg.max_reject)
+    )
+    if bound > np.iinfo(np.int32).max:
+        msg = (
+            "Adaptive JAX discovery RHS work counters may overflow int32; "
+            "reduce max_steps or max_reject"
+        )
+        raise ValueError(msg)
+
+
+def _discovery_work_kwargs(
+    rejected: tuple[int, ...], rhs: tuple[int, ...]
+) -> dict[str, Any]:
+    """Keep independently available fields compatible with historical cores.
+
+    Returns:
+        Descriptive metadata accepted by the installed core's schedule type.
+    """
+    available = {item.name for item in fields(AdaptiveStepSchedule)}
+    return {
+        name: value
+        for name, value in (("rejected_attempts", rejected), ("rhs_evaluations", rhs))
+        if name in available
+    }
+
+
 def _jax_discovery_interval(
     solver: CoreSolver,
     rhs: Callable[[Scalar, Array], Array],
@@ -1726,6 +1776,7 @@ def _jax_discovery_interval(
         zero_float,
         xp.zeros(initial_state.shape, dtype=xp.bool),
         zero_int,
+        zero_int,
     )
 
     def condition(carry: Any) -> Array:  # noqa: ANN401
@@ -1750,6 +1801,7 @@ def _jax_discovery_interval(
             max_error,
             _last_step,
             _non_finite,
+            rhs_count,
             status,
         ) = carry
         stage = (
@@ -1815,6 +1867,14 @@ def _jax_discovery_interval(
         next_accepted = xp.add(accepted_count, xp.asarray(accepted, dtype=xp.int32))
         rejected = xp.logical_not(accepted)
         next_rejected = xp.add(rejected_count, xp.asarray(rejected, dtype=xp.int32))
+        fresh_stage = (
+            xp.asarray(1, dtype=xp.int32)
+            if config.forcing_breakpoints
+            else xp.asarray(xp.logical_not(has_stage), dtype=xp.int32)
+        )
+        next_rhs = xp.add(
+            rhs_count, xp.add(_jax_discovery_rhs_cost(method), fresh_stage)
+        )
         next_consecutive = xp.where(
             accepted,
             zero_int,
@@ -1877,6 +1937,7 @@ def _jax_discovery_interval(
             xp.maximum(max_error, error_norm),
             attempted_dt,
             xp.where(hopeless, bad_start, bad_attempt),
+            next_rhs,
             next_status,
         )
 
@@ -1919,6 +1980,7 @@ def _jax_discovery_interval(
         step_sizes=completed[5],
         accepted_steps=completed[6],
         rejected_steps=completed[7],
+        rhs_evaluations=completed[12],
         max_error_norm=completed[9],
         status=status,
         proposal=completed[1],
@@ -2016,12 +2078,16 @@ def _run_jax_adaptive_explicit_discovery(
     """
     import jax  # noqa: PLC0415
 
+    if len(times) > 1:
+        _validate_jax_discovery_work(config, method)
     state = solver.core.get_current_state()
     xp = _namespace_of(state)
     first_stage = xp.zeros_like(state)
     has_first_stage = xp.zeros((), dtype=xp.bool)
     trajectory = [state]
     interval_steps: list[tuple[float, ...]] = []
+    interval_rejects: list[int] = []
+    interval_rhs: list[int] = []
     discover_interval = jax.jit(
         lambda start, target, value, stage, has_stage, step: _jax_discovery_interval(
             solver,
@@ -2041,11 +2107,18 @@ def _run_jax_adaptive_explicit_discovery(
     proposal: Array | None = None
     for start_value, target_value in itertools.pairwise(times):
         collected_steps: list[float] = []
+        collected_rejects = 0
+        collected_rhs = 0
         endpoints = _ForcingSchedule(config.forcing_breakpoints).segments(
             float(start_value), float(target_value)
         )
         for segment_start, segment_end in itertools.pairwise(endpoints):
             if proposal is None:
+                if (
+                    config.adaptive_cfg.dt_init is None
+                    and getattr(core_solver, "initial_step_size", None) is not None
+                ):
+                    collected_rhs += 2
                 proposal = _jax_first_proposal(
                     rhs,
                     method=method,
@@ -2066,6 +2139,8 @@ def _run_jax_adaptive_explicit_discovery(
             status = int(np.asarray(result.status))
             if status:
                 raise _jax_discovery_error(result, status)
+            collected_rejects += int(np.asarray(result.rejected_steps))
+            collected_rhs += int(np.asarray(result.rhs_evaluations))
             accepted_steps = int(np.asarray(result.accepted_steps))
             steps = np.asarray(
                 _array_item(result.step_sizes, slice(0, accepted_steps)),
@@ -2083,12 +2158,15 @@ def _run_jax_adaptive_explicit_discovery(
             has_first_stage = result.has_first_stage
             proposal = result.proposal
         interval_steps.append(tuple(collected_steps))
+        interval_rejects.append(collected_rejects)
+        interval_rhs.append(collected_rhs)
         trajectory.append(state)
 
     solver.core.apply_trajectory(cast("Array", xp.stack(tuple(trajectory), axis=0)))
     return AdaptiveStepSchedule(
         output_times=tuple(float(value) for value in times),
         step_sizes=tuple(interval_steps),
+        **_discovery_work_kwargs(tuple(interval_rejects), tuple(interval_rhs)),
     )
 
 

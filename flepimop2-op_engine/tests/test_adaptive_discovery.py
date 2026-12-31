@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+from dataclasses import fields, make_dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
@@ -318,3 +319,245 @@ def test_compiled_non_finite_retry_below_clock_retains_named_error(
             times=times,
             config=config,
         )
+
+
+@pytest.fixture
+def work_metadata() -> None:
+    """Require new metadata only when testing a core that supplies its field."""
+    if "rhs_evaluations" not in {
+        item.name for item in fields(core_solver.AdaptiveStepSchedule)
+    }:
+        pytest.skip("historical installed core predates RHS work metadata")
+
+
+@pytest.mark.usefixtures("work_metadata")
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("breakpoints", [(), (0.125,), (10.0,)])
+def test_compiled_rhs_work_matches_executed_stage_callbacks(
+    jnp: Any,  # noqa: ANN401
+    method: SolverMethod,
+    breakpoints: tuple[float, ...],
+) -> None:
+    """Device counts match logical executions, including cold/warm forced segments."""
+    import jax  # noqa: PLC0415
+
+    seen: list[float] = []
+
+    def rhs(time: Any, state: Any) -> Any:  # noqa: ANN401
+        jax.debug.callback(lambda value: seen.append(float(value)), time, ordered=True)
+        return jnp.ones_like(state)
+
+    times = np.asarray([0.0, 0.25, 0.5])
+    config = RunConfig(
+        method=cast("Any", method.value),
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(rtol=0.0, atol=1e-8, dt_init=0.25),
+        dt_controller=DtControllerConfig(dt_max=0.25),
+        forcing_breakpoints=breakpoints,
+    )
+    expected = (
+        (
+            (4, 2)
+            if method in {SolverMethod.EULER, SolverMethod.HEUN}
+            else (22, 11)
+            if method is SolverMethod.RK4
+            else (14, 7)
+        )
+        if breakpoints == (0.125,)
+        else (
+            (2, 2)
+            if method in {SolverMethod.EULER, SolverMethod.HEUN}
+            else (11, 11)
+            if method is SolverMethod.RK4
+            else (7, 7)
+            if breakpoints
+            else (7, 6)
+        )
+    )
+    for _ in range(2):
+        seen.clear()
+        schedule = _discover(jnp, method, rhs, times, config)
+        jax.effects_barrier()
+        assert schedule.rhs_evaluations == expected
+        assert schedule.rejected_attempts == (0, 0)
+        assert len(seen) == sum(expected)
+
+
+@pytest.mark.usefixtures("work_metadata")
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("dt_init", [None, 1.0])
+def test_compiled_work_includes_probes_and_rejected_attempts(
+    jnp: Any,  # noqa: ANN401
+    method: SolverMethod,
+    dt_init: float | None,
+) -> None:
+    """Executed callback effects retain retries and startup work."""
+    import jax  # noqa: PLC0415
+
+    seen: list[float] = []
+
+    def rhs(time: Any, state: Any) -> Any:  # noqa: ANN401
+        jax.debug.callback(lambda value: seen.append(float(value)), time, ordered=True)
+        return -2.0 * state
+
+    config = RunConfig(
+        method=cast("Any", method.value),
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(rtol=1e-3, atol=1e-5, dt_init=dt_init),
+    )
+    schedule = _discover(jnp, method, rhs, np.asarray([0.0, 1.0, 2.0]), config)
+    jax.effects_barrier()
+    assert schedule.attempted_steps is not None
+    assert schedule.rejected_attempts is not None
+    assert schedule.rhs_evaluations is not None
+    attempts = sum(schedule.attempted_steps)
+    accepted = sum(map(len, schedule.step_sizes))
+    extra = 2 if dt_init is None else 0
+    expected = (
+        6 * attempts + 1
+        if method is SolverMethod.DOPRI5
+        else 10 * attempts + accepted
+        if method is SolverMethod.RK4
+        else attempts + accepted
+    ) + extra
+    assert sum(schedule.rhs_evaluations) == len(seen) == expected
+    if dt_init is not None:
+        assert sum(schedule.rejected_attempts) > 0
+
+
+@pytest.mark.usefixtures("work_metadata")
+def test_lowering_does_not_execute_rhs_callbacks(jnp: Any) -> None:  # noqa: ANN401
+    """Compiling the controller has no measured runtime stage effects."""
+    import jax  # noqa: PLC0415
+
+    seen: list[int] = []
+    state = jnp.asarray([[1.0], [0.5]])
+    solver = _solver(state, np.asarray([0.0, 0.25]))
+
+    def rhs(time: Any, value: Any) -> Any:  # noqa: ANN401
+        jax.debug.callback(lambda _time: seen.append(1), time, ordered=True)
+        return jnp.ones_like(value)
+
+    config = RunConfig(
+        method="dopri5", adaptive=True, adaptive_cfg=AdaptiveConfig(dt_init=0.25)
+    )
+    function = jax.jit(
+        lambda value: provider._jax_discovery_interval(  # noqa: SLF001
+            solver,
+            rhs,
+            method=SolverMethod.DOPRI5,
+            start=jnp.asarray(0.0),
+            target=jnp.asarray(0.25),
+            initial_state=value,
+            first_stage=jnp.zeros_like(value),
+            has_first_stage=jnp.zeros((), dtype=jnp.bool),
+            proposal=jnp.asarray(0.25),
+            config=config,
+            error_reduction="rms",
+        )
+    )
+    compiled = function.lower(state).compile()
+    jax.effects_barrier()
+    assert seen == []
+    result = compiled(state)
+    jax.effects_barrier()
+    assert int(np.asarray(result.rhs_evaluations)) == len(seen) == 7
+
+
+def test_counter_overflow_refused_before_compilation(
+    jnp: Any,  # noqa: ANN401
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A hostile attempt budget fails before JIT or allocating its step buffer."""
+    import jax  # noqa: PLC0415
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        msg = "overflow refusal must precede compilation"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(jax, "jit", refuse)
+    config = RunConfig(
+        method="rk4", adaptive=True, adaptive_cfg=AdaptiveConfig(max_steps=2**30)
+    )
+    with pytest.raises(ValueError, match="overflow int32"):
+        _discover(
+            jnp, SolverMethod.RK4, lambda _t, y: -y, np.asarray([0.0, 1.0]), config
+        )
+
+
+@pytest.mark.parametrize("count_field", [None, "rejected_attempts", "rhs_evaluations"])
+def test_discovery_preserves_historical_schedule_constructor(
+    jnp: Any,  # noqa: ANN401
+    monkeypatch: pytest.MonkeyPatch,
+    count_field: str | None,
+) -> None:
+    """Old cores receive only independently supported trailing count fields."""
+    layout: list[tuple[str, type]] = [("output_times", tuple), ("step_sizes", tuple)]
+    if count_field is not None:
+        layout.append((count_field, tuple))
+    legacy = make_dataclass("LegacySchedule", layout)
+    monkeypatch.setattr(provider, "AdaptiveStepSchedule", legacy)
+    config = RunConfig(
+        method="heun", adaptive=True, adaptive_cfg=AdaptiveConfig(dt_init=0.25)
+    )
+    schedule = _discover(
+        jnp,
+        SolverMethod.HEUN,
+        lambda _t, y: jnp.ones_like(y),
+        np.asarray([0.0, 0.25]),
+        config,
+    )
+    assert schedule.step_sizes == ((0.25,),)
+    for name, expected in (("rejected_attempts", (0,)), ("rhs_evaluations", (2,))):
+        if name == count_field:
+            assert getattr(schedule, name) == expected
+        else:
+            assert not hasattr(schedule, name)
+
+
+@pytest.mark.usefixtures("work_metadata")
+@pytest.mark.parametrize("unavailable", ["absent", "none"])
+def test_no_startup_probe_count_without_core_estimator(
+    jnp: Any,  # noqa: ANN401
+    monkeypatch: pytest.MonkeyPatch,
+    unavailable: str,
+) -> None:
+    """Historical first-step fallback does not counterfeit unexecuted probes."""
+    import jax  # noqa: PLC0415
+
+    seen: list[int] = []
+
+    def rhs(time: Any, state: Any) -> Any:  # noqa: ANN401
+        jax.debug.callback(lambda _time: seen.append(1), time, ordered=True)
+        return jnp.ones_like(state)
+
+    if unavailable == "absent":
+        monkeypatch.delattr(core_solver, "initial_step_size")
+    else:
+        monkeypatch.setattr(core_solver, "initial_step_size", None)
+    config = RunConfig(method="heun", adaptive=True)
+    schedule = _discover(
+        jnp, SolverMethod.HEUN, rhs, np.asarray([0.0, 0.25, 0.5]), config
+    )
+    jax.effects_barrier()
+    assert schedule.rhs_evaluations == (2, 2)
+    assert len(seen) == 4
+
+
+@pytest.mark.usefixtures("work_metadata")
+def test_zero_interval_discovery_has_no_work(jnp: Any) -> None:  # noqa: ANN401
+    """A single requested state has empty recorded work and never calls the RHS."""
+
+    def refuse(_time: Any, _state: Any) -> Any:  # noqa: ANN401
+        msg = "no-interval discovery must not call the RHS"
+        raise AssertionError(msg)
+
+    schedule = _discover(
+        jnp,
+        SolverMethod.RK4,
+        refuse,
+        np.asarray([0.0]),
+        RunConfig(method="rk4", adaptive=True),
+    )
+    assert schedule.rhs_evaluations == ()
+    assert schedule.rejected_attempts == ()
