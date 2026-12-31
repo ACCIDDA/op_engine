@@ -16,6 +16,7 @@ The core contract distinguishes these questions before testing accuracy:
 | Caller-supplied structural model identity | Compared when recording/replay use an identity; it must describe equations/geometry/layout, not fitted parameter values |
 | Array namespace and dtype | Descriptive; portable meshes may change NumPy/JAX/Torch or precision |
 | Discovery tolerances, controller limits, and reference parameter regime | Descriptive; changing fitted values or requested accuracy requires an external accuracy decision, not an automatic incompatibility |
+| Rejected step attempts per output interval (`rejected_attempts`) | Descriptive discovery cost; replay never reads it, and `None` means not recorded |
 | Callback bodies and arbitrary custom solver internals | No automatic semantic identity guarantee; use the structural identity and independently qualify changed implementations |
 
 `AdaptiveScheduleProvenance` is attached to schedules created by live adaptive
@@ -30,6 +31,25 @@ compatibility is unverified and remains the caller's responsibility. Use
 `RunConfig(replay_require_provenance=True)` to reject unverified schedules.
 Adding a provenance record is not an accuracy certificate, and copying labels
 from another model does not make that model compatible.
+
+Live core adaptive discovery also records `rejected_attempts`, the number of
+rejected step attempts in each output interval, and `attempted_steps`, the
+accepted plus rejected attempts. Use them as the step-attempt cost axis for
+work-precision comparisons and controller tuning. Right-hand-side evaluation
+totals are not recorded. They also depend on stage counts, step doubling, FSAL
+reuse and nonlinear iterations, so they cannot be derived from these fields
+alone (#361). When editing a recorded mesh with `dataclasses.replace`, pass
+`rejected_attempts=None`, because the old counts no longer describe it.
+SDIRK2's nonlinear diagnostics additionally record each attempt. Provider discovery paths that call the core
+solver, such as NumPy `run_adaptive`, keep these counts because
+`AdaptiveSchedule.from_core` wraps the core schedule unchanged. Only the
+provider's compiled JAX explicit adaptive discovery currently leaves
+`rejected_attempts=None`, so the same provider API returns counts on some
+backends and `None` on others (#361). Manually constructed schedules and pickles
+written before the field existed also load with `None`. The counts do not take
+part in schedule equality or hashing, or in the provider's prepared-execution
+cache key. Replay results do not depend on the field, and replay retains the
+supplied schedule's counts as a description of its discovery.
 
 Controller settings are recorded to explain discovery. Replay ignores error
 control even if the supplied configuration requests tighter tolerances. A

@@ -9,6 +9,11 @@ repository-root changelog and use an independent release lifecycle.
   continuous axes for explicit, IMEX, adaptive and replayed execution. These
   axes were previously rejected. Uniform axes are unchanged. Transported states
   are densities; the README describes the end-cell widths.
+- Exclude the descriptive core `AdaptiveStepSchedule.rejected_attempts` counts
+  from the prepared-execution cache key, so schedules that differ only in
+  recorded rejections share one prepared replay. Adaptive schedules discovered
+  through the core solver (for example NumPy `run_adaptive`) carry the counts;
+  compiled JAX explicit adaptive discovery still records `None` (#356).
 
 ## [0.10.2] - 2026-12-12
 

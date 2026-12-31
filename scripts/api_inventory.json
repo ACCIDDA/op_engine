@@ -3057,9 +3057,12 @@
       "fields": [
         "output_times",
         "provenance",
+        "rejected_attempts",
         "step_sizes"
       ],
-      "owned_methods": [],
+      "owned_methods": [
+        "attempted_steps"
+      ],
       "supported": true,
       "scope": "core; JAX/Torch by qualification",
       "workflows": [
