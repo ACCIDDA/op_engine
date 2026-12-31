@@ -4,7 +4,7 @@
     "__init__.py": "635f2788da859098aadd312de253ce38797c1f658d53b823d51f57f866422923",
     "_additive_runge_kutta.py": "32d86aef5ddaddb8365ffa80b637a557aa5ceb49ab7481d67073df32dcdb6a01",
     "_array.py": "ec479ffe78c86f0de47742981e4d3935ec715c5aabe61238abbf620cb382ae2c",
-    "_forcing.py": "5cff34b39529ac4974f686c4ccf5fc6339840fb2f1bcca96a4e415ae83af1b27",
+    "_forcing.py": "fa6e7b4a17ac798e4107749337d158c3a5c6a06d9b457d4bc1c58f81285c6650",
     "_multistep.py": "ad96cc0570280c3c8fca2ce4d80ffc221cd090acafbe6403e989cbaabfe59f39",
     "_random_stream.py": "fd09b192380adc0b3264c333442083faddee0326f776895173827f153d02b2b9",
     "_rosenbrock.py": "3f7fe0d21a8bcd47593148b5488b1ba07f3919e442896b3f5c6054b7cbdd9177",
@@ -38,7 +38,7 @@
     "thinning_ssa.py": "368f9781c8fe96ce7a0567a358d2d6ea35d4627680fbb125154aeda74a2a723c",
     "torch_loop.py": "4882b07fdd784de0dd7f7b523b7ac026d2dfc8de2190c883c1e3bed29a34b806"
   },
-  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op_engine-372-imex/src/op_engine",
+  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op_engine-368-torch/src/op_engine",
   "devices": [
     "cpu"
   ],
