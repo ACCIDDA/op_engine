@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 from op_engine import CoreSolver, ModelCore, core_solver
 from op_engine.core_solver import AdaptiveConfig, DtControllerConfig, RunConfig
+from op_engine.model_core import ModelCoreOptions
 
 from flepimop2.engine import op_engine as provider
 from flepimop2.engine.op_engine.config import SolverMethod
@@ -59,7 +60,7 @@ def jnp() -> Iterator[Any]:
 
 
 def _solver(initial: Any, times: np.ndarray) -> CoreSolver:  # noqa: ANN401
-    core = ModelCore(2, 1, times)
+    core = ModelCore(2, 1, times, options=ModelCoreOptions(dtype=initial.dtype))
     core.set_initial_state(initial)
     return CoreSolver(core)
 
@@ -219,3 +220,101 @@ def test_non_finite_start_fails_on_the_first_attempt(jnp: Any) -> None:  # noqa:
             config,
         )
     assert caught.value.step_size == pytest.approx(0.4)
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("fraction", [0.25, 0.5, 0.75])
+def test_compiled_discovery_refuses_sub_clock_steps(
+    jnp: Any,  # noqa: ANN401
+    method: SolverMethod,
+    dtype: str,
+    fraction: float,
+) -> None:
+    """A rounded clock increment cannot silently exceed the integrated duration."""
+    numeric = getattr(np, dtype)
+    start = numeric(1.0)
+    target = np.nextafter(start, numeric(np.inf))
+    width = float(target - start)
+    times = np.asarray([start, target], dtype=np.float64)
+    solver = _solver(jnp.zeros((2, 1), dtype=getattr(jnp, dtype)), times)
+    config = RunConfig(
+        method=cast("Any", method.value),
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(dt_init=fraction * width, max_steps=10),
+    )
+    with pytest.raises(RuntimeError, match="cannot advance") as caught:
+        provider._run_jax_adaptive_explicit_discovery(  # noqa: SLF001
+            solver,
+            lambda _t, state: jnp.full_like(state, 1.0 / width),
+            method=method,
+            times=times,
+            config=config,
+        )
+    assert not isinstance(caught.value, core_solver.NonFiniteStepError)
+    np.testing.assert_array_equal(solver.core.get_current_state(), 0.0)
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("start_value", [-1.0, 1.0])
+@pytest.mark.parametrize("fraction", [1.0, 1.75])
+def test_compiled_clock_and_integrated_mesh_agree(
+    jnp: Any,  # noqa: ANN401
+    method: SolverMethod,
+    dtype: str,
+    start_value: float,
+    fraction: float,
+) -> None:
+    """One-ULP steps and downward-rounded proposals have the analytic endpoint."""
+    numeric = getattr(np, dtype)
+    start = numeric(start_value)
+    middle = np.nextafter(start, numeric(np.inf))
+    target = np.nextafter(middle, numeric(np.inf))
+    width = float(middle - start)
+    times = np.asarray([start, target], dtype=np.float64)
+    solver = _solver(jnp.zeros((2, 1), dtype=getattr(jnp, dtype)), times)
+    config = RunConfig(
+        method=cast("Any", method.value),
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(dt_init=fraction * width, max_steps=10),
+    )
+    schedule = provider._run_jax_adaptive_explicit_discovery(  # noqa: SLF001
+        solver,
+        lambda _t, state: jnp.full_like(state, 1.0 / width),
+        method=method,
+        times=times,
+        config=config,
+    )
+    np.testing.assert_allclose(solver.core.get_current_state(), 2.0, rtol=1e-6)
+    assert schedule.step_sizes == ((width, width),)
+
+
+@pytest.mark.parametrize("method", [SolverMethod.HEUN, SolverMethod.DOPRI5])
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+def test_compiled_non_finite_retry_below_clock_retains_named_error(
+    jnp: Any,  # noqa: ANN401
+    method: SolverMethod,
+    dtype: str,
+) -> None:
+    """A known non-finite step cannot be repaired by a sub-clock retry."""
+    numeric = getattr(np, dtype)
+    start = numeric(1.0)
+    target = np.nextafter(start, numeric(np.inf))
+    width = float(target - start)
+    times = np.asarray([start, target], dtype=np.float64)
+    solver = _solver(jnp.zeros((2, 1), dtype=getattr(jnp, dtype)), times)
+    config = RunConfig(
+        method=cast("Any", method.value),
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(dt_init=width, max_steps=10),
+        dt_controller=DtControllerConfig(fac_min=0.75),
+    )
+    with pytest.raises(core_solver.NonFiniteStepError):
+        provider._run_jax_adaptive_explicit_discovery(  # noqa: SLF001
+            solver,
+            lambda t, state: jnp.where(t > start, jnp.nan, jnp.ones_like(state)),
+            method=method,
+            times=times,
+            config=config,
+        )
