@@ -1451,6 +1451,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#strict-array-api-fixed-explicit-slice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict Array API fixed explicit slice
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2709,6 +2720,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#strict-array-api-fixed-explicit-slice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict Array API fixed explicit slice
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3007,6 +3029,17 @@ executed GPU evidence. A green baseline with optional skips is insufficient.
 This matrix addresses numerical parity and execution boundaries; scientific
 validity and accuracy outside these fixtures need independent references.
 See <a href="../backends/">backend strategies</a> for functional steps and loop contracts.</p>
+<h2 id="strict-array-api-fixed-explicit-slice">Strict Array API fixed explicit slice<a class="headerlink" href="#strict-array-api-fixed-explicit-slice" title="Permanent link">&para;</a></h2>
+<p><code>just qualify-strict</code> uses the pinned test-only strict group and requires
+16 CPU cases without skips: float32/float64, standard revisions 2024.12 and
+2025.12, and the Euler, Heun, RK4 and DOPRI5 fixed explicit kernels. Optional
+extensions, boolean indexing and data-dependent shapes are disabled.
+Independent stability polynomials check the numerical method, alongside native
+namespace/dtype/device, state shape, unchanged input and DOPRI5 FSAL values.</p>
+<p>This slice does not qualify the stateful full driver, adaptive discovery,
+implicit solvers, replay, scans, gradients, JIT, distributions or accelerators.
+Those interfaces retain their separately required native qualification.
+The strict runner refuses flags requesting those other contract suites.</p>
 
 
 
