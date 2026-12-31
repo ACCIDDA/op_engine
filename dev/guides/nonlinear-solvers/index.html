@@ -3009,7 +3009,11 @@ require_converged(result)
 </code></pre>
 <p>The outer convergence test uses residual RMS and the initial residual scale:
 <code>rms &lt;= atol + rtol * initial_rms</code>, or the inherited opt-in scaled test above.
-Armijo backtracking still measures unweighted residual RMS. <code>max_iterations</code> limits <strong>applied</strong> updates;
+Armijo uses unweighted residual RMS in the default residual mode. With
+<code>convergence="scaled"</code>, both current and trial residuals use component scales
+<code>atol + rtol * abs(x_current)</code> frozen for that line search. Candidate-based
+outer convergence and final scaled diagnostics still use the candidate's own
+scales. Raw residual diagnostics remain unweighted. <code>max_iterations</code> limits <strong>applied</strong> updates;
 an initially converged guess performs none. <code>linear_options</code> independently
 controls the inner original-residual L2 test,
 <code>||rhs - A*delta|| &lt;= max(atol, rtol * ||rhs||)</code>, and its iteration budget.
@@ -3018,7 +3022,8 @@ on <code>ScipyGmresSolver</code>. Outer and inner tolerances have different norm
 scales; a passing residual gate alone does not certify solution accuracy.</p>
 <p>Every checked Newton direction starts with the configured <code>damping</code>. Bounded
 backtracking multiplies it by <code>backtrack_factor</code> until a finite trial reaches
-the outer gate or reduces RMS by the Armijo fraction <code>armijo * step_length</code>.
+the outer gate or reduces the selected merit RMS by the Armijo fraction
+<code>armijo * step_length</code>.
 <code>max_backtracks</code> counts reductions after the first trial. Exhaustion preserves
 the last accepted iterate and reports nonconvergence. Callback exceptions and
 invalid shapes/dtypes/namespaces propagate as fatal errors.
@@ -3306,6 +3311,10 @@ transformed function, then call <code>diagnostics.require_converged()</code> out
 trace. A <code>NonlinearIntegrationConvergenceError</code> means the replayed state and
 derivatives must be discarded. A valid replay remains differentiable through
 the fixed Newton iterations with JAX.</p>
+<p>Scaled Newton--Krylov replay signatures now record the frozen-scale merit
+contract. Schedules recorded with the earlier unweighted scaled-mode line
+search are refused; rediscover them with the current solver. Default
+residual-mode signatures and acceptance rules are unchanged.</p>
 
 
 
