@@ -2734,6 +2734,10 @@ register_loop_adapter(array_namespace(torch.ones(1)).__name__, adapter)
 <td>Not supplied; explicitly requested checkpointing raises in the consumer.</td>
 </tr>
 <tr>
+<td>Output rows</td>
+<td>No <code>update</code> row write (integer row indices are outside the floating-input contract); fixed scans stack each bounded step, then select output boundaries.</td>
+</tr>
+<tr>
 <td>Empty loops</td>
 <td>Consumers skip an empty tail after their first bootstrap step. No generic unknown-output shape inference for zero-length scans.</td>
 </tr>

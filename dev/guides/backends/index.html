@@ -2869,7 +2869,9 @@ hessian = jax.jit(jax.hessian(loss))(jnp.asarray(-0.3))
 </code></pre>
 <p><code>op_engine.loop_ops.LoopAdapter</code> separates iteration from numerical stages.
 <code>register_loop_adapter(namespace_name, adapter)</code> accepts an optional backend's
-<code>scan(body, initial, inputs)</code> and checkpoint operations. The namespace name is
+<code>scan(body, initial, inputs)</code> and checkpoint operations, plus an optional
+functional <code>update(buffer, index, value)</code> row write that lets fixed scans keep
+only the requested output rows. The namespace name is
 the module's <code>__name__</code>, as returned by <code>op_engine.array_namespace(state)</code>.
 JAX is imported lazily only for its own namespace; namespaces without an
 adapter fall back to eager replay under <code>"auto"</code>. A forced scan or checkpoint

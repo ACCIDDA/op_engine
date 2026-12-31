@@ -2082,6 +2082,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.UpdateFunction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UpdateFunction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.loop_ops.LoopAdapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2109,6 +2120,17 @@
     <span class="md-ellipsis">
       
         scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopAdapter.update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        update
       
     </span>
   </a>
@@ -2728,6 +2750,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.UpdateFunction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UpdateFunction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_engine.loop_ops.LoopAdapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2755,6 +2788,17 @@
     <span class="md-ellipsis">
       
         scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_engine.loop_ops.LoopAdapter.update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        update
       
     </span>
   </a>
@@ -2884,6 +2928,26 @@
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="op_engine.loop_ops.UpdateFunction" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">UpdateFunction</span> <span class="o">=</span> <span class="s1">'Callable[[Any, Any, Any], Any]'</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#op_engine.loop_ops.UpdateFunction" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 <div class="doc doc-object doc-class">
@@ -2891,7 +2955,7 @@
 
 
 <h3 id="op_engine.loop_ops.LoopAdapter" class="doc doc-heading">
-              <code class="highlight language-python"><span class="n">LoopAdapter</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">checkpoint</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+              <code class="highlight language-python"><span class="n">LoopAdapter</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">checkpoint</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">update</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
@@ -2907,7 +2971,8 @@
         <p>Control-flow operations for one array namespace.</p>
 <p>Numerical stages remain Array-API operations. This bundle dispatches only
 their iteration strategy; namespaces without an adapter keep eager loops.
-The scan must preserve carry structure and stack the body outputs.</p>
+The scan must preserve carry structure and stack the body outputs
+(<code>None</code> outputs stack to <code>None</code>).</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -2960,6 +3025,28 @@ The scan must preserve carry structure and stack the body outputs.</p>
               <div class="doc-md-description">
                 <p>Optional transformation that recomputes body intermediates
 during reverse-mode differentiation.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="update = None
+
+  
+      instance-attribute
+   (op_engine.loop_ops.LoopAdapter.update)" href="#op_engine.loop_ops.LoopAdapter.update">update</a></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UpdateFunction = 'Callable[[Any, Any, Any], Any]'
+
+  
+      module-attribute
+   (op_engine.loop_ops.UpdateFunction)" href="#op_engine.loop_ops.UpdateFunction">UpdateFunction</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional functional <code>update(buffer, index, value)</code> returning
+<code>buffer</code> with leading-axis row <code>index</code> (an integer array)
+replaced by <code>value</code>. With it, fixed scans carry only the
+requested output rows instead of stacking every internal step.</p>
               </div>
             </td>
           </tr>
@@ -3024,6 +3111,26 @@ during reverse-mode differentiation.</p>
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="op_engine.loop_ops.LoopAdapter.update" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">update</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#op_engine.loop_ops.LoopAdapter.update" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -3063,7 +3170,7 @@ imports stay here rather than inside numerical step kernels.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="LoopAdapter(scan, checkpoint=None)
+                  <code><a class="autorefs autorefs-internal" title="LoopAdapter(scan, checkpoint=None, update=None)
 
   
       dataclass
@@ -3081,14 +3188,7 @@ imports stay here rather than inside numerical step kernels.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/loop_ops.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">57</span>
-<span class="normal">58</span>
-<span class="normal">59</span>
-<span class="normal">60</span>
-<span class="normal">61</span>
-<span class="normal">62</span>
-<span class="normal">63</span>
-<span class="normal">64</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">64</span>
 <span class="normal">65</span>
 <span class="normal">66</span>
 <span class="normal">67</span>
@@ -3102,7 +3202,15 @@ imports stay here rather than inside numerical step kernels.</p>
 <span class="normal">75</span>
 <span class="normal">76</span>
 <span class="normal">77</span>
-<span class="normal">78</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_loop_adapter</span><span class="p">(</span><span class="n">namespace</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LoopAdapter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">78</span>
+<span class="normal">79</span>
+<span class="normal">80</span>
+<span class="normal">81</span>
+<span class="normal">82</span>
+<span class="normal">83</span>
+<span class="normal">84</span>
+<span class="normal">85</span>
+<span class="normal">86</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_loop_adapter</span><span class="p">(</span><span class="n">namespace</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LoopAdapter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Find a driver, registering JAX lazily when its namespace is supplied.</span>
 
 <span class="sd">    Ordinary NumPy, Torch, and CuPy calls do not import JAX. Optional backend</span>
@@ -3121,6 +3229,7 @@ imports stay here rather than inside numerical step kernels.</p>
         <span class="n">adapter</span> <span class="o">=</span> <span class="n">LoopAdapter</span><span class="p">(</span>
             <span class="n">scan</span><span class="o">=</span><span class="n">cast</span><span class="p">(</span><span class="s2">"ScanFunction"</span><span class="p">,</span> <span class="n">jax</span><span class="o">.</span><span class="n">lax</span><span class="o">.</span><span class="n">scan</span><span class="p">),</span>
             <span class="n">checkpoint</span><span class="o">=</span><span class="n">cast</span><span class="p">(</span><span class="s2">"Callable[[LoopBody], LoopBody]"</span><span class="p">,</span> <span class="n">jax</span><span class="o">.</span><span class="n">checkpoint</span><span class="p">),</span>
+            <span class="n">update</span><span class="o">=</span><span class="n">_jax_update_row</span><span class="p">(</span><span class="n">jax</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="n">register_loop_adapter</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">adapter</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">adapter</span>
@@ -3176,7 +3285,7 @@ imports stay here rather than inside numerical step kernels.</p>
                 <code>adapter</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="LoopAdapter(scan, checkpoint=None)
+                  <code><a class="autorefs autorefs-internal" title="LoopAdapter(scan, checkpoint=None, update=None)
 
   
       dataclass
@@ -3184,7 +3293,7 @@ imports stay here rather than inside numerical step kernels.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Backend's scan and optional checkpoint operations.</p>
+                <p>Backend's scan and optional checkpoint and update operations.</p>
               </div>
             </td>
             <td>
@@ -3230,14 +3339,7 @@ imports stay here rather than inside numerical step kernels.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/loop_ops.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">37</span>
-<span class="normal">38</span>
-<span class="normal">39</span>
-<span class="normal">40</span>
-<span class="normal">41</span>
-<span class="normal">42</span>
-<span class="normal">43</span>
-<span class="normal">44</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">44</span>
 <span class="normal">45</span>
 <span class="normal">46</span>
 <span class="normal">47</span>
@@ -3247,12 +3349,19 @@ imports stay here rather than inside numerical step kernels.</p>
 <span class="normal">51</span>
 <span class="normal">52</span>
 <span class="normal">53</span>
-<span class="normal">54</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register_loop_adapter</span><span class="p">(</span><span class="n">namespace</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">adapter</span><span class="p">:</span> <span class="n">LoopAdapter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">54</span>
+<span class="normal">55</span>
+<span class="normal">56</span>
+<span class="normal">57</span>
+<span class="normal">58</span>
+<span class="normal">59</span>
+<span class="normal">60</span>
+<span class="normal">61</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register_loop_adapter</span><span class="p">(</span><span class="n">namespace</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">adapter</span><span class="p">:</span> <span class="n">LoopAdapter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Register or replace a driver for a namespace's fully qualified name.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        namespace: Namespace module name, such as ``"jax.numpy"``.</span>
-<span class="sd">        adapter: Backend's scan and optional checkpoint operations.</span>
+<span class="sd">        adapter: Backend's scan and optional checkpoint and update operations.</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        TypeError: If the adapter has the wrong type.</span>
