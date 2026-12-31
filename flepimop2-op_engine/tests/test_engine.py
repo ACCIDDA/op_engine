@@ -391,8 +391,11 @@ def test_adaptive_schedule_discovery_and_replay_are_explicit() -> None:
     "rejected_attempts" not in AdaptiveStepSchedule.__dataclass_fields__,
     reason="installed core predates rejected-attempt counts (#356)",
 )
-def test_rejected_attempt_counts_do_not_split_prepared_replay_cache() -> None:
+@pytest.mark.parametrize("field_name", ["rejected_attempts", "rhs_evaluations"])
+def test_discovery_counts_do_not_split_prepared_replay_cache(field_name: str) -> None:
     """Descriptive discovery counts are outside the prepared structural key."""
+    if field_name not in AdaptiveStepSchedule.__dataclass_fields__:
+        pytest.skip(f"installed core predates {field_name}")
     engine = OpEngineFlepimop2Engine(
         state_change=StateChangeEnum.FLOW,
         config=OpEngineEngineConfig(
@@ -408,11 +411,11 @@ def test_rejected_attempt_counts_do_not_split_prepared_replay_cache() -> None:
     schedule = engine.run_adaptive(
         system, times, initial_state, {}, model_state=model_state
     ).schedule
-    assert schedule.step_schedule.rejected_attempts is not None
+    assert getattr(schedule.step_schedule, field_name) is not None
     variants = [
         replace(
             schedule,
-            step_schedule=replace(schedule.step_schedule, rejected_attempts=counts),
+            step_schedule=replace(schedule.step_schedule, **{field_name: counts}),
         )
         for counts in (None, (7, 3))
     ]

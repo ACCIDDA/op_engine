@@ -16,7 +16,7 @@ The core contract distinguishes these questions before testing accuracy:
 | Caller-supplied structural model identity | Compared when recording/replay use an identity; it must describe equations/geometry/layout, not fitted parameter values |
 | Array namespace and dtype | Descriptive; portable meshes may change NumPy/JAX/Torch or precision |
 | Discovery tolerances, controller limits, and reference parameter regime | Descriptive; changing fitted values or requested accuracy requires an external accuracy decision, not an automatic incompatibility |
-| Rejected step attempts per output interval (`rejected_attempts`) | Descriptive discovery cost; replay never reads it, and `None` means not recorded |
+| Rejected step attempts and solver-issued RHS calls per output interval (`rejected_attempts`, `rhs_evaluations`) | Descriptive discovery cost; replay never reads them, and `None` means not recorded |
 | Callback bodies and arbitrary custom solver internals | No automatic semantic identity guarantee; use the structural identity and independently qualify changed implementations |
 
 `AdaptiveScheduleProvenance` is attached to schedules created by live adaptive
@@ -35,24 +35,38 @@ from another model does not make that model compatible.
 Schedules recorded before the controller kept its step size across output times
 still replay unchanged. Rediscovering one gives different accepted steps.
 
-Live core adaptive discovery also records `rejected_attempts`, the number of
+Live core adaptive discovery records `rejected_attempts`, the number of
 rejected step attempts in each output interval, and `attempted_steps`, the
-accepted plus rejected attempts. Use them as the step-attempt cost axis for
-work-precision comparisons and controller tuning. Right-hand-side evaluation
-totals are not recorded. They also depend on stage counts, step doubling, FSAL
-reuse and nonlinear iterations, so they cannot be derived from these fields
-alone (#361). When editing a recorded mesh with `dataclasses.replace`, pass
-`rejected_attempts=None`, because the old counts no longer describe it.
-SDIRK2's nonlinear diagnostics additionally record each attempt. Provider discovery paths that call the core
-solver, such as NumPy `run_adaptive`, keep these counts because
-`AdaptiveSchedule.from_core` wraps the core schedule unchanged. Only the
-provider's compiled JAX explicit adaptive discovery currently leaves
-`rejected_attempts=None`, so the same provider API returns counts on some
-backends and `None` on others (#361). Manually constructed schedules and pickles
-written before the field existed also load with `None`. The counts do not take
-part in schedule equality or hashing, or in the provider's prepared-execution
-cache key. Replay results do not depend on the field, and replay retains the
-supplied schedule's counts as a description of its discovery.
+accepted plus rejected attempts. It also records `rhs_evaluations`: actual
+solver-issued RHS callback invocations, including startup probes, rejected
+attempts, companion half steps, FSAL reuse and nonlinear residual evaluations.
+Startup probes are charged to the first output interval. IMEX counts only the
+explicit RHS callback. Supplied Jacobian/JVP callbacks, operator assembly and
+linear solves are outside this counter; it is neither a floating-point operation
+count nor a count of device kernels. These distinctions matter when comparing
+methods with different work inside a callback.
+
+Counts are recorded for the eager core adaptive paths. For SDIRK2, the built-in
+`DenseNewtonSolver` and `NewtonKrylovSolver` are qualified; an opaque custom
+nonlinear solver leaves `rhs_evaluations=None`, because Python callback counts
+cannot establish its runtime work. Provider discovery paths that call the core
+solver, such as NumPy `run_adaptive`, preserve the core schedule. The provider's
+compiled JAX explicit adaptive discovery currently leaves both count fields
+`None`; Python tracing calls would not measure executed runtime work. Availability
+therefore depends on the execution path. SDIRK2's nonlinear diagnostics separately
+record each attempt. Failed-run diagnostics remain available through their
+existing interfaces; a completed schedule is published only after successful
+discovery.
+
+Use the counters as measured work axes alongside independent numerical accuracy
+checks. Step attempts alone cannot determine RHS work. When editing a recorded
+mesh with `dataclasses.replace`, pass both `rejected_attempts=None` and
+`rhs_evaluations=None`, because the old counts no longer describe it. Manual
+schedules and pickles written before a field existed load that field as `None`.
+The count fields do not take part in schedule equality or hashing, or in the
+provider's prepared-execution cache key. Replay retains the supplied schedule's
+counts as a description of its producing discovery; they do not describe replay
+work or affect replay results.
 
 Controller settings are recorded to explain discovery. Replay ignores error
 control even if the supplied configuration requests tighter tolerances. A

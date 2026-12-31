@@ -336,6 +336,7 @@ def test_pre_rejection_schedule_pickle_still_loads_and_replays() -> None:
 
     assert legacy == AdaptiveStepSchedule((0.0, 0.5, 1.0), ((0.25, 0.25), (0.5,)))
     assert legacy.rejected_attempts is None
+    assert legacy.rhs_evaluations is None
     assert legacy.attempted_steps is None
     current = replace(legacy, rejected_attempts=(3, 0))
     assert pickle.loads(pickle.dumps(current)) == current  # noqa: S301
@@ -348,3 +349,48 @@ def test_pre_rejection_schedule_pickle_still_loads_and_replays() -> None:
         config=RunConfig(method="euler", adaptive=True),
     )
     np.testing.assert_allclose(core.state_array[:, 0, 0], [0.0, 0.5, 1.0])
+
+
+@pytest.mark.parametrize("counts", [None, (0, 0), (12, 7)])
+def test_rhs_counts_are_descriptive_and_pickle_compatible(
+    counts: tuple[int, int] | None,
+) -> None:
+    """Changing producing work neither changes mesh identity nor replay values."""
+    original = AdaptiveStepSchedule((0.0, 0.5, 1.0), ((0.5,), (0.5,)))
+    schedule = replace(original, rhs_evaluations=counts)
+    assert schedule == original
+    assert hash(schedule) == hash(original)
+    restored = pickle.loads(pickle.dumps(schedule))  # noqa: S301
+    assert restored.rhs_evaluations == counts
+    old = AdaptiveStepSchedule.__new__(AdaptiveStepSchedule)
+    old.__setstate__([original.output_times, original.step_sizes, None, (0, 0)])
+    assert old.rhs_evaluations is None
+    core = ModelCore(1, 1, np.asarray(original.output_times))
+    core.set_initial_state(np.zeros((1, 1)))
+    solver = CoreSolver(core)
+    solver.replay_adaptive_schedule(
+        lambda _time, state: np.ones_like(state),
+        schedule,
+        config=RunConfig(method="euler", adaptive=True),
+    )
+    assert solver.last_adaptive_schedule is schedule
+    np.testing.assert_allclose(core.state_array[:, 0, 0], [0.0, 0.5, 1.0])
+
+
+@pytest.mark.parametrize(
+    ("counts", "error"),
+    [((True,), TypeError), ((1.5,), TypeError), ((-1,), ValueError), ((), ValueError)],
+)
+def test_invalid_rhs_counts_refused(counts: object, error: type[Exception]) -> None:
+    """Unknown, fractional, negative and mismatched work is never valid zero cost."""
+    with pytest.raises(error, match="rhs_evaluations"):
+        AdaptiveStepSchedule((0.0, 1.0), ((1.0,),), rhs_evaluations=cast("Any", counts))
+
+
+def test_rhs_integral_counts_normalize_to_python_integers() -> None:
+    """NumPy integral metadata stays portable without retaining native scalars."""
+    schedule = AdaptiveStepSchedule(
+        (0.0, 1.0), ((1.0,),), rhs_evaluations=cast("Any", (np.int64(7),))
+    )
+    assert schedule.rhs_evaluations == (7,)
+    assert type(schedule.rhs_evaluations[0]) is int
