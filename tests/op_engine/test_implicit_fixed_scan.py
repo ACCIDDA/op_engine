@@ -44,7 +44,7 @@ def jax() -> Iterator[Any]:
 
 
 def _operators(xp: Any, method: str, rate: Any) -> OperatorSpecs:  # noqa: ANN401
-    base = -rate * xp.asarray([[1.0, 0.0], [0.0, 2.0]])
+    base = -rate * xp.asarray([[1.0, 0.0], [0.0, 2.0]], dtype=xp.float64)
 
     def factory(scheme: str) -> Any:  # noqa: ANN401
         return make_stage_operator_factory(lambda _ctx: base, scheme=scheme)
