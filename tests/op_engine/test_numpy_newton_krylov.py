@@ -37,6 +37,8 @@ from op_engine.core_solver import AdaptiveConfig, AdaptiveStepSchedule, RunConfi
 from op_engine.model_core import ModelCoreOptions
 
 if TYPE_CHECKING:
+    from typing import Literal
+
     from numpy.typing import NDArray
 
     FloatArray = NDArray[np.floating]
@@ -104,6 +106,103 @@ def test_backtracking_globalizes_a_bad_initial_scalar_guess() -> None:
     np.testing.assert_allclose(result.value, np.sqrt(2), atol=1e-12)
     assert result.diagnostics.backtracks > 0
     assert result.diagnostics.residual_evaluations > result.diagnostics.iterations + 1
+
+
+@pytest.mark.parametrize("convergence", ["residual", "scaled"])
+def test_armijo_uses_frozen_current_scales(
+    convergence: Literal["residual", "scaled"],
+) -> None:
+    """Known scalar trials reject full, half and quarter Newton directions."""
+    problem = NonlinearProblem(
+        residual=lambda value: cast("Array", value * value - 2),
+        jvp=lambda value, vector: cast("Array", 2 * value * vector),
+    )
+    result = NewtonKrylovSolver(
+        NewtonKrylovConfig(
+            convergence=convergence,
+            max_iterations=1,
+            rtol=1e-10,
+            atol=1e-12,
+        )
+    ).solve(problem, np.array([0.1]))
+    # The exact direction is 9.95; 0.1 + 9.95/8 = 1.34375.
+    np.testing.assert_allclose(result.value, [1.34375], rtol=0, atol=1e-14)
+    assert result.diagnostics.backtracks == 3
+    assert result.diagnostics.iterations == 1
+    assert result.diagnostics.termination == NewtonKrylovTermination.MAX_ITERATIONS
+
+
+def test_scaled_merit_can_improve_while_raw_residual_increases() -> None:
+    """Opposing component changes distinguish weighted from raw Armijo."""
+    problem = NonlinearProblem(
+        residual=lambda value: np.array([
+            1e8 * ((value[0] / 1e8) ** 2 - 2),
+            2000 * value[1],
+        ]),
+        jvp=lambda value, vector: np.array([
+            2 * (value[0] / 1e8) * vector[0],
+            2000 * vector[1],
+        ]),
+    )
+    guess = np.array([1e7, 1.0])
+    config = NewtonKrylovConfig(
+        convergence="scaled",
+        max_iterations=1,
+        rtol=1e-3,
+        atol=1e-6,
+        linear_options=LinearSolveOptions(rtol=1e-13, atol=1e-10),
+    )
+    trial = NewtonKrylovSolver(config).solve(problem, guess)
+    # Exact full Newton direction [9.95e8, -1] improves the frozen merit.
+    np.testing.assert_allclose(trial.value, [1.005e9, 0], rtol=1e-12, atol=1e-9)
+    assert trial.diagnostics.backtracks == 0
+    assert trial.diagnostics.iterations == 1
+    assert not trial.diagnostics.converged
+    assert trial.diagnostics.residual_norm > trial.diagnostics.initial_residual_norm
+    np.testing.assert_allclose(
+        trial.diagnostics.residual_norm,
+        1e8 * (10.05**2 - 2) / np.sqrt(2),
+    )
+    root = require_converged(
+        NewtonKrylovSolver(replace(config, max_iterations=20, rtol=1e-10)).solve(
+            problem, guess
+        )
+    )
+    np.testing.assert_allclose(root.value, [np.sqrt(2) * 1e8, 0], rtol=1e-10, atol=1e-9)
+    assert np.linalg.norm(root.residual) < 0.02
+
+
+def test_candidate_gate_precedes_frozen_merit_overflow() -> None:
+    """A passing candidate gate does not require a finite old-scale merit."""
+    problem = NonlinearProblem(
+        residual=lambda value: cast(
+            "Array", 1 - 1e-100 * value - 1e-190 * value * value
+        ),
+        jvp=lambda value, vector: cast("Array", (-1e-100 - 2e-190 * value) * vector),
+    )
+
+    def exact_scalar(request: LinearSolveRequest) -> LinearSolveCandidate:
+        derivative = request.operator.matvec(np.ones_like(request.rhs))
+        return LinearSolveCandidate(
+            request.rhs / derivative, success=True, iterations=1
+        )
+
+    config = NewtonKrylovConfig(
+        convergence="scaled",
+        rtol=1e-50,
+        atol=1e-300,
+        max_iterations=1,
+        max_backtracks=0,
+    )
+    with np.errstate(over="raise"):
+        result = require_converged(
+            NewtonKrylovSolver(config, linear_solver=exact_scalar).solve(
+                problem, np.zeros(1)
+            )
+        )
+    np.testing.assert_allclose(result.value, [1e100])
+    assert result.diagnostics.backtracks == 0
+    assert result.diagnostics.iterations == 1
 
 
 def _failed_inner(request: LinearSolveRequest) -> LinearSolveCandidate:
@@ -384,6 +483,28 @@ def test_changed_inner_controls_invalidate_recorded_schedule(
     assert schedule is not None
     with pytest.raises(ValueError, match="nonlinear_signature mismatch"):
         _trajectory(eager=True, adaptive=True, schedule=schedule, newton=changed)
+
+
+def test_old_scaled_globalization_schedule_is_refused() -> None:
+    """The new merit rule is part of scaled replay's numerical identity."""
+    config = NewtonKrylovConfig(convergence="scaled", rtol=0, atol=1e-12)
+    expected, _, schedule = _trajectory(eager=True, adaptive=True, newton=config)
+    assert schedule is not None
+    assert schedule.provenance is not None
+    signature = schedule.provenance.nonlinear_signature
+    marker = ", globalization='frozen-scaled-rms-v1'"
+    assert marker in signature[1]
+    current, _, _ = _trajectory(
+        eager=True, adaptive=True, newton=config, schedule=schedule
+    )
+    np.testing.assert_allclose(current, expected, rtol=1e-12, atol=1e-13)
+    old_signature = (signature[0], signature[1].replace(marker, ""), *signature[2:])
+    old = replace(
+        schedule,
+        provenance=schedule.provenance._replace(nonlinear_signature=old_signature),
+    )
+    with pytest.raises(ValueError, match="nonlinear_signature mismatch"):
+        _trajectory(eager=True, adaptive=True, newton=config, schedule=old)
 
 
 _MAIN_INNER = "LinearSolveOptions(rtol=1e-06, atol=0.0, max_iterations=100)"

@@ -779,7 +779,9 @@ def _newton_acceptance_signature(config: NewtonConfig) -> tuple[str, ...]:
 def _newton_krylov_config_signature(config: NewtonConfig) -> str:
     """Return the pre-#357 ``repr`` form, naming only non-default acceptance.
 
-    ``early_exit`` is always true for Newton--Krylov and is omitted.
+    ``early_exit`` is always true for Newton--Krylov and is omitted. Scaled
+    globalization names its merit contract; residual-mode signatures retain
+    their historical serialization.
 
     Returns:
         Dataclass-style representation of the numerical configuration.
@@ -791,6 +793,8 @@ def _newton_krylov_config_signature(config: NewtonConfig) -> str:
         and item.name != "early_exit"
         and (item.name != "convergence" or config.convergence != "residual")
     )
+    if config.convergence == "scaled":
+        entries += ", globalization='frozen-scaled-rms-v1'"
     return f"{type(config).__qualname__}({entries})"
 
 
