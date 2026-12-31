@@ -69,7 +69,7 @@
     {
       "path": "docs/guides/fitted-origin.md",
       "block": 0,
-      "sha256": "393f47124a33f53fa264c7a9690aeadb3471b48f71b85ebfc38356a36f0e0f15",
+      "sha256": "2a3a7a5cc52dfb5d4286ecd95fa467ee3cabd9e4c7e74bc65442c7bf390ca8a0",
       "scope": "JAX",
       "classification": "complete_sequential_workflow",
       "consumers": [
@@ -79,7 +79,7 @@
     {
       "path": "docs/guides/fitted-origin.md",
       "block": 1,
-      "sha256": "354eaa8475df4c647e4888c0fdd55c2e7af1a1a7882f0bc55dfcec7dfa10d3e0",
+      "sha256": "e45320eb50ffa3f9c3921b9620c0e572b3994b81d4d2bf96e8fefb5c77e566f6",
       "scope": "JAX",
       "classification": "complete_sequential_workflow",
       "consumers": [
@@ -89,7 +89,7 @@
     {
       "path": "docs/guides/fitted-origin.md",
       "block": 2,
-      "sha256": "1b6eb224b5cfc6e2e7eee2848e0ef3e56e37286a2127c09f4a1f08776e70a3cd",
+      "sha256": "8cb403b928ce7356ec6082fac290ebe857fcb6c21c0dc2e67fc4d6e3fc9c5bb1",
       "scope": "JAX",
       "classification": "complete_sequential_workflow",
       "consumers": [
