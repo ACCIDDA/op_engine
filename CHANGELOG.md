@@ -5,6 +5,8 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Refuse adaptive steps below the forward clock spacing, keeping recorded durations consistent with clock advances and preserving non-finite retry diagnostics (#355).
+
 - Assemble SDIRK2 nonlinear diagnostics once per run instead of after every
   attempted step, removing a cost that grew quadratically with the step count.
   Record contents are unchanged, including after a failed run (#363).

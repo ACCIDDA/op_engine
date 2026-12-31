@@ -48,6 +48,10 @@ retried with a shorter step. If it stays non-finite until a step limit is reache
 the run raises `NonFiniteStepError` with the time, step size and state components.
 A non-finite starting state or explicit first derivative raises it immediately.
 Tolerance failures keep their existing `RuntimeError` messages.
+If no positive representable clock increment fits within the proposed step, the
+run raises `RuntimeError` instead of integrating a duration that disagrees with
+the clock advance. A finite approach to a singularity can reach this limit
+before producing a non-finite state.
 
 The [linear-multistep design note](linear-multistep-methods.md) records the
 coefficient/history contract, restart rules, and the current no-go decision on
