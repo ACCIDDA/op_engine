@@ -58,7 +58,8 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields
 from itertools import pairwise
 from numbers import Integral
@@ -795,7 +796,9 @@ class NonlinearIntegrationDiagnostics(NamedTuple):
     Every array is in the state array's namespace, so the record can cross a
     compiled JAX boundary. ``stages_per_step`` maps flattened stage fields back
     to attempted steps. Rejected adaptive attempts remain present with
-    ``step_accepted=False``.
+    ``step_accepted=False``. ``scaled_residual_norm`` is per stage like
+    ``residual_norm``. It is ``None`` when no stage used scaled convergence and
+    ``nan`` for unscaled stages when only some did.
     """
 
     converged: Array
@@ -811,6 +814,7 @@ class NonlinearIntegrationDiagnostics(NamedTuple):
     residual_norm: Array
     step_norm: Array
     work: NonlinearWorkDiagnostics | None = None
+    scaled_residual_norm: Array | None = None
 
     def require_converged(self) -> NonlinearIntegrationDiagnostics:
         """Return valid diagnostics or invalidate a failed compiled replay.
@@ -851,6 +855,24 @@ class _NonlinearAttemptRecord:
     accepted: bool
     converged: Array
     stage_diagnostics: tuple[NonlinearSolveDiagnostics, ...]
+
+
+def _collect_scaled_residuals(
+    reference: Array, stages: Sequence[NonlinearSolveDiagnostics]
+) -> Array | None:
+    """Stack per-stage scaled norms, or return ``None`` when no stage has one.
+
+    Returns:
+        One value per stage, with ``nan`` for stages without a scaled norm.
+    """
+    norms = tuple(stage.scaled_residual_norm for stage in stages)
+    if all(norm is None for norm in norms):
+        return None
+    xp = _namespace_of(reference)
+    missing = xp.asarray(float("nan"), dtype=reference.dtype)
+    return cast(
+        "Array", xp.stack(tuple(missing if norm is None else norm for norm in norms))
+    )
 
 
 def _collect_nonlinear_diagnostics(
@@ -958,6 +980,7 @@ def _collect_nonlinear_diagnostics(
             xp.stack(tuple(item.step_norm for item in stage_diagnostics)),
         ),
         work=_collect_nonlinear_work(reference, stage_diagnostics),
+        scaled_residual_norm=_collect_scaled_residuals(reference, stage_diagnostics),
     )
 
 
@@ -1534,6 +1557,10 @@ class CoreSolver:
 
         self._last_adaptive_schedule: AdaptiveStepSchedule | None = None
         self._last_nonlinear_diagnostics: NonlinearIntegrationDiagnostics | None = None
+        # Attempts of the SDIRK run in progress, collected when it ends or is read.
+        self._nonlinear_attempts: (
+            tuple[Array, Sequence[_NonlinearAttemptRecord]] | None
+        ) = None
         self._state_monitor: _OutputStateMonitor | None = None
 
         # Validate operator sizes if default spec is a static tuple
@@ -1552,7 +1579,18 @@ class CoreSolver:
     def last_nonlinear_diagnostics(
         self,
     ) -> NonlinearIntegrationDiagnostics | None:
-        """Return nonlinear diagnostics from the latest SDIRK run or replay."""
+        """Return nonlinear diagnostics from the latest SDIRK run or replay.
+
+        During a live run, or after one that raised, the record covers the
+        attempts made so far with ``converged`` false.
+        """
+        if self._nonlinear_attempts is not None:
+            # Not stored: a callback may read this inside its own transformation.
+            reference, records = self._nonlinear_attempts
+            if records:
+                return _collect_nonlinear_diagnostics(
+                    reference, records, complete=False
+                )
         return self._last_nonlinear_diagnostics
 
     @property
@@ -5099,24 +5137,38 @@ class CoreSolver:
                 return result
         return None
 
-    def _update_nonlinear_diagnostics(
-        self,
-        reference: Array,
-        records: Sequence[_NonlinearAttemptRecord],
-        *,
-        complete: bool,
+    @contextmanager
+    def _nonlinear_record_kept_on_failure(self) -> Iterator[None]:
+        """Store the record of an SDIRK run that raises, then re-raise.
+
+        Collecting here, rather than when the record is read, keeps JAX arrays
+        inside the trace that made them and Torch arrays in their autograd mode.
+
+        Yields:
+            Nothing.
+        """
+        try:
+            yield
+        except BaseException:
+            attempts, self._nonlinear_attempts = self._nonlinear_attempts, None
+            if attempts is not None and attempts[1]:
+                with suppress(Exception):  # the run's own error matters more
+                    self._last_nonlinear_diagnostics = _collect_nonlinear_diagnostics(
+                        *attempts, complete=False
+                    )
+            raise
+
+    def _finish_nonlinear_diagnostics(
+        self, reference: Array, records: Sequence[_NonlinearAttemptRecord]
     ) -> NonlinearIntegrationDiagnostics:
-        """Build, store, and return the current nonlinear diagnostic record.
+        """Build, store, and return the record of a completed run or replay.
 
         Returns:
-            Current compiled-safe nonlinear diagnostics.
+            Compiled-safe nonlinear diagnostics.
         """
-        diagnostics = _collect_nonlinear_diagnostics(
-            reference,
-            records,
-            complete=complete,
-        )
+        diagnostics = _collect_nonlinear_diagnostics(reference, records, complete=True)
         self._last_nonlinear_diagnostics = diagnostics
+        self._nonlinear_attempts = None
         return diagnostics
 
     def _advance_sdirk_adaptive_to_time(  # noqa: PLR0913
@@ -5132,7 +5184,6 @@ class CoreSolver:
         accepted_steps: list[float],
         rejected_attempts: list[int],
         records: list[_NonlinearAttemptRecord],
-        diagnostics_reference: Array,
     ) -> Array:
         """Advance SDIRK2 adaptively, rejecting ordinary nonconvergence.
 
@@ -5183,11 +5234,6 @@ class CoreSolver:
                             stage_diagnostics=attempt.stage_diagnostics,
                         )
                     )
-                    self._update_nonlinear_diagnostics(
-                        diagnostics_reference,
-                        records,
-                        complete=False,
-                    )
                     dt_new = dt * min(0.5, dt_ctrl.fac_min)
                     if dt_new <= dt_ctrl.dt_min and dt_ctrl.dt_min > 0.0:
                         raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
@@ -5210,11 +5256,6 @@ class CoreSolver:
                         converged=attempt.converged,
                         stage_diagnostics=attempt.stage_diagnostics,
                     )
-                )
-                self._update_nonlinear_diagnostics(
-                    diagnostics_reference,
-                    records,
-                    complete=False,
                 )
                 if accepted:
                     accepted_steps.append(float(dt))
@@ -5264,6 +5305,7 @@ class CoreSolver:
         time_grid = np.asarray(self.core.time_grid, dtype=float)
         reference = self.core.get_current_state()
         records: list[_NonlinearAttemptRecord] = []
+        self._nonlinear_attempts = (reference, records)
         schedule_steps: list[tuple[float, ...]] = []
         schedule_rejects: list[int] = []
 
@@ -5288,7 +5330,6 @@ class CoreSolver:
                     accepted_steps=accepted_steps,
                     rejected_attempts=rejected_attempts,
                     records=records,
-                    diagnostics_reference=reference,
                 )
                 schedule_steps.append(tuple(accepted_steps))
                 schedule_rejects.append(sum(rejected_attempts))
@@ -5312,11 +5353,6 @@ class CoreSolver:
                         stage_diagnostics=result.stage_diagnostics,
                     )
                 )
-                self._update_nonlinear_diagnostics(
-                    reference,
-                    records,
-                    complete=False,
-                )
                 if failed is not None:
                     raise NonlinearConvergenceError(failed)
                 next_state = result.state
@@ -5330,11 +5366,7 @@ class CoreSolver:
                 provenance=self._schedule_provenance(config, plan),
                 rejected_attempts=tuple(schedule_rejects),
             )
-        return self._update_nonlinear_diagnostics(
-            reference,
-            records,
-            complete=True,
-        )
+        return self._finish_nonlinear_diagnostics(reference, records)
 
     def _replay_sdirk_schedule(
         self,
@@ -5382,11 +5414,7 @@ class CoreSolver:
                 t += dt
             self._advance_output_state(state)
 
-        return self._update_nonlinear_diagnostics(
-            reference,
-            records,
-            complete=True,
-        )
+        return self._finish_nonlinear_diagnostics(reference, records)
 
     # ------------------------------------------------------------------
     # Public run loop
@@ -5625,6 +5653,7 @@ class CoreSolver:
 
         self._last_adaptive_schedule = None
         self._last_nonlinear_diagnostics = None
+        self._nonlinear_attempts = None
         self._state_monitor = None
         self._validate_schedule_time_grid(schedule)
         plan = self._resolve_run_plan(config)
@@ -5725,13 +5754,15 @@ class CoreSolver:
         """
         self._last_adaptive_schedule = None
         self._last_nonlinear_diagnostics = None
+        self._nonlinear_attempts = None
         self._state_monitor = None
         cfg = config or RunConfig()
         plan = self._resolve_run_plan(cfg)
         self._start_state_diagnostics(cfg)
 
         if plan.method == "sdirk2":
-            return self._run_sdirk(rhs_func, plan=plan, config=cfg)
+            with self._nonlinear_record_kept_on_failure():
+                return self._run_sdirk(rhs_func, plan=plan, config=cfg)
 
         if plan.method in _EXPLICIT_METHODS:
             self._run_explicit(rhs_func, plan=plan, config=cfg)

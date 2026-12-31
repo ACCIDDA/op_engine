@@ -75,7 +75,8 @@
         "initial_residual_norm": "Native starting residual norm per flattened stage, using the nonlinear solver's norm convention.",
         "residual_norm": "Native final residual norm per flattened stage; failures are not dropped.",
         "step_norm": "Native final nonlinear update norm per flattened stage.",
-        "work": "Optional ragged NonlinearWorkDiagnostics for inner solves; None means no attached detailed work record."
+        "work": "Optional ragged NonlinearWorkDiagnostics for inner solves; None means no attached detailed work record.",
+        "scaled_residual_norm": "Optional native scaled residual RMS per flattened stage under scaled Newton convergence; nan marks a stage without one, and None means no stage has one."
       }
     },
     "op_engine.impulses.StateImpulse": {

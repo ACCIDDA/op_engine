@@ -5,6 +5,13 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Assemble SDIRK2 nonlinear diagnostics once per run instead of after every
+  attempted step, removing a cost that grew quadratically with the step count.
+  Record contents are unchanged, including after a failed run (#363).
+- Add trailing `NonlinearIntegrationDiagnostics.scaled_residual_norm`, the
+  per-stage weighted norm under scaled Newton convergence and `None` otherwise.
+  Consumers that rebuild the record field by field must forward it (#370).
+
 ## [0.11.0] - 2026-12-31
 
 This minor release adds upwind transport on non-uniform grids and opt-in solver

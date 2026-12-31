@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
@@ -20,9 +21,10 @@ from op_engine import (
     NonlinearMethodConfig,
     NonlinearProblem,
     NonlinearSolver,
+    NonlinearSolveResult,
     require_converged,
 )
-from op_engine.core_solver import RunConfig
+from op_engine.core_solver import AdaptiveConfig, RunConfig
 from op_engine.loop_ops import get_loop_adapter
 from op_engine.model_core import ModelCoreOptions
 
@@ -568,3 +570,78 @@ def test_fixed_sdirk2_scaled_newton_accepts_badly_scaled_stages(
     np.testing.assert_allclose(
         _host(core.get_current_state()).ravel(), exact, rtol=1e-12
     )
+
+
+class _MixedNewton:
+    """Dense Newton that drops the scaled norm from every second solve."""
+
+    def __init__(self, config: NewtonConfig) -> None:
+        self._solver = DenseNewtonSolver(config)
+        self._solves = 0
+
+    def solve(self, problem: NonlinearProblem, initial: Array) -> NonlinearSolveResult:
+        """Return the dense result, without its scaled norm on even solves."""
+        result = self._solver.solve(problem, initial)
+        self._solves += 1
+        if self._solves % 2:
+            return result
+        return replace(
+            result, diagnostics=replace(result.diagnostics, scaled_residual_norm=None)
+        )
+
+
+@pytest.mark.parametrize("path", ["fixed", "adaptive", "replay"])
+def test_sdirk_collects_scaled_residual_norms_per_stage(xp: Any, path: str) -> None:  # noqa: ANN401
+    """Each stage reports its weighted norm; residual mode reports none (#370)."""
+    times = np.asarray([0.0, 0.5, 1.0])
+
+    def rhs(_time: object, state: Array) -> Array:
+        return cast("Array", -state * state)
+
+    def run(solver: NonlinearSolver) -> tuple[NonlinearIntegrationDiagnostics, Array]:
+        config = RunConfig(
+            method="sdirk2",
+            adaptive=path != "fixed",
+            adaptive_cfg=AdaptiveConfig(),
+            nonlinear=NonlinearMethodConfig(
+                rhs_jacobian=lambda _time, state: (-2.0 * state).reshape(1, 1),
+                solver=solver,
+            ),
+        )
+
+        def prepared() -> CoreSolver:
+            core = ModelCore(1, 1, times)
+            core.set_initial_state(xp.asarray([[1.0]], dtype=xp.float32))
+            return CoreSolver(core)
+
+        core_solver = prepared()
+        diagnostics = core_solver.run(rhs, config=config)
+        if path == "replay":
+            schedule = core_solver.last_adaptive_schedule
+            assert schedule is not None
+            core_solver = prepared()
+            diagnostics = core_solver.replay_adaptive_schedule(
+                rhs, schedule, config=config
+            )
+        assert diagnostics is not None
+        return diagnostics, core_solver.core.get_current_state()
+
+    newton = NewtonConfig(rtol=1e-3, atol=1e-3, convergence="scaled")
+    scaled, state = run(DenseNewtonSolver(newton))
+    default, _ = run(DenseNewtonSolver(NewtonConfig(rtol=1e-3, atol=1e-3)))
+    mixed, _ = run(cast("NonlinearSolver", _MixedNewton(newton)))
+
+    norms = scaled.scaled_residual_norm
+    assert norms is not None
+    assert default.scaled_residual_norm is None
+    assert norms.shape == scaled.residual_norm.shape
+    assert norms.dtype == state.dtype
+    # The state decays from 1 to about 1/2, so each stage scale
+    # 1e-3 * (1 + |Y|) lies between 1.4e-3 and 2.1e-3.
+    residual = np.asarray(scaled.residual_norm)
+    assert np.all(np.asarray(norms) <= residual / 1.4e-3)
+    assert np.all(np.asarray(norms) >= residual / 2.1e-3)
+    # Stages without a scaled norm are nan, not zero, when other stages have one.
+    assert mixed.scaled_residual_norm is not None
+    missing = np.isnan(np.asarray(mixed.scaled_residual_norm))
+    np.testing.assert_array_equal(missing, np.arange(missing.size) % 2 == 1)

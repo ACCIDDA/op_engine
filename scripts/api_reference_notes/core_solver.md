@@ -60,6 +60,7 @@ Native buffers retain their namespace, dtype and computation graphs unless the A
 | `residual_norm` | Native final residual norm per flattened stage; failures are not dropped. |
 | `step_norm` | Native final nonlinear update norm per flattened stage. |
 | `work` | Optional ragged NonlinearWorkDiagnostics for inner solves; None means no attached detailed work record. |
+| `scaled_residual_norm` | Optional native scaled residual RMS per flattened stage under scaled Newton convergence; nan marks a stage without one, and None means no stage has one. |
 
 ### NonlinearIntegrationConvergenceError <a id="fields-op_engine-core_solver-nonlinearintegrationconvergenceerror"></a>
 
