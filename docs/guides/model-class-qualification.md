@@ -46,12 +46,12 @@ default, runtime dependency, supported model class or qualification result.
 
 ## Published package combinations
 
-Engine release metadata select 0.11.0. System 0.12.0 remains the selected
-published compatibility baseline for this guide; it is not a statement of the
-current system source version. Matching providers pin their respective cores
-exactly. Check the distribution histories for publication availability. The numerical fixture below intentionally
-retains its earlier qualified pair; it is not relabeled as a new-version run. New
-features on `main` are development source until included in a later release.
+The current isolated core qualifier selects engine 0.11.0 and system 0.13.0.
+Matching providers pin their respective cores exactly, but framework broker
+compatibility remains a separate qualification. The table below intentionally
+retains the earlier historical fixture and framework floor. Its receipts keep
+their original versions. New features on `main` are development source until
+included in a later release.
 
 ### Historical fixture and framework floor
 
@@ -81,7 +81,8 @@ uv run --script scripts/qualify_current_released_stack.py > current-released-sta
 ```
 
 The first recipe retains engine 0.10.0/system 0.11.0. The second uses the same
-independent controls with engine 0.10.1/system 0.12.0. Provider/framework
+independent controls with engine 0.11.0/system 0.13.0. The earlier
+engine 0.10.1/system 0.12.0 receipts retain their original source/version scope. Provider/framework
 qualification is separate.
 
 The PEP 723 dependencies install the exact published core versions into a separate
