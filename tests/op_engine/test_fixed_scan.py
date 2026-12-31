@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any, cast
 
@@ -27,14 +28,19 @@ def test_long_fixed_scan_example() -> None:
     runpy.run_path(str(example))["main"]()
 
 
-@pytest.fixture
-def jax_x64() -> Iterator[None]:
-    """Scope precision for independent trajectory and derivative checks."""
+def _x64_scope() -> Any:  # noqa: ANN401
+    """Return a float64 context; older supported JAX has only the experimental one."""
     jax = pytest.importorskip("jax")
     enable = getattr(jax, "enable_x64", None)
     if enable is None:
-        enable = jax.experimental.enable_x64
-    with enable():
+        enable = importlib.import_module("jax.experimental").enable_x64
+    return enable()
+
+
+@pytest.fixture
+def jax_x64() -> Iterator[None]:
+    """Scope precision for independent trajectory and derivative checks."""
+    with _x64_scope():
         yield
 
 
@@ -337,9 +343,7 @@ def test_save_grid_rows_match_eager_loop_bits(
 ) -> None:
     """An adapter update writes output rows, not per-step states, exactly."""
     module = _backend(backend)
-    jax_x64 = (
-        pytest.importorskip("jax").enable_x64() if backend == "jax" else nullcontext()
-    )
+    jax_x64 = _x64_scope() if backend == "jax" else nullcontext()
     with jax_x64:
         rate = module.asarray(2.3, dtype=module.float64)
         expected = _forced_solve(module, rate, method, "unroll")
@@ -373,7 +377,7 @@ def test_save_grid_rows_keep_gradients(
     module = _backend(backend)
     if backend == "jax":
         jax = pytest.importorskip("jax")
-        jax_x64 = jax.enable_x64()
+        jax_x64 = _x64_scope()
 
         def gradient(loop: str) -> np.ndarray:
             return _host(
@@ -427,7 +431,7 @@ def test_jax_scan_carries_save_grid_not_per_step_states() -> None:
 def test_jax_save_grid_matches_stacked_scan_bits(
     method: str, monkeypatch: pytest.MonkeyPatch, *, checkpoint: bool
 ) -> None:
-    """Values and gradients equal the previous stack-then-gather scan exactly."""
+    """Values equal the stack-then-gather scan exactly; gradients to roundoff."""
     jax = pytest.importorskip("jax")
     jnp = pytest.importorskip("jax.numpy")
 
@@ -456,5 +460,6 @@ def test_jax_save_grid_matches_stacked_scan_bits(
         {"jax.numpy": LoopAdapter(scan=jax.lax.scan, checkpoint=jax.checkpoint)},
     )
     stacked = run()
-    for actual, expected in zip(save_grid, stacked, strict=True):
-        assert actual.tobytes() == expected.tobytes()
+    assert save_grid[0].tobytes() == stacked[0].tobytes()
+    # XLA may order the transposed programs differently, so no bitwise claim.
+    np.testing.assert_allclose(save_grid[1], stacked[1], rtol=1e-13)

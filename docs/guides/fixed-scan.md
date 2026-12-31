@@ -30,7 +30,8 @@ cost; the benefit depends on the model. The JAX scan carries one row per
 requested output and overwrites the current interval's row after every internal
 step, so state-sized forward memory scales with the save grid rather than the
 internal step count; the per-step time/size inputs remain small O(N) vectors.
-Outputs and gradients are bitwise those of the previous stack-then-gather scan.
+Output values are bitwise those of the previous stack-then-gather scan;
+derivatives agree to floating-point roundoff.
 Reverse mode still stores per-step residuals unless `fixed_checkpoint=True`.
 A custom `LoopAdapter` provides this through its optional functional
 `update(buffer, index, value)`; adapters without it, including the bounded Torch

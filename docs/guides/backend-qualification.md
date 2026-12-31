@@ -20,8 +20,9 @@ Torch output rows equal the eager stepping loop bitwise for Euler, Heun, RK4 and
 Dormand–Prince, and every write targets a buffer with one row per requested
 output. JAX and Torch reverse-mode gradients match the eager loop; NumPy has no
 automatic differentiation and is excluded from that case. JAX additionally checks
-that the native scan stacks no per-step states and equals the previous
-stack-then-gather scan bitwise, with and without checkpointing.
+that the native scan stacks no per-step states. With and without checkpointing,
+its values equal the previous stack-then-gather scan bitwise and its gradients
+agree to roundoff.
 
 The same required backend runner includes native [stored-time observations](observations.md).
 Independent scalar/field values and error contracts run with NumPy; JAX JIT/vmap
