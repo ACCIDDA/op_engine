@@ -71,7 +71,7 @@ versioning while the project remains pre-1.0.
   step count. Values are bitwise unchanged (#372).
 - Accept dense base operators from any supported namespace, and traced step sizes,
   in `make_stage_operator_factory`. IMEX methods can now run under `jax.jit` and
-  scanned replay with JAX operators. SciPy sparse operators still need a host step
+  scanned replay with JAX operators. SciPy sparse operators still need a concrete step
   size (#366).
 - Skip the unused embedded error estimate in fixed trapezoidal and BDF2 steps and in
   trapezoidal replay, saving one right-hand side, Jacobian and linear solve per
