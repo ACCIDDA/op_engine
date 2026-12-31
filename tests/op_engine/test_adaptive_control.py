@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import operator
 from typing import TYPE_CHECKING, Any, cast
 
@@ -21,6 +22,7 @@ from op_engine.core_solver import (
     DtControllerConfig,
     NonFiniteStepError,
     RunConfig,
+    _StepController,  # noqa: PLC2701
     initial_step_size,
 )
 from op_engine.impulses import StateImpulse
@@ -348,6 +350,44 @@ def test_non_finite_start_fails_without_shrinking(
         )
     assert caught.value.time == 0.0
     assert len(calls) <= 8
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.parametrize("offset", [0.0, 738_000.0])
+@pytest.mark.parametrize("method", ["dopri5", "rk4"])
+def test_finite_time_blow_up_is_reported_as_non_finite(
+    method: str, offset: float
+) -> None:
+    """Retries near a singularity keep shrinking instead of repeating one size."""
+    with pytest.raises(NonFiniteStepError):
+        _solve(
+            np,
+            method,
+            lambda _t, y: y * y,
+            1.0,
+            [offset, offset + 2.0],
+            slope=lambda y: y * y,
+            adaptive=AdaptiveConfig(rtol=1e-4, atol=1e-7),
+        )
+
+
+def test_retries_are_strictly_shorter_than_rejected_steps() -> None:
+    """Rounding to a coarse clock never restores a rejected step."""
+    generator = np.random.default_rng(355)
+    offset = 738_000.0
+    unit = float(np.spacing(offset))
+    for _ in range(500):
+        control = _StepController(
+            AdaptiveConfig(max_reject=100),
+            DtControllerConfig(),
+            proposal=unit * float(generator.uniform(1.0, 6.0)),
+        )
+        sizes = [control.next_size(offset, 1.0)]
+        assert sizes[0] <= control.proposal
+        while sizes[-1] > unit:
+            control.reject(offset, 1.2, 5)
+            sizes.append(control.next_size(offset, 1.0))
+        assert all(b < a for a, b in itertools.pairwise(sizes))
 
 
 def test_finite_exhaustion_keeps_its_own_errors() -> None:
