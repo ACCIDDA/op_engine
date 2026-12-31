@@ -355,11 +355,13 @@ def test_non_finite_start_fails_without_shrinking(
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")
 @pytest.mark.parametrize("offset", [0.0, 738_000.0])
 @pytest.mark.parametrize("method", ["dopri5", "rk4"])
-def test_finite_time_blow_up_is_reported_as_non_finite(
+def test_finite_time_blow_up_reports_its_actual_limit(
     method: str, offset: float
 ) -> None:
-    """Retries near a singularity keep shrinking instead of repeating one size."""
-    with pytest.raises(NonFiniteStepError):
+    """Finite singular approaches stop at clock resolution or a nonfinite step."""
+    with pytest.raises(
+        RuntimeError, match=r"non-finite|floating-point time coordinate"
+    ):
         _solve(
             np,
             method,
@@ -666,3 +668,52 @@ def test_rounding_to_the_clock_is_not_a_shortened_step() -> None:
     steps = _schedule(solver).step_sizes[0]
     assert steps[0] == pytest.approx(first, abs=1e-9)
     assert steps[1] == pytest.approx(0.9 / np.sqrt(50.0), rel=1e-6)
+
+
+@pytest.mark.parametrize("method", ADAPTIVE_METHODS)
+@pytest.mark.parametrize("fraction", [0.25, 0.5, 0.75])
+def test_unrepresentable_step_is_refused(method: str, fraction: float) -> None:
+    """A solver cannot integrate a shorter duration than its clock advance.
+
+    The exact solution changes by one across the single representable interval.
+    A three-quarter-ULP proposal previously returned 0.75 at its endpoint.
+    """
+    start = 1.0
+    end = float(np.nextafter(start, np.inf))
+    with pytest.raises(RuntimeError, match="floating-point time coordinate"):
+        _solve(
+            np,
+            method,
+            lambda _t, y: np.full_like(y, 2.0**52),
+            0.0,
+            [start, end],
+            slope=np.zeros_like,
+            adaptive=AdaptiveConfig(dt_init=fraction * (end - start)),
+        )
+
+
+@pytest.mark.parametrize("method", ADAPTIVE_METHODS)
+def test_one_clock_increment_remains_a_valid_step(method: str) -> None:
+    """The exact one-ULP interval is still integrated when it fits the proposal."""
+    start = 1.0
+    end = float(np.nextafter(start, np.inf))
+    solver = _solve(
+        np,
+        method,
+        lambda _t, y: np.full_like(y, 2.0**52),
+        0.0,
+        [start, end],
+        slope=np.zeros_like,
+        adaptive=AdaptiveConfig(dt_init=end - start),
+    )
+    assert float(solver.core.state_array[-1, 0, 0]) == pytest.approx(1.0)
+    assert _schedule(solver).step_sizes == ((end - start,),)
+
+
+@pytest.mark.parametrize("start", [-1.0, 0.0, -float(np.nextafter(0.0, np.inf))])
+def test_forward_clock_spacing_is_used(start: float) -> None:
+    """Negative times and subnormal spacing retain their positive next step."""
+    following = float(np.nextafter(start, np.inf))
+    step = following - start
+    control = _StepController(AdaptiveConfig(), DtControllerConfig(), proposal=step)
+    assert control.next_size(start, 2.0 * step) == step
