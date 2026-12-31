@@ -141,12 +141,7 @@ def test_namespace_discovery_rejects_non_arrays() -> None:
 
 @pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
 def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> None:
-    """Core-driven discovery records counts; compiled JAX discovery does not yet.
-
-    NumPy and eager Torch discovery call the core controller, whose per-interval
-    counts are wrapped unchanged. JAX explicit discovery uses the provider's compiled
-    controller, which documents ``rejected_attempts=None`` (#361).
-    """
+    """Core and compiled discovery retain descriptive per-interval rejected work."""
     if "rejected_attempts" not in AdaptiveStepSchedule.__dataclass_fields__:
         pytest.skip("installed core predates rejected-attempt counts (#356)")
     initial = _array(backend, [1.0, 2.0])
@@ -197,16 +192,18 @@ def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> 
     schedule = solution.schedule.step_schedule
 
     counts = schedule.rejected_attempts
-    if backend == "jax":
-        assert counts is None
-        assert schedule.attempted_steps is None
-    else:
-        assert counts is not None
-        assert len(counts) == len(times) - 1
-        # The first attempt of 0.5 is far above the tolerance.
-        assert all(isinstance(count, int) for count in counts)
-        assert counts[0] > 0
-        assert schedule.attempted_steps == tuple(
-            len(steps) + count
-            for steps, count in zip(schedule.step_sizes, counts, strict=True)
+    assert counts is not None
+    assert len(counts) == len(times) - 1
+    assert all(isinstance(count, int) for count in counts)
+    assert counts[0] > 0
+    assert schedule.attempted_steps == tuple(
+        len(steps) + count
+        for steps, count in zip(schedule.step_sizes, counts, strict=True)
+    )
+    if "rhs_evaluations" in AdaptiveStepSchedule.__dataclass_fields__:
+        assert schedule.rhs_evaluations is not None
+        # Heun uses one shared start per accepted step and one stage per attempt.
+        assert schedule.rhs_evaluations == tuple(
+            2 * len(steps) + rejected
+            for steps, rejected in zip(schedule.step_sizes, counts, strict=True)
         )

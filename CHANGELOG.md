@@ -5,7 +5,9 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
-- Record optional per-output-interval `AdaptiveStepSchedule.rhs_evaluations` for eager adaptive discovery, counting actual solver-issued RHS calls including startup probes and rejected attempts. Counts are descriptive and excluded from replay identity and provider execution caches. Opaque SDIRK nonlinear solvers and compiled provider discovery leave counts unavailable; IMEX counts only its explicit RHS callback (#361).
+- Preserve rejected attempts and logical RHS-stage counts from compiled JAX provider discovery, including startup probes, retries, forcing segments, step doubling and FSAL reuse. Device counters reject potentially overflowing budgets before allocation; historical core schedule constructors receive only supported metadata fields. These are numerical work counts, not trace calls or kernel counts (#361).
+
+- Record optional per-output-interval `AdaptiveStepSchedule.rhs_evaluations` for eager adaptive discovery, counting actual solver-issued RHS calls including startup probes and rejected attempts. Counts are descriptive and excluded from replay identity and provider execution caches. Opaque SDIRK nonlinear solvers leave RHS counts unavailable; IMEX counts only its explicit RHS callback (#361).
 - Accept two-dimensional SciPy CSR/CSC sparse arrays at eager CPU operator and assembled-Jacobian boundaries. Required NumPy controls cover solves, original residuals, transpose, index widths, reductions and registered action pairings. Existing stage-builder and Kronecker outputs remain CSR matrices; sparse vectors are refused as operators (#387).
 
 - Use a consistently weighted Armijo merit function for opt-in scaled Newton--Krylov convergence, freezing component scales at each current iterate. Candidate-based convergence and raw residual diagnostics are unchanged. Scaled-mode replay signatures distinguish the new globalization rule; rediscover older scaled schedules. Default residual-mode signatures and acceptance are unchanged (#371).

@@ -50,10 +50,17 @@ Counts are recorded for the eager core adaptive paths. For SDIRK2, the built-in
 `DenseNewtonSolver` and `NewtonKrylovSolver` are qualified; an opaque custom
 nonlinear solver leaves `rhs_evaluations=None`, because Python callback counts
 cannot establish its runtime work. Provider discovery paths that call the core
-solver, such as NumPy `run_adaptive`, preserve the core schedule. The provider's
-compiled JAX explicit adaptive discovery currently leaves both count fields
-`None`; Python tracing calls would not measure executed runtime work. Availability
-therefore depends on the execution path. SDIRK2's nonlinear diagnostics separately
+solver, such as NumPy `run_adaptive`, preserve the core schedule. The provider's compiled JAX explicit adaptive discovery carries rejected-attempt
+and logical RHS-stage totals in its device loop and aggregates forcing segments
+per requested output interval. These numerical-stage counts include startup
+probes, retries, step doubling and FSAL reuse; they are not Python trace calls,
+compiler/HLO operations or physical device-kernel launches. A declared forcing
+schedule disables first-stage reuse for every attempt, including steps outside
+its jumps. Work budgets that could overflow the per-segment int32 counter are
+refused before compilation/allocation; host interval totals use Python integers.
+Older installed cores receive each optional metadata field only if they support
+it, so an absent field remains unrecorded. Availability therefore depends on the
+installed core and execution path. SDIRK2's nonlinear diagnostics separately
 record each attempt. Failed-run diagnostics remain available through their
 existing interfaces; a completed schedule is published only after successful
 discovery.
