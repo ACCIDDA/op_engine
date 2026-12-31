@@ -2871,7 +2871,7 @@ separate GPL provider boundaries.</p>
 </tr>
 <tr>
 <td>CuPy / CUDA</td>
-<td>Next end-to-end qualification target; optional sparse adapters and skipped GPU tests do not qualify the full pipeline.</td>
+<td>Bounded historical core/statistical device receipts exist; current-source, new-operation and end-to-end qualification remain separate. Optional adapters and CPU skips do not qualify a device pipeline.</td>
 </tr>
 <tr>
 <td>SciPy and CuPy sparse operators</td>
@@ -2879,7 +2879,7 @@ separate GPL provider boundaries.</p>
 </tr>
 <tr>
 <td><code>array-api-strict</code></td>
-<td>Useful additional conformance testing; not a replacement for native backend checks.</td>
+<td>Test-only CPU conformance for fixed explicit kernels; standard revision, precision and extensions are explicit. Native AD/JIT/device checks remain separate.</td>
 </tr>
 <tr>
 <td>Dask, PyData/Sparse and other namespaces</td>
@@ -2975,12 +2975,17 @@ in <a href="https://github.com/ACCIDDA/op_system/pull/340">#340</a> and
 qualified from ordinary eager Torch and JAX constant-size scan graphs. Its cold
 forward/backward, warm and memory costs must guide explicit use; it does not
 change defaults or establish GPU/training performance.</p>
-<p>All further CuPy, JAX and Torch GPU execution is on maintainer hold, pending a
-workstation session. <a href="https://github.com/ACCIDDA/op_system/pull/339">Draft op_system #339</a>
-contains the complete isolated setup, source selection, commands, case counts,
-receipt requirements and native-device gates. It stays draft and #182 stays open.
-Earlier A100 records remain historical evidence. No publication or application
-adoption is authorized by this engineering handoff.</p>
+<p>The workstation handoff in <a href="https://github.com/ACCIDDA/op_system/pull/339">op_system #339</a>
+was completed on 23 October 2026: PR #339 merged and issue #182 closed after
+independent source/receipt review. The <a href="https://github.com/ACCIDDA/op_system/blob/main/docs/guides/cupy.md#device-evidence">compiler device receipt</a>
+records exact compiler <code>271fd43d59874c3c910fe180252bb7108c3d52ee</code>, engine
+<code>76edf594f5d4462f9c359482378e662e58668234</code> and inference
+<code>713a2b76119e174dab75290eaf5bff9ffce63af6</code> revisions, isolated wheels and
+bounded Blackwell workstation cases. Earlier A100 records remain historical.
+These completed checks do not qualify later source revisions, new laws/solvers,
+training or an end-to-end application. Further device campaigns retain their
+separate hardware, scope and resource approval; this status correction starts no
+GPU run or consumer adoption.</p>
 <p>The <a href="../../guides/stochastic-performance/">stochastic CPU measurements</a> now cover
 168 exact-replay-gated workers, a NumPy single-event optimization and a separate
 Numba event-selection feasibility experiment. The 64-column direct solver gains

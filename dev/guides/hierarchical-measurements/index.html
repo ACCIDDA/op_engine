@@ -2812,6 +2812,10 @@ reverse agreement and refinement. Failed agreement produces an error row.</p>
 <td>Actual measured-solver steps and nominal core discovery counts; Diffrax statistics distinguish rejection</td>
 </tr>
 <tr>
+<td><code>core_discovery_rejected_steps_per_interval</code>, <code>core_discovery_rhs_evaluations_per_interval</code></td>
+<td>Producing eager discovery work, including retries; not measured replay/AD work</td>
+</tr>
+<tr>
 <td><code>core_discovery_seconds</code>, <code>reference_seconds</code>, <code>backend_setup_seconds</code></td>
 <td>Preprocessing/reference/imported-backend setup, outside selected compiled numerical timing</td>
 </tr>
