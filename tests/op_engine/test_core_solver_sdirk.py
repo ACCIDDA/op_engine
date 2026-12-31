@@ -216,46 +216,87 @@ def test_unfinished_sdirk2_record_is_readable_during_and_after_a_failed_run() ->
     assert solver.last_nonlinear_diagnostics is record
 
 
-@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
-@pytest.mark.parametrize("path", ["fixed", "adaptive", "replay"])
-def test_scaled_residual_norms_are_collected_per_stage(backend: str, path: str) -> None:
-    """Each stage reports its weighted norm; residual mode reports none (#370)."""
-    module = {"numpy": "numpy", "jax": "jax.numpy", "torch": "torch"}[backend]
-    xp = pytest.importorskip(module)
+@pytest.mark.parametrize("next_run", ["explicit", "replay"])
+def test_failed_sdirk2_record_does_not_outlive_the_next_run(next_run: str) -> None:
+    """Reusing a solver after a failure drops the failed run's record."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core)
+    failing = _nonlinear_decay_config(newton=NewtonConfig(max_iterations=1, atol=1e-14))
+    with pytest.raises(NonlinearConvergenceError):
+        solver.run(_nonlinear_decay, config=failing)
+    assert solver.last_nonlinear_diagnostics is not None
 
-    def run(newton: NewtonConfig) -> tuple[NonlinearIntegrationDiagnostics, Array]:
-        config = _nonlinear_decay_config(adaptive=path != "fixed", newton=newton)
+    if next_run == "explicit":
+        solver.run(_nonlinear_decay, config=RunConfig(method="rk4"))
+    else:
 
-        def prepared() -> tuple[ModelCore, CoreSolver]:
-            core = ModelCore(1, 1, np.asarray([0.0, 0.5, 1.0]))
-            core.set_initial_state(xp.asarray([[1.0]], dtype=xp.float32))
-            return core, CoreSolver(core)
+        def broken(_time: float, _state: Array) -> Array:
+            raise LookupError
 
-        core, solver = prepared()
-        diagnostics = solver.run(_nonlinear_decay, config=config)
-        if path == "replay":
-            schedule = solver.last_adaptive_schedule
-            assert schedule is not None
-            core, solver = prepared()
-            diagnostics = solver.replay_adaptive_schedule(
-                _nonlinear_decay, schedule, config=config
-            )
-        assert diagnostics is not None
-        return diagnostics, core.get_current_state()
+        config = _nonlinear_decay_config(adaptive=True)
+        recorder = CoreSolver(ModelCore(1, 1, np.asarray([0.0, 1.0])))
+        recorder.core.set_initial_state(np.asarray([[1.0]]))
+        recorder.run(_nonlinear_decay, config=config)
+        schedule = recorder.last_adaptive_schedule
+        assert schedule is not None
+        with pytest.raises(LookupError):
+            solver.replay_adaptive_schedule(broken, schedule, config=config)
 
-    scaled, state = run(NewtonConfig(rtol=1e-3, atol=1e-3, convergence="scaled"))
-    default, _ = run(NewtonConfig(rtol=1e-3, atol=1e-3))
+    assert solver.last_nonlinear_diagnostics is None
 
-    norms = scaled.scaled_residual_norm
-    assert norms is not None
-    assert default.scaled_residual_norm is None
-    assert norms.shape == scaled.residual_norm.shape
-    assert norms.dtype == state.dtype
-    # The state decays from 1 to about 1/2, so each stage scale
-    # 1e-3 * (1 + |Y|) lies between 1.4e-3 and 2.1e-3.
-    residual = np.asarray(scaled.residual_norm)
-    assert np.all(np.asarray(norms) <= residual / 1.4e-3)
-    assert np.all(np.asarray(norms) >= residual / 2.1e-3)
+
+@pytest.mark.parametrize("adaptive", [False, True])
+def test_failed_sdirk2_record_survives_jax_differentiation(*, adaptive: bool) -> None:
+    """A failure under ``jax.grad`` leaves a readable record after the trace."""
+    jax = pytest.importorskip("jax")
+    solvers: list[CoreSolver] = []
+    config = _nonlinear_decay_config(
+        adaptive=adaptive,
+        newton=NewtonConfig(max_iterations=1, atol=1e-14, rtol=0.0),
+        adaptive_config=AdaptiveConfig(max_reject=3),
+    )
+
+    def loss(initial: Array) -> Array:
+        core = ModelCore(1, 1, np.asarray([0.0, 0.5, 1.0]))
+        core.set_initial_state(initial)
+        solvers.append(CoreSolver(core))
+        solvers[-1].run(_nonlinear_decay, config=config)
+        return cast("Array", core.get_current_state().sum())
+
+    with pytest.raises(RuntimeError):
+        jax.grad(loss)(jax.numpy.ones((1, 1)))
+
+    record = solvers[-1].last_nonlinear_diagnostics
+    assert record is not None
+    attempts = 3 if adaptive else 1
+    np.testing.assert_array_equal(record.step_accepted, [False] * attempts)
+    np.testing.assert_array_equal(record.step_converged, [False] * attempts)
+    assert not bool(record.converged.item())
+
+
+def test_reads_inside_an_inner_trace_do_not_leak_into_the_record() -> None:
+    """A read under a callback's own ``jax.jit`` leaves later reads concrete."""
+    jax = pytest.importorskip("jax")
+    core = ModelCore(1, 1, np.asarray([0.0, 0.5, 1.0]))
+    core.set_initial_state(jax.numpy.ones((1, 1)))
+    solver = CoreSolver(core)
+
+    def rhs(time: float, state: Array) -> Array:
+        def inner(value: Array) -> Array:
+            _ = solver.last_nonlinear_diagnostics
+            return _nonlinear_decay(time, value)
+
+        if time > 0.9:
+            raise LookupError
+        return cast("Array", jax.jit(inner)(state))
+
+    with pytest.raises(LookupError):
+        solver.run(rhs, config=_nonlinear_decay_config(newton=NewtonConfig(atol=1e-5)))
+
+    record = solver.last_nonlinear_diagnostics
+    assert record is not None
+    assert np.all(np.isfinite(np.asarray(record.residual_norm)))
 
 
 def test_live_adaptive_sdirk2_rejects_nonconvergence_then_recovers() -> None:

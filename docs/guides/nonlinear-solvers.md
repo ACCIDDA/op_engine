@@ -414,8 +414,8 @@ Live adaptive integration may therefore finish successfully even though a
 rejected attempt has `step_converged=False`; the aggregate `converged` flag
 requires every accepted step to converge. `last_nonlinear_diagnostics` retains
 the most recent record, including after a fixed failure or exhausted rejection
-budget. It is assembled once when a run completes; reading it earlier assembles
-the attempts made so far.
+budget. It is assembled once when a run completes or fails; reading it earlier
+assembles the attempts made so far.
 
 Compiled replay cannot change its frozen mesh. Return its diagnostics from the
 transformed function, then call `diagnostics.require_converged()` outside the

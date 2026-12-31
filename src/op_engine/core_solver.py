@@ -58,7 +58,8 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields
 from itertools import pairwise
 from numbers import Integral
@@ -1556,7 +1557,7 @@ class CoreSolver:
 
         self._last_adaptive_schedule: AdaptiveStepSchedule | None = None
         self._last_nonlinear_diagnostics: NonlinearIntegrationDiagnostics | None = None
-        # Attempts of an unfinished SDIRK run, collected only when read.
+        # Attempts of the SDIRK run in progress, collected when it ends or is read.
         self._nonlinear_attempts: (
             tuple[Array, Sequence[_NonlinearAttemptRecord]] | None
         ) = None
@@ -1584,12 +1585,10 @@ class CoreSolver:
         attempts made so far with ``converged`` false.
         """
         if self._nonlinear_attempts is not None:
+            # Not stored: a callback may read this inside its own transformation.
             reference, records = self._nonlinear_attempts
-            last = self._last_nonlinear_diagnostics
-            if records and (
-                last is None or last.step_accepted.shape[0] != len(records)
-            ):
-                self._last_nonlinear_diagnostics = _collect_nonlinear_diagnostics(
+            if records:
+                return _collect_nonlinear_diagnostics(
                     reference, records, complete=False
                 )
         return self._last_nonlinear_diagnostics
@@ -5138,6 +5137,27 @@ class CoreSolver:
                 return result
         return None
 
+    @contextmanager
+    def _nonlinear_record_kept_on_failure(self) -> Iterator[None]:
+        """Store the record of an SDIRK run that raises, then re-raise.
+
+        Collecting here, rather than when the record is read, keeps JAX arrays
+        inside the trace that made them and Torch arrays in their autograd mode.
+
+        Yields:
+            Nothing.
+        """
+        try:
+            yield
+        except BaseException:
+            attempts, self._nonlinear_attempts = self._nonlinear_attempts, None
+            if attempts is not None and attempts[1]:
+                with suppress(Exception):  # the run's own error matters more
+                    self._last_nonlinear_diagnostics = _collect_nonlinear_diagnostics(
+                        *attempts, complete=False
+                    )
+            raise
+
     def _finish_nonlinear_diagnostics(
         self, reference: Array, records: Sequence[_NonlinearAttemptRecord]
     ) -> NonlinearIntegrationDiagnostics:
@@ -5741,7 +5761,8 @@ class CoreSolver:
         self._start_state_diagnostics(cfg)
 
         if plan.method == "sdirk2":
-            return self._run_sdirk(rhs_func, plan=plan, config=cfg)
+            with self._nonlinear_record_kept_on_failure():
+                return self._run_sdirk(rhs_func, plan=plan, config=cfg)
 
         if plan.method in _EXPLICIT_METHODS:
             self._run_explicit(rhs_func, plan=plan, config=cfg)
