@@ -174,32 +174,41 @@ def test_torch_compiled_newton_early_exit_masks_updates(
     )
     immediate = DenseNewtonSolver(NewtonConfig(early_exit=True))
 
-    def solve(parameter: Any, guess: float, solver: DenseNewtonSolver) -> Any:  # noqa: ANN401
-        return solver.solve(
+    def square_root(parameter: Any) -> Any:  # noqa: ANN401
+        return early.solve(
             NonlinearProblem(
                 residual=lambda value: value * value - parameter,
                 jacobian=lambda value: torch.reshape(2.0 * value, (1, 1)),
             ),
-            torch.full((1,), guess, dtype=parameter.dtype),
+            torch.full((1,), 1.5, dtype=parameter.dtype),
         )
 
-    def compiled(guess: float, solver: DenseNewtonSolver) -> Any:  # noqa: ANN401
+    def singular_root(parameter: Any) -> Any:  # noqa: ANN401
+        return immediate.solve(
+            NonlinearProblem(
+                residual=lambda x: x * x * (2.0 - x) - parameter,
+                jacobian=lambda x: torch.reshape(4.0 * x - 3.0 * x * x, (1, 1)),
+            ),
+            torch.ones(1, dtype=parameter.dtype),
+        )
+
+    def compiled(solve: Any) -> Any:  # noqa: ANN401
         return torch.compile(
-            lambda parameter: solve(parameter, guess, solver).value[0],
+            lambda parameter: solve(parameter).value[0],
             backend="inductor",
             fullgraph=True,
             dynamic=False,
         )
 
     parameter = torch.tensor(2.0, dtype=torch.float64, requires_grad=True)
-    eager = solve(parameter, 1.5, early)
-    root = compiled(1.5, early)(parameter)
+    eager = square_root(parameter)
+    root = compiled(square_root)(parameter)
     (gradient,) = torch.autograd.grad(root, parameter)
-    # x**2 - p at x0 = p = 0 passes before any update; the masked update would
-    # otherwise solve with the singular Jacobian 2 * x0 = 0.
+    # From x0 = 1 the first update gives exactly x1 = p, a root at p = 0; masked
+    # updates would otherwise solve with the singular Jacobian at x1 = 0.
     origin = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
-    constant = compiled(0.0, immediate)(origin)
-    (zero,) = torch.autograd.grad(constant, origin)
+    selected = compiled(singular_root)(origin)
+    (slope,) = torch.autograd.grad(selected, origin)
 
     # Two Newton maps x <- (x + p / x) / 2 from 1.5, differentiated by hand.
     first = (1.5 + 2.0 / 1.5) / 2.0
@@ -211,8 +220,8 @@ def test_torch_compiled_newton_early_exit_masks_updates(
     np.testing.assert_allclose(eager.value.detach().numpy(), [second], rtol=1e-15)
     np.testing.assert_allclose(root.item(), second, rtol=1e-15)
     np.testing.assert_allclose(gradient.item(), second_derivative, rtol=1e-12)
-    assert constant.item() == 0.0
-    assert zero.item() == 0.0
+    assert selected.item() == 0.0
+    assert slope.item() == 1.0
 
 
 def test_torch_rejects_unsupported_bounds_dtypes_and_inputs() -> None:

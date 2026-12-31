@@ -30,7 +30,8 @@ versioning while the project remains pre-1.0.
   `NewtonConfig(convergence="scaled")`, which accepts
   `rms(r_i / (atol + rtol * |x_i|)) <= 1`. It avoids reporting roundoff-limited
   stages of badly scaled states as nonconvergent. Add keyword-only
-  `NewtonConfig(early_exit=True)`, which returns the first converged iterate.
+  `NewtonConfig(early_exit=True)`, which returns the first converged update; at
+  least one update is always applied, so stiff SDIRK gradients stay implicit.
   Eager NumPy/Torch/CuPy stop and report the work actually performed; JAX and
   Torch with a registered compiled loop adapter keep the full trip and mask
   later updates with a finite identity solve. `NewtonKrylovSolver` inherits the
