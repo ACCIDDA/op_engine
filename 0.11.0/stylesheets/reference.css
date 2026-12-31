@@ -1,0 +1,4 @@
+/* Preserve field identifiers; Material supplies horizontal table scrolling. */
+.md-typeset table td:first-child code {
+  white-space: nowrap;
+}

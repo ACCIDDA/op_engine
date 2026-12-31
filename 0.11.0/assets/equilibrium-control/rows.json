@@ -1,0 +1,162 @@
+[
+  {
+    "case": "primal-adaptive",
+    "result": "diffrax._solution.RESULTS<>",
+    "successful": true,
+    "stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 1,
+      "num_rejected_steps": 0,
+      "num_steps": 1
+    },
+    "sensitivity_state_error": null,
+    "forward_result": "diffrax._solution.RESULTS<>",
+    "forward_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 1,
+      "num_rejected_steps": 0,
+      "num_steps": 1
+    },
+    "reverse_result": "diffrax._solution.RESULTS<>",
+    "reverse_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 1,
+      "num_rejected_steps": 0,
+      "num_steps": 1
+    },
+    "derivative_paths_successful": true,
+    "state_error": 0.0,
+    "sensitivity_absolute_error": 1975.3716162484795,
+    "AD_modes_agree": true,
+    "control_passed": true,
+    "role": "adverse-primal-control"
+  },
+  {
+    "case": "augmented-adaptive",
+    "result": "diffrax._solution.RESULTS<>",
+    "successful": true,
+    "stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 163,
+      "num_rejected_steps": 24,
+      "num_steps": 187
+    },
+    "sensitivity_state_error": 5.313812057039513e-09,
+    "forward_result": "diffrax._solution.RESULTS<>",
+    "forward_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 163,
+      "num_rejected_steps": 24,
+      "num_steps": 187
+    },
+    "reverse_result": "diffrax._solution.RESULTS<>",
+    "reverse_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 163,
+      "num_rejected_steps": 24,
+      "num_steps": 187
+    },
+    "derivative_paths_successful": true,
+    "state_error": 0.0,
+    "sensitivity_absolute_error": 5.313809392504254e-09,
+    "AD_modes_agree": true,
+    "control_passed": true,
+    "role": "augmented-sensitivity-control"
+  },
+  {
+    "case": "frozen-17",
+    "result": "diffrax._solution.RESULTS<>",
+    "successful": true,
+    "stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 16,
+      "num_rejected_steps": 0,
+      "num_steps": 16
+    },
+    "sensitivity_state_error": null,
+    "forward_result": "diffrax._solution.RESULTS<>",
+    "forward_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 16,
+      "num_rejected_steps": 0,
+      "num_steps": 16
+    },
+    "reverse_result": "diffrax._solution.RESULTS<>",
+    "reverse_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 16,
+      "num_rejected_steps": 0,
+      "num_steps": 16
+    },
+    "derivative_paths_successful": true,
+    "state_error": 0.0,
+    "sensitivity_absolute_error": 0.0003989886531754472,
+    "AD_modes_agree": true,
+    "control_passed": true,
+    "role": "frozen-map-refinement"
+  },
+  {
+    "case": "frozen-65",
+    "result": "diffrax._solution.RESULTS<>",
+    "successful": true,
+    "stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 64,
+      "num_rejected_steps": 0,
+      "num_steps": 64
+    },
+    "sensitivity_state_error": null,
+    "forward_result": "diffrax._solution.RESULTS<>",
+    "forward_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 64,
+      "num_rejected_steps": 0,
+      "num_steps": 64
+    },
+    "reverse_result": "diffrax._solution.RESULTS<>",
+    "reverse_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 64,
+      "num_rejected_steps": 0,
+      "num_steps": 64
+    },
+    "derivative_paths_successful": true,
+    "state_error": 0.0,
+    "sensitivity_absolute_error": 3.2768993563081494e-07,
+    "AD_modes_agree": true,
+    "control_passed": true,
+    "role": "frozen-map-refinement"
+  },
+  {
+    "case": "frozen-129",
+    "result": "diffrax._solution.RESULTS<>",
+    "successful": true,
+    "stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 128,
+      "num_rejected_steps": 0,
+      "num_steps": 128
+    },
+    "sensitivity_state_error": null,
+    "forward_result": "diffrax._solution.RESULTS<>",
+    "forward_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 128,
+      "num_rejected_steps": 0,
+      "num_steps": 128
+    },
+    "reverse_result": "diffrax._solution.RESULTS<>",
+    "reverse_stats": {
+      "max_steps": 512,
+      "num_accepted_steps": 128,
+      "num_rejected_steps": 0,
+      "num_steps": 128
+    },
+    "derivative_paths_successful": true,
+    "state_error": 0.0,
+    "sensitivity_absolute_error": 1.0785787818434756e-08,
+    "AD_modes_agree": true,
+    "control_passed": true,
+    "role": "frozen-map-refinement"
+  }
+]
