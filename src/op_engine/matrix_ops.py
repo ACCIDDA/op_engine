@@ -743,14 +743,10 @@ def _build_predictor_corrector_dense(
     """
     n = base_matrix.shape[0]
     identity_mat = np.eye(n, dtype=base_matrix.dtype)
-    predictor = identity_mat
-    left_op = identity_mat - 0.5 * base_matrix
-    right_op = identity_mat + 0.5 * base_matrix
-    return (
-        cast("DenseOperator", predictor),
-        cast("DenseOperator", left_op),
-        cast("DenseOperator", right_op),
-    )
+    predictor: DenseOperator = identity_mat
+    left_op: DenseOperator = identity_mat - 0.5 * base_matrix
+    right_op: DenseOperator = identity_mat + 0.5 * base_matrix
+    return predictor, left_op, right_op
 
 
 def _build_predictor_corrector_sparse(
@@ -869,9 +865,9 @@ def build_implicit_euler_operators(
 
     base_arr = np.asarray(base_op)
     identity_arr = np.eye(n, dtype=base_arr.dtype)
-    left_arr = identity_arr - (dt_scale * base_arr)
-    right_arr = identity_arr
-    return cast("DenseOperator", left_arr), cast("DenseOperator", right_arr)
+    left_arr: DenseOperator = identity_arr - (dt_scale * base_arr)
+    right_arr: DenseOperator = identity_arr
+    return left_arr, right_arr
 
 
 def build_trapezoidal_operators(
@@ -905,9 +901,9 @@ def build_trapezoidal_operators(
 
     base_arr = np.asarray(base_op)
     identity_arr = np.eye(n, dtype=base_arr.dtype)
-    left_arr = identity_arr - (half * base_arr)
-    right_arr = identity_arr + (half * base_arr)
-    return cast("DenseOperator", left_arr), cast("DenseOperator", right_arr)
+    left_arr: DenseOperator = identity_arr - (half * base_arr)
+    right_arr: DenseOperator = identity_arr + (half * base_arr)
+    return left_arr, right_arr
 
 
 def _ensure_operator_type(op: np.ndarray | csr_matrix) -> Operator:
