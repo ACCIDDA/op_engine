@@ -32,6 +32,9 @@ compatibility is unverified and remains the caller's responsibility. Use
 Adding a provenance record is not an accuracy certificate, and copying labels
 from another model does not make that model compatible.
 
+Schedules recorded before the controller kept its step size across output times
+still replay unchanged. Rediscovering one gives different accepted steps.
+
 Live core adaptive discovery also records `rejected_attempts`, the number of
 rejected step attempts in each output interval, and `attempted_steps`, the
 accepted plus rejected attempts. Use them as the step-attempt cost axis for

@@ -55,6 +55,17 @@ versioning while the project remains pre-1.0.
 - Add trailing `NonlinearIntegrationDiagnostics.scaled_residual_norm`, the
   per-stage weighted norm under scaled Newton convergence and `None` otherwise.
   Consumers that rebuild the record field by field must forward it (#370).
+- **Changed adaptive steps:** live adaptive runs keep one step size across output
+  times instead of restarting in every output interval, so extra output times no
+  longer cause repeated rejections. `AdaptiveConfig.dt_init` now sets the first
+  step of the run only. When it is `None`, the first step comes from the new
+  `initial_step_size` estimate instead of the first output interval, except for
+  IMEX methods. Accepted steps and results change within tolerance; recorded
+  schedules replay unchanged (#355).
+- Raise `NonFiniteStepError`, a `RuntimeError` naming the time, step size and
+  state components, when an adaptive step stays non-finite however short it
+  becomes. Runs that start non-finite fail at once. Tolerance failures keep their
+  messages (#358).
 
 ## [0.10.2] - 2026-12-12
 

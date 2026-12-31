@@ -31,6 +31,24 @@ step uses linearly implicit Euler because no previous state exists yet. The
 other methods support the built-in adaptive controller, subject to the
 compiled-control-flow boundary described below.
 
+### Adaptive step size
+
+The adaptive controller keeps one step size for the whole run. Reaching an output
+time, forcing jump or impulse shortens only that step; the next one continues from
+the earlier proposal. Extra output times therefore add at most one short step each,
+without repeated rejections.
+
+`AdaptiveConfig(dt_init=...)` sets the first step of the run. When it is `None`,
+`initial_step_size` estimates the first step from the tolerances and the first
+derivatives, using one extra right-hand-side evaluation. IMEX methods start from
+the first output interval instead, because their right-hand side omits the operator.
+
+An attempt that produces a non-finite state or error estimate is rejected and
+retried with a shorter step. If it stays non-finite until a step limit is reached,
+the run raises `NonFiniteStepError` with the time, step size and state components.
+A non-finite starting state or explicit first derivative raises it immediately.
+Tolerance failures keep their existing `RuntimeError` messages.
+
 The [linear-multistep design note](linear-multistep-methods.md) records the
 coefficient/history contract, restart rules, and the current no-go decision on
 exposing BDF3 before variable-step and rejection semantics exist.

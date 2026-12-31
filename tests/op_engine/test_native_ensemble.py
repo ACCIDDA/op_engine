@@ -133,7 +133,7 @@ def test_adaptive_profile_preserves_shared_controller(
     assert {
         "_attempt_explicit_step",
         "_error_norm",
-        "_propose_dt",
+        "propose_step_size",
         "_profile_rhs",
     } <= functions
 

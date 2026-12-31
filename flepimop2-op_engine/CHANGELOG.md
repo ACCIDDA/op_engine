@@ -14,6 +14,10 @@ repository-root changelog and use an independent release lifecycle.
   recorded rejections share one prepared replay. Adaptive schedules discovered
   through the core solver (for example NumPy `run_adaptive`) carry the counts;
   compiled JAX explicit adaptive discovery still records `None` (#356).
+- **Changed adaptive steps:** compiled JAX explicit discovery keeps one step size
+  across output times and estimates the first step when `dt_init` is unset, like
+  the core solver. Block discovery does the same. A step that stays non-finite
+  raises the core `NonFiniteStepError` (#355, #358).
 
 ## [0.10.2] - 2026-12-12
 

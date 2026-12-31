@@ -111,6 +111,7 @@ def main() -> int:
             if args.compiler_contract
             else [
                 "tests/op_engine/test_backend_qualification.py",
+                "tests/op_engine/test_adaptive_control.py",
                 *(
                     [
                         "tests/op_engine/test_documented_guides.py::" + name

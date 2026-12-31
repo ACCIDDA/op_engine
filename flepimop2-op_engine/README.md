@@ -419,8 +419,9 @@ freshness decision should use `run_adaptive()` at an outer orchestration
 boundary.
 
 In addition to `rtol`, `atol`, and controller bounds, provider configuration
-exposes `dt_init`, `max_reject`, and `max_steps`. These bound adaptive discovery
-work per output interval and are recorded in the replay artifact, so changing
+exposes `dt_init`, `max_reject`, and `max_steps`. `dt_init` sets the first step of
+the run; without it the first step is estimated. The limits bound adaptive discovery
+work per output interval. All are recorded in the replay artifact, so changing
 one requires a fresh schedule.
 
 `run_adaptive()` also returns nonlinear replay diagnostics. Call

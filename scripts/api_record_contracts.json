@@ -349,7 +349,7 @@
         "step_schedule": "Core immutable accepted-step schedule with output grid and optional provenance.",
         "rtol": "Discovery relative error tolerance, retained for configuration compatibility.",
         "atol": "Discovery absolute error tolerance in state units.",
-        "dt_init": "Optional initial discovery step size in time units.",
+        "dt_init": "Optional first step of the whole discovery run in time units; None estimates it.",
         "max_reject": "Discovery rejected-attempt budget per adaptive advance.",
         "max_steps": "Discovery total internal-step budget.",
         "dt_min": "Discovery minimum step-size control in time units.",
@@ -485,7 +485,7 @@
         "strict": "Whether numerical method/kernel contracts must be enforced rather than permissively adapted.",
         "rtol": "Nonnegative relative adaptive error tolerance.",
         "atol": "Nonnegative absolute adaptive error tolerance in state units.",
-        "dt_init": "Optional finite positive discovery initial step in simulation time units.",
+        "dt_init": "Optional finite positive first step of the whole discovery run in simulation time units; None estimates it.",
         "max_reject": "Positive rejection guard for adaptive advancement.",
         "max_steps": "Positive adaptive internal-step budget.",
         "dt_min": "Nonnegative minimum controller step in simulation time units.",
@@ -550,6 +550,14 @@
       "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-nonlinearintegrationconvergenceerror",
       "fields": {
         "diagnostics": "Complete nonlinear integration diagnostic record, retaining rejected attempts and failed accepted stages."
+      }
+    },
+    "op_engine.core_solver.NonFiniteStepError": {
+      "reference": "api-reference/core_solver/index.html#fields-op_engine-core_solver-nonfinitesteperror",
+      "fields": {
+        "components": "Flattened state indices that were non-finite in the failing attempt, or in the state or derivative it started from.",
+        "step_size": "Size of the last attempted step, in simulation time units.",
+        "time": "Time at which the failing step starts."
       }
     },
     "flepimop2.engine.op_engine.AdaptiveScheduleAccuracyError": {
