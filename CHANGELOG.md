@@ -5,6 +5,14 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+This minor release adds transport on non-uniform grids, adaptive step control
+across output times, compiled implicit scans and solver diagnostics. Live adaptive
+meshes and results can change within the requested tolerances; recorded schedules
+replay unchanged. Grid-uniformity and float32 `dx` changes are described below.
+
+
 - Refuse adaptive steps below the forward clock spacing, keeping recorded durations consistent with clock advances and preserving non-finite retry diagnostics (#355).
 
 - Assemble SDIRK2 nonlinear diagnostics once per run instead of after every
@@ -49,12 +57,6 @@ versioning while the project remains pre-1.0.
   grows with the number of output times. The default remains `"unroll"`. A scanned
   SDIRK2 run raises `NonlinearIntegrationConvergenceError` after its last step
   rather than at the first failed one (#365).
-
-## [0.11.0] - 2026-12-31
-
-This minor release adds upwind transport on non-uniform grids and opt-in solver
-controls and diagnostics. Solver defaults are unchanged. Existing results are
-unchanged except for the grid-uniformity and float32 `dx` cases noted below.
 
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux

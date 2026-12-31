@@ -5,6 +5,12 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+Require the matching `op-engine==0.11.0` core, published separately before
+the provider.
+
+
 - Compiled JAX adaptive discovery integrates the same duration as its recorded
   clock advance, rounding down within the proposed size and refusing steps below
   the forward clock spacing. Known non-finite attempts retain their named error.
@@ -18,11 +24,6 @@ repository-root changelog and use an independent release lifecycle.
 - Accept `fixed_loop` and `fixed_scan_checkpoint` for implicit and IMEX methods, so
   JAX solves compile one step instead of every step. Omitting `fixed_loop` keeps the
   unrolled loop (#365).
-
-## [0.11.0] - 2026-12-31
-
-Require the matching `op-engine==0.11.0` core, published separately before
-the provider.
 
 - Compile typed `advection` and `transport` operators along non-uniform
   continuous axes for explicit, IMEX, adaptive and replayed execution. These
