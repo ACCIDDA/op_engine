@@ -1,6 +1,6 @@
 {
-  "source_sha256": "a5a517d04b60326ab431463b27b80a6c498bd090c3c90d74b2e312f9158f0e7d",
-  "data_sha256": "2e527df42c3584a7f2c2efe3ea73fac62a569d2d782b6989b04fb4c0baab0dae",
+  "source_sha256": "e628aa2ba24b9ea63127c5b6cc74fbefb313e0c4e0eac0e27ee416ba6ce23465",
+  "data_sha256": "77cac70c89064f476c20484985911c7aaf4a3be53e12d7932b200f02e4b28b15",
   "sources": [
     "illustrate_replay_lifecycle.py",
     "replay_lifecycle.py",
@@ -118,8 +118,8 @@
     "matplotlib": "3.11.2"
   },
   "exports": {
-    "figure.svg": "b136a15f8d4dde11d00cfe507f1fac1f1bb572034bd6be2f8ac68e4b319a917e",
-    "figure.pdf": "c3cc6e0ed9e830a83d09f6bec80664ce0cd4897a77351cd588757c6841d06546",
-    "data.json": "2e527df42c3584a7f2c2efe3ea73fac62a569d2d782b6989b04fb4c0baab0dae"
+    "figure.svg": "066aafcc28d23f7135641c83f5608b2501d5f0b16dab744093d58bc5934371f5",
+    "figure.pdf": "20d142531f4febcd940406ddb556cbdb79393e80c2d02ee00853dbafc944bbe7",
+    "data.json": "77cac70c89064f476c20484985911c7aaf4a3be53e12d7932b200f02e4b28b15"
   }
 }
