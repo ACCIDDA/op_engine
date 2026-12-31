@@ -41,6 +41,9 @@ versioning while the project remains pre-1.0.
   their accepted state uses the estimate's half steps (#364).
 - Support `forcing_breakpoints` in fixed scans through the compiled Torch loop
   adapter, which previously failed to trace them (#374).
+- Add a guide to fitting an unknown start time, with a tested convention for outputs
+  before the origin and gradients through fixed steps, recorded steps and Diffrax
+  (#347).
 
 ## [0.11.0] - 2026-12-31
 

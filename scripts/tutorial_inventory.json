@@ -67,6 +67,36 @@
       ]
     },
     {
+      "path": "docs/guides/fitted-origin.md",
+      "block": 0,
+      "sha256": "2a3a7a5cc52dfb5d4286ecd95fa467ee3cabd9e4c7e74bc65442c7bf390ca8a0",
+      "scope": "JAX",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_jax_fitted_origin.py"
+      ]
+    },
+    {
+      "path": "docs/guides/fitted-origin.md",
+      "block": 1,
+      "sha256": "e45320eb50ffa3f9c3921b9620c0e572b3994b81d4d2bf96e8fefb5c77e566f6",
+      "scope": "JAX",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_jax_fitted_origin.py"
+      ]
+    },
+    {
+      "path": "docs/guides/fitted-origin.md",
+      "block": 2,
+      "sha256": "8cb403b928ce7356ec6082fac290ebe857fcb6c21c0dc2e67fc4d6e3fc9c5bb1",
+      "scope": "JAX",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_jax_fitted_origin.py"
+      ]
+    },
+    {
       "path": "docs/guides/fixed-scan.md",
       "block": 0,
       "sha256": "b21e110853171f930164e9fc144eed6edcaf909313142bfa3916f2984867a933",
