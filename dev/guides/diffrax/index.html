@@ -2777,11 +2777,11 @@ runtime parameters. Diffrax owns numerical integration, output storage, the
 controller, adjoint and result handling. Python, NumPy and the core solver do
 not acquire a Diffrax or compiler runtime dependency.</p>
 <p>Install the <code>diffrax</code> extra from the checkout containing this adapter. The
-qualified producer is released <code>op-system==0.12.0</code>; the required CI installs
+qualified producer is released <code>op-system==0.13.0</code>; the required CI installs
 that exact distribution explicitly. Consumer plugins written against older compiler releases are design
 references and need fresh qualification against the current fields and outputs.</p>
 <pre><code class="language-sh">python -m pip install '.[diffrax]'
-python -m pip install 'op-system==0.12.0'
+python -m pip install 'op-system==0.13.0'
 </code></pre>
 <h2 id="native-input-and-output-contract">Native input and output contract<a class="headerlink" href="#native-input-and-output-contract" title="Permanent link">&para;</a></h2>
 <table>
@@ -2889,7 +2889,7 @@ The factory does not accept or silently translate an OP Engine <code>RunConfig</
 <h2 id="required-cpu-evidence">Required CPU evidence<a class="headerlink" href="#required-cpu-evidence" title="Permanent link">&para;</a></h2>
 <p>The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
-array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.12.0.
+array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.13.0.
 Run <code>python scripts/qualify_backend.py jax --diffrax</code>; 48 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
