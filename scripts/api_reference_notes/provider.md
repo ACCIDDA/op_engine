@@ -10,7 +10,7 @@ Native buffers retain their namespace, dtype and computation graphs unless the A
 | `step_schedule` | Core immutable accepted-step schedule with output grid and optional provenance. |
 | `rtol` | Discovery relative error tolerance, retained for configuration compatibility. |
 | `atol` | Discovery absolute error tolerance in state units. |
-| `dt_init` | Optional initial discovery step size in time units. |
+| `dt_init` | Optional first step of the whole discovery run in time units; None estimates it. |
 | `max_reject` | Discovery rejected-attempt budget per adaptive advance. |
 | `max_steps` | Discovery total internal-step budget. |
 | `dt_min` | Discovery minimum step-size control in time units. |
@@ -112,7 +112,7 @@ Native buffers retain their namespace, dtype and computation graphs unless the A
 | `strict` | Whether numerical method/kernel contracts must be enforced rather than permissively adapted. |
 | `rtol` | Nonnegative relative adaptive error tolerance. |
 | `atol` | Nonnegative absolute adaptive error tolerance in state units. |
-| `dt_init` | Optional finite positive discovery initial step in simulation time units. |
+| `dt_init` | Optional finite positive first step of the whole discovery run in simulation time units; None estimates it. |
 | `max_reject` | Positive rejection guard for adaptive advancement. |
 | `max_steps` | Positive adaptive internal-step budget. |
 | `dt_min` | Nonnegative minimum controller step in simulation time units. |

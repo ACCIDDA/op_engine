@@ -58,7 +58,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields
 from itertools import pairwise
@@ -232,6 +232,18 @@ _ALLOWED_METHODS: tuple[MethodName, ...] = (
     "sdirk2",
 )
 _EXPLICIT_METHODS = frozenset({"euler", "heun", "rk4", "dopri5"})
+# Controller orders of the methods whose RHS callback is the complete derivative.
+_CONTROLLER_ORDERS: Mapping[str, int] = {
+    "euler": 1,
+    "heun": 1,
+    "rk4": 4,
+    "dopri5": 4,
+    "implicit-euler": 1,
+    "trapezoidal": 2,
+    "bdf2": 2,
+    "ros2": 1,
+    "sdirk2": 2,
+}
 
 
 _ScanCarry: TypeAlias = tuple[Array, Array | None]
@@ -409,7 +421,11 @@ class AdaptiveConfig:
     Attributes:
         rtol: Relative tolerance.
         atol: Absolute tolerance (scalar or array-like).
-        dt_init: Optional initial dt guess; if None, use output dt.
+        dt_init: Optional first step size of the run. If ``None``, it is
+            estimated from the right-hand side with ``initial_step_size``.
+            IMEX methods, whose right-hand side omits the operator, start from
+            the first output interval instead. Later intervals continue from
+            the controller's last proposal.
         max_reject: Maximum number of rejected attempts per accepted step.
         max_steps: Maximum number of internal substeps per output interval.
     """
@@ -1386,6 +1402,203 @@ def propose_step_size(
     return cast("Array", xp.minimum(proposed, config.dt_max))
 
 
+def initial_step_size(  # noqa: PLR0913
+    rhs: Callable[[Scalar, Array], Array],
+    time: Scalar,
+    state: Array,
+    *,
+    order: int,
+    max_step: Scalar,
+    rtol: float,
+    atol: float | Array,
+    first_stage: Array | None = None,
+    reduction: Literal["rms", "max"] = "rms",
+) -> Array:
+    """Estimate a first adaptive step without host scalar extraction.
+
+    This is the starting-step algorithm of Hairer, Norsett and Wanner, *Solving
+    Ordinary Differential Equations I*, section II.4, with two changes. The
+    fallback probe for a negligible state or derivative is ``1e-6 * max_step``
+    instead of an absolute time, and a constant state gives 100 times the probe.
+    It evaluates ``rhs`` once at ``time``, unless ``first_stage`` supplies that
+    value, and once after a small Euler step of at most ``max_step``. Do not
+    differentiate the result; its norms have no derivative at zero.
+
+    Args:
+        rhs: Complete right-hand side of the system.
+        time: Initial time.
+        state: Initial state.
+        order: Order used by the step controller.
+        max_step: Largest allowed result, such as the distance to the first
+            output time or forcing jump.
+        rtol: Relative tolerance.
+        atol: Absolute tolerance.
+        first_stage: Optional ``rhs(time, state)``.
+        reduction: Error-norm reduction, as in ``scaled_error_norm``.
+
+    Returns:
+        Positive scalar array in ``state``'s namespace, at most ``max_step``.
+        Non-finite derivatives give ``max_step``, leaving the failure to the
+        step controller.
+    """
+    xp = _namespace_of(state)
+    limit = xp.asarray(max_step, dtype=state.dtype)
+
+    def norm(value: Array) -> Array:
+        return scaled_error_norm(
+            value, state, state, rtol=rtol, atol=atol, reduction=reduction
+        )
+
+    slope = rhs(time, state) if first_stage is None else first_stage
+    size, speed = norm(state), norm(slope)
+    small = xp.logical_or(xp.less(size, 1e-5), xp.less(speed, 1e-5))
+    ratio = xp.divide(size, xp.where(small, xp.ones_like(speed), speed))
+    probe = xp.where(small, 1e-6 * limit, 0.01 * ratio)
+    # Finite tolerances can still give an infinite norm, such as 0 / 0.
+    probe = xp.where(xp.isfinite(probe), probe, limit)
+    probe = xp.minimum(xp.astype(probe, state.dtype), limit)
+    ahead = rhs(
+        xp.add(xp.asarray(time, dtype=state.dtype), probe),
+        cast("Array", xp.add(state, xp.multiply(probe, slope))),
+    )
+    curvature = xp.divide(norm(cast("Array", xp.subtract(ahead, slope))), probe)
+    rate = xp.maximum(speed, curvature)
+    flat = xp.less_equal(rate, 1e-15)
+    estimate = xp.where(
+        flat,
+        100.0 * probe,
+        xp.pow(0.01 / xp.where(flat, xp.ones_like(rate), rate), 1.0 / (order + 1)),
+    )
+    chosen = xp.minimum(100.0 * probe, estimate)
+    valid = xp.logical_and(xp.isfinite(chosen), xp.greater(chosen, 0.0))
+    return cast(
+        "Array",
+        xp.where(valid, xp.minimum(xp.astype(chosen, state.dtype), limit), limit),
+    )
+
+
+class NonFiniteStepError(RuntimeError):
+    """Raised when an adaptive run stops at a step that is still non-finite.
+
+    Attributes:
+        time: Time at which the failing step starts.
+        step_size: Size of the last attempted step.
+        components: Flattened state indices that were non-finite.
+    """
+
+    def __init__(self, time: float, step_size: float, components: Array) -> None:
+        """Describe the failing step and its non-finite components."""
+        self.time = time
+        self.step_size = step_size
+        self.components = tuple(int(item) for item in np.asarray(components))
+        shown = ", ".join(str(item) for item in self.components[:5])
+        if len(self.components) > 5:
+            shown += ", ..."
+        super().__init__(
+            f"Adaptive step from t={time!r} is non-finite at step size "
+            f"{step_size!r} in state component(s) {shown}"
+        )
+
+
+@dataclass(slots=True)
+class _StepController:
+    """Step-size state of one live adaptive run.
+
+    ``proposal`` persists across output intervals. Only the attempted ``dt`` is
+    shortened to reach an output time, forcing jump or impulse.
+    """
+
+    adaptive: AdaptiveConfig
+    limits: DtControllerConfig
+    proposal: float
+    dt: float = 0.0
+    accepted: list[float] = field(default_factory=list)
+    rejected: int = 0
+    _attempt_rejects: int = 0
+    _shortened: bool = False
+
+    def start_interval(self) -> None:
+        """Begin recording a new output interval."""
+        self.accepted = []
+        self.rejected = 0
+        self._attempt_rejects = 0
+
+    def next_size(self, time: float, remaining: float) -> float:
+        """Return the next attempted step from ``time``, at most ``remaining``.
+
+        A step that stops short is rounded down to the resolution of the time
+        coordinate, so that accepted steps add up to the output interval. A
+        step too short to move the time is refused.
+
+        Raises:
+            RuntimeError: If a budget is exhausted or no positive clock
+                increment fits within the proposed step.
+        """
+        if not self._attempt_rejects and len(self.accepted) >= self.adaptive.max_steps:
+            raise RuntimeError(_MAX_STEPS_ERROR_MSG)
+        if self._attempt_rejects >= self.adaptive.max_reject:
+            raise RuntimeError(_TOO_MANY_REJECTS_ERROR_MSG)
+        self._shortened = remaining < self.proposal
+        self.dt = min(self.proposal, remaining)
+        if self.dt < remaining:
+            end = time + self.dt
+            if end - time > self.dt:
+                # Round down: a retry must stay shorter than the rejected step.
+                end = math.nextafter(end, -math.inf)
+            if end <= time:
+                msg = "Adaptive step cannot advance the floating-point time coordinate"
+                raise RuntimeError(msg)
+            self.dt = end - time
+        return self.dt
+
+    def accept(self, error_norm: float, order: int) -> None:
+        """Record the attempted step and propose its successor."""
+        proposed = self._propose(error_norm, order)
+        if self._shortened:
+            # A step shortened to land on a time is no evidence against the
+            # longer one already proposed.
+            proposed = max(proposed, self.proposal)
+        self.proposal = proposed
+        self.accepted.append(self.dt)
+        self.rejected += self._attempt_rejects
+        self._attempt_rejects = 0
+
+    def reject(
+        self,
+        time: float,
+        error_norm: float,
+        order: int,
+        non_finite: Array | None = None,
+    ) -> None:
+        """Shorten the step after an error-norm or non-finite rejection."""
+        self._shrink(time, self._propose(error_norm, order), non_finite)
+
+    def reject_nonconvergence(
+        self, time: float, non_finite: Array | None = None
+    ) -> None:
+        """Shorten the step after a failed nonlinear stage."""
+        self._shrink(time, self.dt * min(0.5, self.limits.fac_min), non_finite)
+
+    def _propose(self, error_norm: float, order: int) -> float:
+        proposed = propose_step_size(
+            np.asarray(self.dt), np.asarray(error_norm), order, config=self.limits
+        )
+        return float(proposed.item())
+
+    def _shrink(self, time: float, proposed: float, non_finite: Array | None) -> None:
+        self._attempt_rejects += 1
+        underflow = proposed <= self.limits.dt_min and self.limits.dt_min > 0.0
+        if non_finite is not None and (
+            underflow
+            or self._attempt_rejects >= self.adaptive.max_reject
+            or proposed < math.nextafter(time, math.inf) - time
+        ):
+            raise NonFiniteStepError(time, self.dt, non_finite)
+        if underflow:
+            raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
+        self.proposal = proposed
+
+
 class _LinearizedStepFunction(Protocol):
     """Shared signature for NumPy/SciPy linearized step implementations."""
 
@@ -1466,27 +1679,6 @@ class Trbdf2OnceParams:
     operators_bdf2: CoreOperators | StageOperatorFactory | None
     gamma: float
     out: NDArray[np.floating]
-
-
-@dataclass(slots=True)
-class AdaptiveAdvanceParams:
-    """Bundle of parameters for adaptive advancement to an output time.
-
-    Attributes:
-        plan: Resolved run plan.
-        t0: Start time.
-        t1: End/output time.
-        y0: Initial state at t0.
-        adaptive_cfg: Adaptive stepping configuration.
-        dt_ctrl: dt controller configuration.
-    """
-
-    plan: RunPlan
-    t0: float
-    t1: float
-    y0: NDArray[np.floating]
-    adaptive_cfg: AdaptiveConfig
-    dt_ctrl: DtControllerConfig
 
 
 # =============================================================================
@@ -3422,43 +3614,118 @@ class CoreSolver:
         Returns:
             RMS scaled error norm.
         """
-        return float(
-            scaled_error_norm(
-                err,
-                y_ref,
-                y_prev,
-                rtol=rtol,
-                atol=atol,
-            ).item()
-        )
+        # The step controller reports non-finite attempts, without NumPy warnings.
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            norm = scaled_error_norm(err, y_ref, y_prev, rtol=rtol, atol=atol)
+        value = float(norm.item())
+        if (
+            not np.isfinite(value)
+            and CoreSolver._non_finite_components(err, y_ref, y_prev) is None
+        ):
+            # Finite inputs mean a bad scale, such as 0 / 0 when atol is zero.
+            # Repeat the calculation so that NumPy says so.
+            scaled_error_norm(err, y_ref, y_prev, rtol=rtol, atol=atol)
+        return value
 
     @staticmethod
-    def _propose_dt(
-        dt: float,
-        err_norm: float,
-        order: int,
-        *,
-        cfg: DtControllerConfig,
-    ) -> float:
-        """
-        Propose a new dt based on error norm and method order.
+    def _non_finite_components(*arrays: Array) -> Array | None:
+        """Return flattened indices that are non-finite in any array, if any."""
+        xp = _namespace_of(arrays[0])
+        bad = xp.zeros(arrays[0].shape, dtype=xp.bool)
+        for array in arrays:
+            bad = xp.logical_or(bad, xp.logical_not(xp.isfinite(array)))
+        if not bool(xp.any(bad).item()):
+            return None
+        return cast("Array", xp.nonzero(xp.reshape(bad, (-1,)))[0])
 
-        Args:
-            dt: Current dt.
-            err_norm: Current error norm.
-            order: Method order.
-            cfg: Dt controller configuration.
+    def _reject_step(  # noqa: PLR0913
+        self,
+        control: _StepController,
+        *,
+        time: float,
+        state: Array,
+        candidate: Array,
+        error: Array,
+        error_norm: float,
+        order: int,
+        first_stage: Array | None = None,
+    ) -> None:
+        """Reject one attempt, separating overflow from ordinary error.
+
+        Raises:
+            NonFiniteStepError: If the state or derivative at ``time`` is already
+                non-finite, so that no shorter step can succeed.
+        """
+        non_finite = None
+        if not np.isfinite(error_norm):
+            start = (state,) if first_stage is None else (state, first_stage)
+            hopeless = self._non_finite_components(*start)
+            if hopeless is not None:
+                raise NonFiniteStepError(time, control.dt, hopeless)
+            non_finite = self._non_finite_components(candidate, error)
+        control.reject(time, error_norm, order, non_finite)
+
+    def _start_step_controller(
+        self,
+        rhs_func: RHSFunction,
+        *,
+        method: MethodName,
+        config: RunConfig,
+    ) -> tuple[_StepController, Array | None]:
+        """Choose the first step of a live adaptive run.
 
         Returns:
-            Proposed new dt.
+            Controller for the whole run and, when reusable, the derivative at
+            the initial state.
+
+        Raises:
+            ValueError: If the first output interval is not increasing.
         """
-        proposed = propose_step_size(
-            np.asarray(dt),
-            np.asarray(err_norm),
-            order,
-            config=cfg,
-        )
-        return float(proposed.item())
+        adaptive, limits = config.adaptive_cfg, config.dt_controller
+        time_grid = np.asarray(self.core.time_grid, dtype=float)
+        if len(time_grid) < 2:
+            return _StepController(adaptive, limits, limits.dt_max), None
+        t0 = float(time_grid[0])
+        if float(time_grid[1]) <= t0:
+            raise ValueError(_TIME_GRID_INCREASING_ERROR_MSG)
+        first_stage: Array | None = None
+        if adaptive.dt_init is not None:
+            first = float(adaptive.dt_init)
+        elif method not in _CONTROLLER_ORDERS:
+            first = float(time_grid[1]) - t0
+        else:
+            state = self.core.get_current_state()
+            boundaries = _ImpulseSchedule(config.impulses).boundaries(
+                config.forcing_breakpoints
+            )
+            rhs = _ForcingSchedule(config.forcing_breakpoints).rhs_for_step(
+                rhs_func, t0, state
+            )
+            first_stage = self._rhs_array(rhs, t0, state)
+            user_errors = np.geterr()
+
+            def host_time_rhs(time: Scalar, value: Array) -> Array:
+                # Pass a Python time, as ordinary steps do, and keep the
+                # caller's NumPy error settings inside the caller's function.
+                moment = float(cast("Any", time).item())
+                with np.errstate(**user_errors):
+                    return self._rhs_array(rhs, moment, value)
+
+            with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                estimate = initial_step_size(
+                    host_time_rhs,
+                    t0,
+                    state,
+                    order=_CONTROLLER_ORDERS[method],
+                    max_step=min(float(time_grid[1]), boundaries.next_after(t0)) - t0,
+                    rtol=adaptive.rtol,
+                    atol=adaptive.atol,
+                    first_stage=first_stage,
+                )
+            first = max(float(estimate.item()), limits.dt_min)
+            if config.forcing_breakpoints:
+                first_stage = None
+        return _StepController(adaptive, limits, min(first, limits.dt_max)), first_stage
 
     # ------------------------------------------------------------------
     # One-step kernels (write into provided out arrays)
@@ -4565,7 +4832,7 @@ class CoreSolver:
             gamma=plan.gamma,
         )
 
-    def _advance_explicit_adaptive_to_time(  # noqa: PLR0913, PLR0914
+    def _advance_explicit_adaptive_to_time(  # noqa: PLR0913
         self,
         rhs_func: RHSFunction,
         *,
@@ -4573,10 +4840,7 @@ class CoreSolver:
         t0: float,
         t1: float,
         y0: Array,
-        adaptive_cfg: AdaptiveConfig,
-        dt_ctrl: DtControllerConfig,
-        accepted_steps: list[float],
-        rejected_attempts: list[int],
+        control: _StepController,
         first_stage: Array | None = None,
         forcing_breakpoints: tuple[float, ...] = (),
         impulses: tuple[StateImpulse, ...] = (),
@@ -4585,93 +4849,50 @@ class CoreSolver:
 
         Returns:
             State at ``t1`` and an optional FSAL stage for the next interval.
-
-        Raises:
-            RuntimeError: If step rejection, minimum-dt, or step-count limits
-                are exceeded.
         """
         events = _ImpulseSchedule(impulses)
         boundaries = events.boundaries(forcing_breakpoints)
-        t = float(t0)
-        target = float(t1)
-        dt_out = target - t
-        dt = (
-            float(adaptive_cfg.dt_init)
-            if (
-                adaptive_cfg.dt_init is not None
-                and np.isfinite(adaptive_cfg.dt_init)
-                and adaptive_cfg.dt_init > 0.0
-            )
-            else dt_out
-        )
-        dt = min(dt, dt_ctrl.dt_max)
-        if dt <= 0.0:
-            dt = dt_out
-
+        t = t0
         y_current = y0
         cached_first_stage = first_stage
-        n_internal = 0
-        while t < target:
-            if n_internal >= adaptive_cfg.max_steps:
-                raise RuntimeError(_MAX_STEPS_ERROR_MSG)
-
-            step_target = min(target, boundaries.next_after(t))
+        control.start_interval()
+        while t < t1:
+            step_target = min(t1, boundaries.next_after(t))
             remaining = step_target - t
-            if remaining <= 0.0:
-                break
-            dt = min(dt, remaining)
-
-            rejects = 0
-            while True:
-                if rejects >= adaptive_cfg.max_reject:
-                    raise RuntimeError(_TOO_MANY_REJECTS_ERROR_MSG)
-
-                result = self._attempt_explicit_step(
-                    rhs_func,
-                    method=method,
-                    t=t,
-                    dt=dt,
-                    y=y_current,
-                    first_stage=cached_first_stage,
-                    forcing_breakpoints=forcing_breakpoints,
-                )
-                error_norm = self._error_norm(
-                    result.error,
-                    result.state,
-                    y_current,
-                    rtol=adaptive_cfg.rtol,
-                    atol=adaptive_cfg.atol,
-                )
-
-                if error_norm <= 1.0:
-                    accepted_steps.append(float(dt))
-                    t = step_target if dt == remaining else t + dt
-                    y_current = result.state
-                    y_current, jumped = events.apply(t, y_current)
-                    cached_first_stage = None if jumped else result.last_stage
-                    dt = self._propose_dt(
-                        dt,
-                        error_norm,
-                        result.controller_order,
-                        cfg=dt_ctrl,
-                    )
-                    break
-
-                cached_first_stage = result.first_stage
-                dt_new = self._propose_dt(
-                    dt,
-                    error_norm,
-                    result.controller_order,
-                    cfg=dt_ctrl,
-                )
-                if dt_new <= dt_ctrl.dt_min and dt_ctrl.dt_min > 0.0:
-                    raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
-                dt = dt_new
-                rejects += 1
-
-            rejected_attempts.append(rejects)
-            n_internal += 1
-
+            dt = control.next_size(t, remaining)
+            result = self._attempt_explicit_step(
+                rhs_func,
+                method=method,
+                t=t,
+                dt=dt,
+                y=y_current,
+                first_stage=cached_first_stage,
+                forcing_breakpoints=forcing_breakpoints,
+            )
+            error_norm = self._error_norm(
+                result.error,
+                result.state,
+                y_current,
+                rtol=control.adaptive.rtol,
+                atol=control.adaptive.atol,
+            )
+            if error_norm <= 1.0:
+                control.accept(error_norm, result.controller_order)
+                t = step_target if dt == remaining else t + dt
+                y_current, jumped = events.apply(t, result.state)
+                cached_first_stage = None if jumped else result.last_stage
+                continue
+            cached_first_stage = result.first_stage
+            self._reject_step(
+                control,
+                time=t,
+                state=y_current,
+                candidate=result.state,
+                error=result.error,
+                error_norm=error_norm,
+                order=result.controller_order,
+                first_stage=result.first_stage,
+            )
         return y_current, cached_first_stage
 
     def _run_explicit(  # noqa: C901, PLR0914
@@ -4706,6 +4927,11 @@ class CoreSolver:
         schedule_steps: list[tuple[float, ...]] = []
         schedule_rejects: list[int] = []
         first_stage: Array | None = None
+        control: _StepController | None = None
+        if config.adaptive:
+            control, first_stage = self._start_step_controller(
+                rhs_func, method=plan.method, config=config
+            )
 
         for idx in range(n_steps - 1):
             t0 = float(time_grid[idx])
@@ -4714,25 +4940,20 @@ class CoreSolver:
                 raise ValueError(_TIME_GRID_INCREASING_ERROR_MSG)
 
             y_current = self.core.get_current_state()
-            if config.adaptive:
-                accepted_steps: list[float] = []
-                rejected_attempts: list[int] = []
+            if control is not None:
                 y_next, first_stage = self._advance_explicit_adaptive_to_time(
                     rhs_func,
                     method=plan.method,
                     t0=t0,
                     t1=t1,
                     y0=y_current,
-                    adaptive_cfg=config.adaptive_cfg,
-                    dt_ctrl=config.dt_controller,
-                    accepted_steps=accepted_steps,
-                    rejected_attempts=rejected_attempts,
+                    control=control,
                     first_stage=first_stage,
                     forcing_breakpoints=config.forcing_breakpoints,
                     impulses=config.impulses,
                 )
-                schedule_steps.append(tuple(accepted_steps))
-                schedule_rejects.append(sum(rejected_attempts))
+                schedule_steps.append(tuple(control.accepted))
+                schedule_rejects.append(control.rejected)
             else:
                 t = t0
                 y_next = y_current
@@ -4842,81 +5063,43 @@ class CoreSolver:
         t0: float,
         t1: float,
         y0: Array,
-        adaptive_cfg: AdaptiveConfig,
-        dt_ctrl: DtControllerConfig,
-        accepted_steps: list[float],
-        rejected_attempts: list[int],
+        control: _StepController,
     ) -> Array:
         """Advance a non-NumPy implicit method with adaptive substeps.
 
         Returns:
             State at ``t1`` in the input namespace.
-
-        Raises:
-            RuntimeError: If rejection, minimum-dt, or step limits are exceeded.
         """
-        t = float(t0)
-        target = float(t1)
-        dt_out = target - t
-        dt = (
-            float(adaptive_cfg.dt_init)
-            if (
-                adaptive_cfg.dt_init is not None
-                and np.isfinite(adaptive_cfg.dt_init)
-                and adaptive_cfg.dt_init > 0.0
-            )
-            else dt_out
-        )
-        dt = min(dt, dt_ctrl.dt_max)
-        if dt <= 0.0:
-            dt = dt_out
-
+        t = t0
         y_current = y0
-        n_internal = 0
-        while t < target:
-            if n_internal >= adaptive_cfg.max_steps:
-                raise RuntimeError(_MAX_STEPS_ERROR_MSG)
-
-            remaining = target - t
-            if remaining <= 0.0:
-                break
-            dt = min(dt, remaining)
-
-            rejects = 0
-            while True:
-                if rejects >= adaptive_cfg.max_reject:
-                    raise RuntimeError(_TOO_MANY_REJECTS_ERROR_MSG)
-
-                y_try, error, order = self._attempt_array_implicit_step(
-                    rhs_func,
-                    plan=plan,
-                    t=t,
-                    dt=dt,
-                    y=y_current,
-                )
-                error_norm = self._error_norm(
-                    error,
-                    y_try,
-                    y_current,
-                    rtol=adaptive_cfg.rtol,
-                    atol=adaptive_cfg.atol,
-                )
-                if error_norm <= 1.0:
-                    accepted_steps.append(float(dt))
-                    t += dt
-                    y_current = y_try
-                    dt = self._propose_dt(dt, error_norm, order, cfg=dt_ctrl)
-                    break
-
-                dt_new = self._propose_dt(dt, error_norm, order, cfg=dt_ctrl)
-                if dt_new <= dt_ctrl.dt_min and dt_ctrl.dt_min > 0.0:
-                    raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
-                dt = dt_new
-                rejects += 1
-
-            rejected_attempts.append(rejects)
-            n_internal += 1
-
+        control.start_interval()
+        while t < t1:
+            remaining = t1 - t
+            dt = control.next_size(t, remaining)
+            y_try, error, order = self._attempt_array_implicit_step(
+                rhs_func, plan=plan, t=t, dt=dt, y=y_current
+            )
+            error_norm = self._error_norm(
+                error,
+                y_try,
+                y_current,
+                rtol=control.adaptive.rtol,
+                atol=control.adaptive.atol,
+            )
+            if error_norm <= 1.0:
+                control.accept(error_norm, order)
+                t = t1 if dt == remaining else t + dt
+                y_current = y_try
+                continue
+            self._reject_step(
+                control,
+                time=t,
+                state=y_current,
+                candidate=y_try,
+                error=error,
+                error_norm=error_norm,
+                order=order,
+            )
         return y_current
 
     def _run_array_implicit(
@@ -4938,6 +5121,12 @@ class CoreSolver:
         schedule_steps: list[tuple[float, ...]] = []
         schedule_rejects: list[int] = []
 
+        control = (
+            self._start_step_controller(rhs_func, method=plan.method, config=config)[0]
+            if config.adaptive
+            else None
+        )
+
         for index in range(int(self.core.n_timesteps) - 1):
             t0 = float(time_grid[index])
             t1 = float(time_grid[index + 1])
@@ -4945,22 +5134,17 @@ class CoreSolver:
                 raise ValueError(_TIME_GRID_INCREASING_ERROR_MSG)
 
             current_state = self.core.get_current_state()
-            if config.adaptive:
-                accepted_steps: list[float] = []
-                rejected_attempts: list[int] = []
+            if control is not None:
                 next_state = self._advance_array_implicit_adaptive_to_time(
                     rhs_func,
                     plan=plan,
                     t0=t0,
                     t1=t1,
                     y0=current_state,
-                    adaptive_cfg=config.adaptive_cfg,
-                    dt_ctrl=config.dt_controller,
-                    accepted_steps=accepted_steps,
-                    rejected_attempts=rejected_attempts,
+                    control=control,
                 )
-                schedule_steps.append(tuple(accepted_steps))
-                schedule_rejects.append(sum(rejected_attempts))
+                schedule_steps.append(tuple(control.accepted))
+                schedule_rejects.append(control.rejected)
             else:
                 next_state, _error, _order = self._attempt_array_implicit_step(
                     rhs_func,
@@ -5021,94 +5205,47 @@ class CoreSolver:
     def _advance_adaptive_to_time(
         self,
         rhs_func: RHSFunction,
-        params: AdaptiveAdvanceParams,
-        accepted_steps: list[float],
-        rejected_attempts: list[int],
+        *,
+        plan: RunPlan,
+        t0: float,
+        t1: float,
+        control: _StepController,
     ) -> NDArray[np.floating]:
-        """Advance with adaptive substepping to land exactly on params.t1.
-
-        Args:
-            rhs_func: RHS function.
-            params: Adaptive advance parameters.
-            accepted_steps: Destination for accepted step sizes.
-            rejected_attempts: Destination for rejected attempts per accepted step.
+        """Advance the NumPy work state from ``t0`` to exactly ``t1``.
 
         Returns:
-            State at params.t1.
-
-        Raises:
-            RuntimeError: If step rejection limits or dt bounds are violated.
+            State at ``t1``.
         """
-        t0 = float(params.t0)
-        t1 = float(params.t1)
         t = t0
-
-        dt_out = float(t1 - t0)
-        dt = (
-            float(params.adaptive_cfg.dt_init)
-            if (
-                params.adaptive_cfg.dt_init is not None
-                and np.isfinite(params.adaptive_cfg.dt_init)
-                and params.adaptive_cfg.dt_init > 0.0
-            )
-            else dt_out
-        )
-
-        if dt > params.dt_ctrl.dt_max:
-            dt = float(params.dt_ctrl.dt_max)
-        if dt <= 0.0:
-            dt = dt_out
-
-        np.copyto(self._y_curr, params.y0)
-
-        n_internal = 0
+        control.start_interval()
         while t < t1:
-            if n_internal >= params.adaptive_cfg.max_steps:
-                raise RuntimeError(_MAX_STEPS_ERROR_MSG)
-
             remaining = t1 - t
-            if remaining <= 0.0:
-                break
-            dt = min(dt, remaining)
-
-            rejects = 0
-            while True:
-                if rejects >= params.adaptive_cfg.max_reject:
-                    raise RuntimeError(_TOO_MANY_REJECTS_ERROR_MSG)
-
-                step = StepIO(
-                    t=t,
-                    dt=dt,
-                    y=self._y_curr,
-                    out=self._y_try,
-                    err_out=self._err,
-                )
-                order = self._attempt_step(rhs_func, plan=params.plan, step=step)
-
-                err_norm = self._error_norm(
-                    self._err,
-                    self._y_try,
-                    self._y_curr,
-                    rtol=params.adaptive_cfg.rtol,
-                    atol=params.adaptive_cfg.atol,
-                )
-
-                if err_norm <= 1.0:
-                    accepted_steps.append(float(dt))
-                    t += dt
-                    self._y_curr, self._y_try = self._y_try, self._y_curr
-                    dt = self._propose_dt(dt, err_norm, order, cfg=params.dt_ctrl)
-                    break
-
-                dt_new = self._propose_dt(dt, err_norm, order, cfg=params.dt_ctrl)
-                if dt_new <= params.dt_ctrl.dt_min and params.dt_ctrl.dt_min > 0.0:
-                    raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
-                dt = dt_new
-                rejects += 1
-
-            rejected_attempts.append(rejects)
-            n_internal += 1
-
+            dt = control.next_size(t, remaining)
+            step = StepIO(
+                t=t, dt=dt, y=self._y_curr, out=self._y_try, err_out=self._err
+            )
+            order = self._attempt_step(rhs_func, plan=plan, step=step)
+            error_norm = self._error_norm(
+                self._err,
+                self._y_try,
+                self._y_curr,
+                rtol=control.adaptive.rtol,
+                atol=control.adaptive.atol,
+            )
+            if error_norm <= 1.0:
+                control.accept(error_norm, order)
+                t = t1 if dt == remaining else t + dt
+                self._y_curr, self._y_try = self._y_try, self._y_curr
+                continue
+            self._reject_step(
+                control,
+                time=t,
+                state=self._y_curr,
+                candidate=self._y_try,
+                error=self._err,
+                error_norm=error_norm,
+                order=order,
+            )
         return self._y_curr
 
     @staticmethod
@@ -5179,10 +5316,7 @@ class CoreSolver:
         t0: float,
         t1: float,
         y0: Array,
-        adaptive_cfg: AdaptiveConfig,
-        dt_ctrl: DtControllerConfig,
-        accepted_steps: list[float],
-        rejected_attempts: list[int],
+        control: _StepController,
         records: list[_NonlinearAttemptRecord],
     ) -> Array:
         """Advance SDIRK2 adaptively, rejecting ordinary nonconvergence.
@@ -5191,98 +5325,67 @@ class CoreSolver:
             State at ``t1`` in the input namespace.
 
         Raises:
-            RuntimeError: If rejection, minimum-dt, or step limits are exceeded.
+            NonFiniteStepError: If the state at a step's start is non-finite.
         """
         nonlinear = self._require_nonlinear_plan(plan)
-        t = float(t0)
-        target = float(t1)
-        dt_out = target - t
-        dt = float(adaptive_cfg.dt_init) if adaptive_cfg.dt_init is not None else dt_out
-        dt = min(dt, dt_ctrl.dt_max)
+        t = t0
         y_current = y0
-        n_internal = 0
-
-        while t < target:
-            if n_internal >= adaptive_cfg.max_steps:
-                raise RuntimeError(_MAX_STEPS_ERROR_MSG)
-            remaining = target - t
-            if remaining <= 0.0:
-                break
-            dt = min(dt, remaining)
-
-            rejects = 0
-            while True:
-                if rejects >= adaptive_cfg.max_reject:
-                    raise RuntimeError(_TOO_MANY_REJECTS_ERROR_MSG)
-                attempt = attempt_sdirk_step(
-                    tableau=SDIRK2_ALEXANDER,
-                    nonlinear_solver=nonlinear.solver,
-                    rhs=rhs_func,
-                    rhs_jacobian=nonlinear.rhs_jacobian,
-                    rhs_jvp=nonlinear.rhs_jvp,
-                    t=t,
-                    dt=dt,
-                    y=y_current,
-                )
-                converged = bool(attempt.converged.item())
-                if not converged:
-                    records.append(
-                        _NonlinearAttemptRecord(
-                            dt=dt,
-                            accepted=False,
-                            converged=attempt.converged,
-                            stage_diagnostics=attempt.stage_diagnostics,
-                        )
-                    )
-                    dt_new = dt * min(0.5, dt_ctrl.fac_min)
-                    if dt_new <= dt_ctrl.dt_min and dt_ctrl.dt_min > 0.0:
-                        raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
-                    dt = dt_new
-                    rejects += 1
-                    continue
-
-                error_norm = self._error_norm(
+        control.start_interval()
+        while t < t1:
+            remaining = t1 - t
+            dt = control.next_size(t, remaining)
+            attempt = attempt_sdirk_step(
+                tableau=SDIRK2_ALEXANDER,
+                nonlinear_solver=nonlinear.solver,
+                rhs=rhs_func,
+                rhs_jacobian=nonlinear.rhs_jacobian,
+                rhs_jvp=nonlinear.rhs_jvp,
+                t=t,
+                dt=dt,
+                y=y_current,
+            )
+            converged = bool(attempt.converged.item())
+            error_norm = (
+                self._error_norm(
                     attempt.error,
                     attempt.state,
                     y_current,
-                    rtol=adaptive_cfg.rtol,
-                    atol=adaptive_cfg.atol,
+                    rtol=control.adaptive.rtol,
+                    atol=control.adaptive.atol,
                 )
-                accepted = error_norm <= 1.0
-                records.append(
-                    _NonlinearAttemptRecord(
-                        dt=dt,
-                        accepted=accepted,
-                        converged=attempt.converged,
-                        stage_diagnostics=attempt.stage_diagnostics,
-                    )
+                if converged
+                else float("inf")
+            )
+            accepted = error_norm <= 1.0
+            records.append(
+                _NonlinearAttemptRecord(
+                    dt=dt,
+                    accepted=accepted,
+                    converged=attempt.converged,
+                    stage_diagnostics=attempt.stage_diagnostics,
                 )
-                if accepted:
-                    accepted_steps.append(float(dt))
-                    t += dt
-                    y_current = attempt.state
-                    dt = self._propose_dt(
-                        dt,
-                        error_norm,
-                        attempt.controller_order,
-                        cfg=dt_ctrl,
-                    )
-                    break
-
-                dt_new = self._propose_dt(
-                    dt,
-                    error_norm,
-                    attempt.controller_order,
-                    cfg=dt_ctrl,
+            )
+            if accepted:
+                control.accept(error_norm, attempt.controller_order)
+                t = t1 if dt == remaining else t + dt
+                y_current = attempt.state
+            elif converged:
+                self._reject_step(
+                    control,
+                    time=t,
+                    state=y_current,
+                    candidate=attempt.state,
+                    error=attempt.error,
+                    error_norm=error_norm,
+                    order=attempt.controller_order,
                 )
-                if dt_new <= dt_ctrl.dt_min and dt_ctrl.dt_min > 0.0:
-                    raise RuntimeError(_DT_UNDERFLOW_ERROR_MSG)
-                dt = dt_new
-                rejects += 1
-
-            rejected_attempts.append(rejects)
-            n_internal += 1
-
+            else:
+                hopeless = self._non_finite_components(y_current)
+                if hopeless is not None:
+                    raise NonFiniteStepError(t, dt, hopeless)
+                control.reject_nonconvergence(
+                    t, self._non_finite_components(attempt.state)
+                )
         return y_current
 
     def _run_sdirk(
@@ -5309,6 +5412,12 @@ class CoreSolver:
         schedule_steps: list[tuple[float, ...]] = []
         schedule_rejects: list[int] = []
 
+        control = (
+            self._start_step_controller(rhs_func, method=plan.method, config=config)[0]
+            if config.adaptive
+            else None
+        )
+
         for index in range(int(self.core.n_timesteps) - 1):
             t0 = float(time_grid[index])
             t1 = float(time_grid[index + 1])
@@ -5316,23 +5425,18 @@ class CoreSolver:
                 raise ValueError(_TIME_GRID_INCREASING_ERROR_MSG)
             current_state = self.core.get_current_state()
 
-            if config.adaptive:
-                accepted_steps: list[float] = []
-                rejected_attempts: list[int] = []
+            if control is not None:
                 next_state = self._advance_sdirk_adaptive_to_time(
                     rhs_func,
                     plan=plan,
                     t0=t0,
                     t1=t1,
                     y0=current_state,
-                    adaptive_cfg=config.adaptive_cfg,
-                    dt_ctrl=config.dt_controller,
-                    accepted_steps=accepted_steps,
-                    rejected_attempts=rejected_attempts,
+                    control=control,
                     records=records,
                 )
-                schedule_steps.append(tuple(accepted_steps))
-                schedule_rejects.append(sum(rejected_attempts))
+                schedule_steps.append(tuple(control.accepted))
+                schedule_rejects.append(control.rejected)
             else:
                 result = evaluate_sdirk_step(
                     tableau=SDIRK2_ALEXANDER,
@@ -5719,7 +5823,7 @@ class CoreSolver:
         self._last_adaptive_schedule = schedule
         return None
 
-    def run(  # noqa: PLR0914
+    def run(
         self,
         rhs_func: RHSFunction,
         *,
@@ -5781,6 +5885,12 @@ class CoreSolver:
         schedule_steps: list[tuple[float, ...]] = []
         schedule_rejects: list[int] = []
 
+        control = (
+            self._start_step_controller(rhs_func, method=plan.method, config=cfg)[0]
+            if cfg.adaptive
+            else None
+        )
+
         for idx in range(n_steps - 1):
             t0 = float(time_grid[idx])
             t1 = float(time_grid[idx + 1])
@@ -5795,7 +5905,7 @@ class CoreSolver:
                 )
             np.copyto(self._y_curr, state)
 
-            if not cfg.adaptive:
+            if control is None:
                 y_next = self._advance_nonadaptive_to_time(
                     rhs_func,
                     plan=plan,
@@ -5808,23 +5918,11 @@ class CoreSolver:
                 self._advance_output_state(y_next)
                 continue
 
-            accepted_steps: list[float] = []
-            rejected_attempts: list[int] = []
             y_end = self._advance_adaptive_to_time(
-                rhs_func,
-                AdaptiveAdvanceParams(
-                    plan=plan,
-                    t0=t0,
-                    t1=t1,
-                    y0=self._y_curr,
-                    adaptive_cfg=cfg.adaptive_cfg,
-                    dt_ctrl=cfg.dt_controller,
-                ),
-                accepted_steps,
-                rejected_attempts,
+                rhs_func, plan=plan, t0=t0, t1=t1, control=control
             )
-            schedule_steps.append(tuple(accepted_steps))
-            schedule_rejects.append(sum(rejected_attempts))
+            schedule_steps.append(tuple(control.accepted))
+            schedule_rejects.append(control.rejected)
             history = history.push(self._y_curr)
             self._advance_output_state(y_end)
 

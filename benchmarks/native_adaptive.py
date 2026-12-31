@@ -94,7 +94,7 @@ def profile_adaptive(  # noqa: PLR0914, PLR0915 - explicit profiling boundaries
         "_advance_explicit_adaptive_to_time",
         "_attempt_explicit_step",
         "_error_norm",
-        "_propose_dt",
+        "propose_step_size",
         "_profile_rhs",
     }
     rows = []

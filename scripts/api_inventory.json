@@ -2978,31 +2978,6 @@
       "annotation_reference": "scripts/api_reference_notes/op-engine.md"
     },
     {
-      "import": "op_engine.core_solver.AdaptiveAdvanceParams",
-      "definition": "op_engine.core_solver.AdaptiveAdvanceParams",
-      "fields": [
-        "adaptive_cfg",
-        "dt_ctrl",
-        "plan",
-        "t0",
-        "t1",
-        "y0"
-      ],
-      "owned_methods": [],
-      "supported": false,
-      "scope": "core; JAX/Torch by qualification",
-      "workflows": [
-        "docs/guides/solver-methods.md"
-      ],
-      "executed_by": [
-        "tests/op_engine/test_core_solver_accuracy.py",
-        "tests/op_engine/test_core_solver_plumbing.py",
-        "tests/op_engine/test_replay_provenance.py"
-      ],
-      "exclusion_reason": "Internal private-kernel parameter bundle.",
-      "reference": null
-    },
-    {
       "import": "op_engine.core_solver.AdaptiveConfig",
       "definition": "op_engine.core_solver.AdaptiveConfig",
       "fields": [
@@ -3342,6 +3317,26 @@
       "reference": "api-reference/core_solver/index.html#op_engine.core_solver.MethodName",
       "kind": "annotation alias; concrete consumers, no standalone constructor",
       "annotation_reference": "scripts/api_reference_notes/op-engine.md"
+    },
+    {
+      "import": "op_engine.core_solver.NonFiniteStepError",
+      "definition": "op_engine.core_solver.NonFiniteStepError",
+      "fields": [
+        "components",
+        "step_size",
+        "time"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core; JAX/Torch by qualification",
+      "workflows": [
+        "docs/guides/solver-methods.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_adaptive_control.py"
+      ],
+      "reference": "api-reference/core_solver/index.html#op_engine.core_solver.NonFiniteStepError",
+      "field_contract": "api-reference/core_solver/index.html#fields-op_engine-core_solver-nonfinitesteperror"
     },
     {
       "import": "op_engine.core_solver.NonlinearIntegrationConvergenceError",
@@ -3692,6 +3687,21 @@
         "tests/op_engine/test_replay_provenance.py"
       ],
       "reference": "api-reference/core_solver/index.html#op_engine.core_solver.fixed_step_sizes"
+    },
+    {
+      "import": "op_engine.core_solver.initial_step_size",
+      "definition": "op_engine.core_solver.initial_step_size",
+      "fields": [],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core; JAX/Torch by qualification",
+      "workflows": [
+        "docs/guides/solver-methods.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_adaptive_control.py"
+      ],
+      "reference": "api-reference/core_solver/index.html#op_engine.core_solver.initial_step_size"
     },
     {
       "import": "op_engine.core_solver.propose_step_size",

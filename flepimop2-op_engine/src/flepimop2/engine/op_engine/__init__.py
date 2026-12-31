@@ -35,7 +35,7 @@ from flepimop2.parameter.abc import ParameterValue
 from flepimop2.typing import IdentifierString, StateChangeEnum  # noqa: TC002
 from pydantic import Field, PrivateAttr
 
-from op_engine import array_namespace
+from op_engine import array_namespace, core_solver
 from op_engine._forcing import _ForcingSchedule
 from op_engine._runge_kutta import (
     EXPLICIT_TABLEAUS,
@@ -520,6 +520,9 @@ class _ExecutionResult:
     block_replay_diagnostics: AdaptiveReplayDiagnostics | None = None
 
 
+_NON_FINITE_STATUS = 4
+
+
 class _JaxDiscoveryInterval(NamedTuple):
     """Device-resident result for one requested output interval."""
 
@@ -531,6 +534,10 @@ class _JaxDiscoveryInterval(NamedTuple):
     rejected_steps: Array
     max_error_norm: Array
     status: Array
+    proposal: Array
+    time: Array
+    last_step: Array
+    non_finite: Array
 
 
 def _namespace_of(value: object) -> Any:  # noqa: ANN401
@@ -1679,6 +1686,7 @@ def _jax_discovery_interval(
     initial_state: Array,
     first_stage: Array,
     has_first_stage: Array,
+    proposal: Array,
     config: RunConfig,
     error_reduction: Literal["rms", "max"],
 ) -> _JaxDiscoveryInterval:
@@ -1686,29 +1694,26 @@ def _jax_discovery_interval(
 
     The bounded step buffer is returned to the host only after the interval
     completes. Accept/reject decisions and all attempted numerical updates
-    therefore remain device resident.
+    therefore remain device resident. ``proposal`` is the controller's step
+    before it is shortened to reach ``target``; the returned proposal starts the
+    next interval.
 
     Returns:
-        Final state, reusable stage, padded accepted steps, counts, and status.
+        Final state, reusable stage, padded accepted steps, counts, next proposal,
+        and status. Status 4 also reports where the step stayed non-finite.
     """
     import jax  # noqa: PLC0415
 
     xp = _namespace_of(initial_state)
     adaptive = config.adaptive_cfg
     controller = config.dt_controller
-    interval = xp.subtract(target, start)
-    initial_dt = interval if adaptive.dt_init is None else adaptive.dt_init
-    dt = xp.minimum(
-        xp.asarray(initial_dt, dtype=initial_state.dtype),
-        xp.asarray(controller.dt_max, dtype=initial_state.dtype),
-    )
     step_sizes = xp.zeros((adaptive.max_steps,), dtype=initial_state.dtype)
     zero_int = xp.asarray(0, dtype=xp.int32)
     zero_float = xp.asarray(0.0, dtype=initial_state.dtype)
 
     initial_carry = (
         start,
-        dt,
+        proposal,
         initial_state,
         first_stage,
         has_first_stage,
@@ -1717,6 +1722,8 @@ def _jax_discovery_interval(
         zero_int,
         zero_int,
         zero_float,
+        zero_float,
+        xp.zeros(initial_state.shape, dtype=xp.bool),
         zero_int,
     )
 
@@ -1728,7 +1735,7 @@ def _jax_discovery_interval(
             xp.logical_and(running, xp.less(accepted, adaptive.max_steps)),
         )
 
-    def attempt_step(carry: Any) -> Any:  # noqa: ANN401
+    def advance_step(carry: Any, attempted_dt: Array, landed: Array) -> Any:  # noqa: ANN401
         (
             time,
             current_dt,
@@ -1740,10 +1747,10 @@ def _jax_discovery_interval(
             rejected_count,
             consecutive_rejects,
             max_error,
+            _last_step,
+            _non_finite,
             status,
         ) = carry
-        remaining = xp.subtract(target, time)
-        attempted_dt = xp.minimum(current_dt, remaining)
         stage = (
             None
             if config.forcing_breakpoints
@@ -1790,11 +1797,6 @@ def _jax_discovery_interval(
             lambda _operand: steps,
             operand=None,
         )
-        landed = xp.where(
-            xp.greater_equal(attempted_dt, remaining),
-            target,
-            xp.add(time, attempted_dt),
-        )
         next_time = xp.where(accepted, landed, time)
         next_state = xp.where(accepted, attempt.state, state)
 
@@ -1828,14 +1830,42 @@ def _jax_discovery_interval(
             rejected,
             xp.greater_equal(next_consecutive, adaptive.max_reject),
         )
+        # A non-finite start cannot be repaired by any shorter step.
+        bad_start = xp.logical_not(
+            xp.logical_and(xp.isfinite(state), xp.isfinite(attempt.first_stage))
+        )
+        bad_attempt = xp.logical_not(
+            xp.logical_and(xp.isfinite(attempt.state), xp.isfinite(attempt.error))
+        )
+        hopeless = xp.any(bad_start)
+        exhausted = xp.logical_or(
+            xp.logical_or(underflow, reject_limit),
+            xp.less(
+                proposed_dt,
+                xp.subtract(
+                    xp.nextafter(time, xp.asarray(xp.inf, dtype=time.dtype)), time
+                ),
+            ),
+        )
+        overflowed = xp.logical_and(
+            rejected,
+            xp.logical_or(hopeless, xp.logical_and(xp.any(bad_attempt), exhausted)),
+        )
         next_status = xp.where(
-            underflow,
-            3,
-            xp.where(reject_limit, 2, status),
+            overflowed,
+            4,
+            xp.where(underflow, 3, xp.where(reject_limit, 2, status)),
+        )
+        # A step shortened to land on ``target`` is no evidence against the
+        # longer one already proposed.
+        next_proposal = xp.where(
+            xp.logical_and(accepted, xp.less(xp.subtract(target, time), current_dt)),
+            xp.maximum(proposed_dt, current_dt),
+            proposed_dt,
         )
         return (
             next_time,
-            proposed_dt,
+            next_proposal,
             next_state,
             next_stage,
             next_has_stage,
@@ -1844,7 +1874,31 @@ def _jax_discovery_interval(
             next_rejected,
             next_consecutive,
             xp.maximum(max_error, error_norm),
+            attempted_dt,
+            xp.where(hopeless, bad_start, bad_attempt),
             next_status,
+        )
+
+    def attempt_step(carry: Any) -> Any:  # noqa: ANN401
+        time, current_dt, *_tail = carry
+        remaining = xp.subtract(target, time)
+        bounded = xp.minimum(current_dt, remaining)
+        landed = xp.where(
+            xp.greater_equal(bounded, remaining), target, xp.add(time, bounded)
+        )
+        # The duration integrated below must equal the actual clock advance,
+        # without rounding a proposal upward to a longer representable step.
+        landed = xp.where(
+            xp.greater(xp.subtract(landed, time), bounded),
+            xp.nextafter(landed, time),
+            landed,
+        )
+        attempted_dt = xp.subtract(landed, time)
+        return jax.lax.cond(
+            xp.greater(landed, time),
+            lambda value: advance_step(value, attempted_dt, landed),
+            lambda value: (*value[:-1], xp.asarray(5, dtype=xp.int32)),
+            carry,
         )
 
     completed = jax.lax.while_loop(condition, attempt_step, initial_carry)
@@ -1853,9 +1907,9 @@ def _jax_discovery_interval(
         xp.greater_equal(completed[6], adaptive.max_steps),
     )
     status = xp.where(
-        xp.logical_and(exhausted, xp.equal(completed[10], 0)),
+        xp.logical_and(exhausted, xp.equal(completed[-1], 0)),
         1,
-        completed[10],
+        completed[-1],
     )
     return _JaxDiscoveryInterval(
         state=completed[2],
@@ -1866,7 +1920,83 @@ def _jax_discovery_interval(
         rejected_steps=completed[7],
         max_error_norm=completed[9],
         status=status,
+        proposal=completed[1],
+        time=completed[0],
+        last_step=completed[10],
+        non_finite=completed[11],
     )
+
+
+def _jax_first_proposal(
+    rhs: Callable[[Scalar, Array], Array],
+    *,
+    method: SolverMethod,
+    start: float,
+    end: float,
+    state: Array,
+    config: RunConfig,
+    error_reduction: Literal["rms", "max"],
+) -> Array:
+    """Choose the first step of a compiled run as the core solver does.
+
+    Returns:
+        Positive scalar in ``state``'s dtype, before clamping to an output time.
+    """
+    import jax  # noqa: PLC0415
+
+    xp = _namespace_of(state)
+    adaptive, controller = config.adaptive_cfg, config.dt_controller
+    # Cores before 0.12 have no starting-step estimate.
+    estimate = getattr(core_solver, "initial_step_size", None)
+    if adaptive.dt_init is not None:
+        first = xp.asarray(adaptive.dt_init, dtype=state.dtype)
+    elif estimate is None:
+        first = xp.asarray(end - start, dtype=state.dtype)
+    else:
+        tableau = EXPLICIT_TABLEAUS.get(method.value)
+        order = 1 if tableau is None else (tableau.embedded_order or tableau.order)
+        # Keep the probe before the first forcing jump, as in the step itself.
+        one_sided = _ForcingSchedule(config.forcing_breakpoints).rhs_for_step(
+            rhs, start, state
+        )
+        first = jax.jit(
+            lambda value: estimate(
+                one_sided,
+                xp.asarray(start, dtype=state.dtype),
+                value,
+                order=order,
+                max_step=end - start,
+                rtol=adaptive.rtol,
+                atol=adaptive.atol,
+                reduction=error_reduction,
+            )
+        )(state)
+        first = xp.maximum(first, xp.asarray(controller.dt_min, dtype=state.dtype))
+    return cast(
+        "Array", xp.minimum(first, xp.asarray(controller.dt_max, dtype=state.dtype))
+    )
+
+
+def _jax_discovery_error(result: _JaxDiscoveryInterval, status: int) -> RuntimeError:
+    """Describe a failed compiled interval.
+
+    Returns:
+        The exception to raise.
+    """
+    if status == _NON_FINITE_STATUS:
+        time, step = float(np.asarray(result.time)), float(np.asarray(result.last_step))
+        components = np.flatnonzero(np.asarray(result.non_finite))
+        error = getattr(core_solver, "NonFiniteStepError", None)
+        if error is not None:
+            return cast("RuntimeError", error(time, step, components))
+        return RuntimeError(f"Adaptive step from t={time!r} is non-finite.")
+    messages = {
+        1: "Adaptive JAX discovery exceeded max_steps within an output interval.",
+        2: "Adaptive JAX discovery exceeded max_reject for one accepted step.",
+        3: "Adaptive JAX discovery reached dt_min after a rejected step.",
+        5: "Adaptive JAX discovery cannot advance the floating-point time coordinate.",
+    }
+    return RuntimeError(messages.get(status, "Adaptive JAX discovery failed."))
 
 
 def _run_jax_adaptive_explicit_discovery(
@@ -1892,7 +2022,7 @@ def _run_jax_adaptive_explicit_discovery(
     trajectory = [state]
     interval_steps: list[tuple[float, ...]] = []
     discover_interval = jax.jit(
-        lambda start, target, value, stage, has_stage: _jax_discovery_interval(
+        lambda start, target, value, stage, has_stage, step: _jax_discovery_interval(
             solver,
             rhs,
             method=method,
@@ -1901,32 +2031,40 @@ def _run_jax_adaptive_explicit_discovery(
             initial_state=value,
             first_stage=stage,
             has_first_stage=has_stage,
+            proposal=step,
             config=config,
             error_reduction=error_reduction,
         )
     )
 
-    errors = {
-        1: "Adaptive JAX discovery exceeded max_steps within an output interval.",
-        2: "Adaptive JAX discovery exceeded max_reject for one accepted step.",
-        3: "Adaptive JAX discovery reached dt_min after a rejected step.",
-    }
+    proposal: Array | None = None
     for start_value, target_value in itertools.pairwise(times):
         collected_steps: list[float] = []
         endpoints = _ForcingSchedule(config.forcing_breakpoints).segments(
             float(start_value), float(target_value)
         )
         for segment_start, segment_end in itertools.pairwise(endpoints):
+            if proposal is None:
+                proposal = _jax_first_proposal(
+                    rhs,
+                    method=method,
+                    start=segment_start,
+                    end=segment_end,
+                    state=state,
+                    config=config,
+                    error_reduction=error_reduction,
+                )
             result = discover_interval(
                 xp.asarray(segment_start, dtype=state.dtype),
                 xp.asarray(segment_end, dtype=state.dtype),
                 state,
                 first_stage,
                 has_first_stage,
+                proposal,
             )
             status = int(np.asarray(result.status))
             if status:
-                raise RuntimeError(errors.get(status, "Adaptive JAX discovery failed."))
+                raise _jax_discovery_error(result, status)
             accepted_steps = int(np.asarray(result.accepted_steps))
             steps = np.asarray(
                 _array_item(result.step_sizes, slice(0, accepted_steps)),
@@ -1938,10 +2076,11 @@ def _run_jax_adaptive_explicit_discovery(
                 host_steps[-1] += interval - math.fsum(host_steps)
             collected_steps.extend(host_steps)
             if len(collected_steps) > config.adaptive_cfg.max_steps:
-                raise RuntimeError(errors[1])
+                raise _jax_discovery_error(result, 1)
             state = result.state
             first_stage = result.first_stage
             has_first_stage = result.has_first_stage
+            proposal = result.proposal
         interval_steps.append(tuple(collected_steps))
         trajectory.append(state)
 

@@ -5,12 +5,29 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Refuse adaptive steps below the forward clock spacing, keeping recorded durations consistent with clock advances and preserving non-finite retry diagnostics (#355).
+
 - Assemble SDIRK2 nonlinear diagnostics once per run instead of after every
   attempted step, removing a cost that grew quadratically with the step count.
   Record contents are unchanged, including after a failed run (#363).
 - Add trailing `NonlinearIntegrationDiagnostics.scaled_residual_norm`, the
   per-stage weighted norm under scaled Newton convergence and `None` otherwise.
   Consumers that rebuild the record field by field must forward it (#370).
+- **Changed adaptive steps:** live adaptive runs keep one step size across output
+  times instead of restarting in every output interval, so extra output times no
+  longer cause repeated rejections. `AdaptiveConfig.dt_init` now sets the first
+  step of the run only. When it is `None`, the first step comes from the new
+  `initial_step_size` estimate instead of the first output interval, except for
+  IMEX methods. Accepted steps and results change within tolerance; recorded
+  schedules replay unchanged (#355).
+- Round each adaptive step to the resolution of the time coordinate, so recorded
+  steps add up to their output interval. Long runs at large time offsets no longer
+  fail with "Adaptive schedule steps must sum to each output interval" (#355).
+- Raise `NonFiniteStepError`, a `RuntimeError` naming the time, step size and
+  state components, when an adaptive step is still non-finite at a step limit. A
+  non-finite starting state, or explicit first derivative, fails at once.
+  Tolerance failures keep their messages (#358).
+- Remove the internal `AdaptiveAdvanceParams` argument bundle (#355).
 
 ## [0.11.0] - 2026-12-31
 

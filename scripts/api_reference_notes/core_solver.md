@@ -67,3 +67,11 @@ Native buffers retain their namespace, dtype and computation graphs unless the A
 | Field | Meaning and contract |
 | --- | --- |
 | `diagnostics` | Complete nonlinear integration diagnostic record, retaining rejected attempts and failed accepted stages. |
+
+### NonFiniteStepError <a id="fields-op_engine-core_solver-nonfinitesteperror"></a>
+
+| Field | Meaning and contract |
+| --- | --- |
+| `components` | Flattened state indices that were non-finite in the failing attempt, or in the state or derivative it started from. |
+| `step_size` | Size of the last attempted step, in simulation time units. |
+| `time` | Time at which the failing step starts. |

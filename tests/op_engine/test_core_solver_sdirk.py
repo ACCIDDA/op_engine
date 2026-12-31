@@ -445,6 +445,7 @@ def test_adaptive_linear_algebra_exception_remains_fatal() -> None:
             config=RunConfig(
                 method="sdirk2",
                 adaptive=True,
+                adaptive_cfg=AdaptiveConfig(dt_init=1.0),
                 nonlinear=NonlinearMethodConfig(
                     rhs_jacobian=lambda _time, _state: cast(
                         "Array", np.asarray([[1.0 / gamma]])
