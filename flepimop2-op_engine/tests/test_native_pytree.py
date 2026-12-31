@@ -139,15 +139,12 @@ def test_namespace_discovery_rejects_non_arrays() -> None:
         provider._namespace_of([1.0])  # noqa: SLF001
 
 
-# Torch is excluded deliberately: provider adaptive discovery rejects Torch
-# dtypes before the controller runs (#368). Core Torch eager counts are
-# qualified in tests/op_engine/test_backend_qualification.py.
-@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
 def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> None:
     """Core-driven discovery records counts; compiled JAX discovery does not yet.
 
-    NumPy discovery calls the core controller, whose per-interval counts are
-    wrapped unchanged. JAX explicit discovery uses the provider's compiled
+    NumPy and eager Torch discovery call the core controller, whose per-interval
+    counts are wrapped unchanged. JAX explicit discovery uses the provider's compiled
     controller, which documents ``rejected_attempts=None`` (#361).
     """
     if "rejected_attempts" not in AdaptiveStepSchedule.__dataclass_fields__:

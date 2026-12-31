@@ -7,9 +7,7 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from itertools import pairwise
 from numbers import Real
-from typing import TYPE_CHECKING, Any, TypeVar, cast
-
-import numpy as np
+from typing import TYPE_CHECKING, TypeVar, cast
 
 from ._array import array_namespace
 
@@ -19,6 +17,20 @@ if TYPE_CHECKING:
     from ._typing import Array, Scalar
 
 StateT = TypeVar("StateT")
+
+
+def _round_to_float32(value: float) -> float:
+    """Round a finite float to float32, with overflow to infinity.
+
+    Returns:
+        The nearest float32 value, ties to even, as a Python float.
+    """
+    if value == 0.0:
+        return value
+    # Spacing of float32 values around ``value``, down to the subnormal limit.
+    spacing = 2.0 ** max(math.frexp(value)[1] - 24, -149)
+    rounded = round(value / spacing) * spacing
+    return math.copysign(math.inf, value) if abs(rounded) >= 2.0**128 else rounded
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,14 +92,12 @@ class _ForcingSchedule:
         """
         xp = array_namespace(reference)
         points = xp.asarray((*self.breakpoints, math.inf), dtype=reference.dtype)
-        # Counting values at or before ``time`` is equivalent to
-        # ``searchsorted(..., side="right")`` for this validated, strictly
-        # increasing array.  Unlike JAX's searchsorted lowering, it does not
-        # introduce a nested loop into an enclosing replay scan.  That nested
-        # loop prevents XLA's CUDA compiler from compiling reverse-mode
-        # gradients of a replay whose stage times are loop parameters.
-        index = xp.sum(points <= xp.asarray(time, dtype=reference.dtype))
-        return cast("Array", cast("Any", points)[index])
+        # A masked minimum avoids both a nested loop (JAX's searchsorted lowering,
+        # which stops XLA's CUDA compiler from compiling reverse-mode gradients of
+        # a replay scan) and a data-dependent index (which Torch cannot trace).
+        later = points > xp.asarray(time, dtype=reference.dtype)
+        infinity = xp.asarray(math.inf, dtype=reference.dtype)
+        return cast("Array", xp.min(xp.where(later, points, infinity)))
 
     def rhs_for_step(
         self,
@@ -116,10 +126,14 @@ class _ForcingSchedule:
                 "Deterministic forcing requires float32 or float64 state/time precision"
             )
             raise TypeError(msg)
-        with np.errstate(over="ignore"):
-            native_points = np.asarray(self.breakpoints, dtype=dtype_name)
-        if not np.all(np.isfinite(native_points)) or np.any(
-            native_points[1:] <= native_points[:-1]
+        # Plain Python arithmetic, because Torch cannot trace NumPy calls here.
+        native_points = (
+            tuple(_round_to_float32(point) for point in self.breakpoints)
+            if dtype_name == "float32"
+            else self.breakpoints
+        )
+        if not all(math.isfinite(point) for point in native_points) or any(
+            later <= earlier for earlier, later in pairwise(native_points)
         ):
             msg = (
                 "forcing_breakpoints must remain finite and distinct "

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from op_engine import CoreSolver, ModelCore, array_namespace
-from op_engine._forcing import _ForcingSchedule  # noqa: PLC2701
+from op_engine._forcing import _ForcingSchedule, _round_to_float32  # noqa: PLC2701
 from op_engine.core_solver import (
     AdaptiveConfig,
     AdaptiveStepSchedule,
@@ -302,3 +302,23 @@ def test_long_replay_mesh_lands_on_jump_at_large_time_offset() -> None:
     )
     # One unit from the incoming day, two from the outgoing day.
     np.testing.assert_allclose(solver.core.get_current_state(), [[4.0]], rtol=1e-12)
+
+
+def test_float32_rounding_matches_numpy() -> None:
+    """Breakpoints are checked in state precision without calling NumPy."""
+    generator = np.random.default_rng(374)
+    values = np.concatenate([
+        generator.uniform(-1.0, 1.0, 2000) * 10.0 ** generator.uniform(-46, 40, 2000),
+        [
+            0.0,
+            1 + 2.0**-24,
+            1 + 3 * 2.0**-24,
+            2.0**-150,
+            2.0**-149,
+            3.4028235677973366e38,
+        ],
+    ])
+    with np.errstate(over="ignore"):
+        expected = values.astype(np.float32).astype(np.float64)
+    actual = [_round_to_float32(float(value)) for value in values]
+    np.testing.assert_array_equal(actual, expected)

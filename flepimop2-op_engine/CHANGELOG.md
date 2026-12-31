@@ -18,6 +18,8 @@ repository-root changelog and use an independent release lifecycle.
   across output times and estimates the first step when `dt_init` is unset, like
   the core solver. Block discovery does the same. A step that stays non-finite
   raises the core `NonFiniteStepError` (#355, #358).
+- Support adaptive runs with eager Torch states, which previously failed when the
+  provider passed a Torch dtype to the core (#368).
 
 ## [0.10.2] - 2026-12-12
 

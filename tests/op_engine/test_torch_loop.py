@@ -90,6 +90,51 @@ def test_torch_native_fixed_methods_and_dynamic_gradients(
         )
 
 
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("method", ["rk4", "dopri5"])
+def test_torch_compiled_scan_honours_forcing_breakpoints(
+    method: str, dtype: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The rate doubles at ``t=0.5``; each side keeps its own polynomial (#374)."""
+    torch = _torch()
+    monkeypatch.setattr(loop_ops, "_LOOP_ADAPTERS", {})
+    loop_ops.register_loop_adapter(
+        array_namespace(torch.ones(1)).__name__, torch_compile_loop_adapter()
+    )
+    coefficients = [1, 1, 0.5, 1 / 6, 1 / 24]
+    if method == "dopri5":
+        coefficients += [1 / 120, 1 / 600]
+    rate = torch.tensor(-0.8, dtype=getattr(torch, dtype), requires_grad=True)
+    core = ModelCore(
+        1,
+        1,
+        np.array([0.0, 1.0]),
+        options=ModelCoreOptions(dtype=getattr(np, dtype)),
+    )
+    core.set_initial_state(torch.ones((1, 1), dtype=rate.dtype))
+    CoreSolver(core).run(
+        lambda t, y: rate * y * torch.where(t >= 0.5, 2.0, 1.0),
+        config=RunConfig(
+            method=method,
+            fixed_loop="scan",
+            fixed_max_step=0.25,
+            forcing_breakpoints=(0.5,),
+        ),
+    )
+    result: Any = core.get_current_state()
+    gradient = torch.autograd.grad(result.sum(), rate)[0]
+
+    polynomial = np.polynomial.Polynomial(coefficients)
+    before, after = polynomial(-0.2), polynomial(-0.4)
+    slope = polynomial.deriv()
+    expected_gradient = (
+        2.0 * before * after * (0.25 * slope(-0.2) * after + 0.5 * before * slope(-0.4))
+    )
+    tolerance = 3e-6 if dtype == "float32" else 3e-13
+    assert result.item() == pytest.approx(before**2 * after**2, rel=tolerance)
+    assert gradient.item() == pytest.approx(expected_gradient, rel=tolerance)
+
+
 def test_torch_nested_none_and_observation_trees() -> None:
     """Nested sequential loops preserve optional carry and measured output trees."""
     torch = _torch()
