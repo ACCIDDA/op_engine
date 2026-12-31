@@ -623,6 +623,41 @@ cell-volume weights. It is generally not symmetric in the unweighted Euclidean
 inner product. Periodic non-uniform grids need an explicit wrap spacing, which
 cannot be inferred from center coordinates alone, and are rejected.
 
+`build_advection_matrix` accepts the same `dx=None, grid=centers` geometry for
+first-order upwind transport, for example aging at unit velocity on a grid that
+is fine in infancy and coarse in adulthood:
+
+```python
+ages = np.asarray([0.0, 0.25, 0.5, 1.5, 3.5])
+aging = build_advection_matrix(ages.size, None, 1.0, grid=ages, bc="absorbing")
+spacings = np.diff(ages)
+widths = np.concatenate((
+    spacings[:1],
+    0.5 * (spacings[:-1] + spacings[1:]),
+    spacings[-1:],
+))
+```
+
+Each cell's flux difference is divided by its own width, so `widths @ y`
+changes only by the flux through the last face. Three points matter when
+building a model on this operator:
+
+- **States are densities.** `y` is an amount per unit coordinate. Divide
+  per-cell counts by `widths` before applying the operator. On a uniform grid
+  the distinction is only a constant factor, so it is easy to miss there.
+- **Boundary influx is divided by the first width.** A birth rate `B` enters as
+  `dy[0]/dt += B / widths[0]`; the operator itself supplies zero inflow.
+- **End cells differ from trapezoidal weights.** `widths` gives the first and
+  last cells their full adjacent spacing, whereas trapezoidal quadrature over
+  the centers, including op_system's continuous-axis integrals, gives them half.
+  Interior weights agree. The operator conserves `widths @ y`, so a trapezoidal
+  total drifts slightly as mass moves through the end cells.
+
+The scheme is first-order accurate, including across abrupt spacing changes,
+and is numerically diffusive on coarse cells. An explicit Euler step keeps
+transport non-negative when `abs(velocity) * dt <= widths.min()`; the finest
+cells set this limit. An implicit Euler treatment has no such limit.
+
 Use `generate_adaptive_grid` to create a curvature-weighted point grid from a
 vectorized profile callable:
 
