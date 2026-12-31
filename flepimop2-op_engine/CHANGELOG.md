@@ -5,6 +5,10 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+- Compiled JAX adaptive discovery integrates the same duration as its recorded
+  clock advance, rounding down within the proposed size and refusing steps below
+  the forward clock spacing. Known non-finite attempts retain their named error.
+
 - **Changed adaptive steps:** compiled JAX explicit discovery keeps one step size
   across output times and estimates the first step when `dt_init` is unset, like
   the core solver. Block discovery does the same. A step that stays non-finite
