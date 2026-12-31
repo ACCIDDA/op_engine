@@ -20,7 +20,7 @@
     "impulses.py": "73ead50bd59e1f4bfe088590293f8d68c340e7306de8ad95f72d3eb71af38dcd",
     "linear_operator.py": "12747d537f1d71db460cb303333d63032b275d61df589d3562efcad547b13212",
     "loop_ops.py": "6788be3ced4838446af7cab492731938096c5df8cda642de6a2ff23ea0c7373c",
-    "matrix_ops.py": "c806bddd6086c9120b715b8b2498f8db836f2f09eb741656290cfb031fb8a938",
+    "matrix_ops.py": "0dfe5aca8144c2772f69fd329328bb9411ce21559c14d87a54361a63108ac92b",
     "model_core.py": "ddf279189ffab0967ea2fe19db06923fdcb4b1f0b72a958c5630b50720769a1f",
     "newton_krylov.py": "e922985215eea00d073856c3b65cc81ff3ec3205a292b6a60e70edaa3bb41325",
     "nonlinear_solver.py": "3d6b5ff6d2847cc99c534f32e56eef0f589f96bdd085bec7bc7363a51a75c658",
@@ -38,7 +38,7 @@
     "thinning_ssa.py": "368f9781c8fe96ce7a0567a358d2d6ea35d4627680fbb125154aeda74a2a723c",
     "torch_loop.py": "4882b07fdd784de0dd7f7b523b7ac026d2dfc8de2190c883c1e3bed29a34b806"
   },
-  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op-engine-rhs-domain-20261222/src/op_engine",
+  "engine_import_path": "/home/jcmacdonald/Documents/GitHub/worktrees/op_engine-nonuniform-advection/src/op_engine",
   "devices": [
     "cpu"
   ],
@@ -72,7 +72,7 @@
     "op-engine": "0.10.2",
     "jax": "0.12.2",
     "jaxlib": "0.12.2",
-    "numpy": "2.5.5",
+    "numpy": "2.6.0",
     "scipy": "1.18.1"
   },
   "scope": "manufactured CPU; imports excluded; shared process",
