@@ -133,7 +133,7 @@
     {
       "path": "docs/guides/nonlinear-solvers.md",
       "block": 1,
-      "sha256": "7586809d3bebab5d451ebac91ac57c6cebb468e5779755def216bc5934373829",
+      "sha256": "a2a5ddf511d2ddf30b1b14fc63c91a20d09eef3570b3f47b6af75c32dc48d305",
       "scope": "core NumPy; SciPy forGMRES asrequired",
       "classification": "complete_sequential_workflow",
       "consumers": [
@@ -143,6 +143,16 @@
     {
       "path": "docs/guides/nonlinear-solvers.md",
       "block": 2,
+      "sha256": "7586809d3bebab5d451ebac91ac57c6cebb468e5779755def216bc5934373829",
+      "scope": "core NumPy; SciPy forGMRES asrequired",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/nonlinear-solvers.md",
+      "block": 3,
       "sha256": "bccbf6262e9146d614ca47325afc2069253aa57c512d142372626ae48ff494b0",
       "scope": "core NumPy; SciPy forGMRES asrequired",
       "classification": "complete_sequential_workflow",

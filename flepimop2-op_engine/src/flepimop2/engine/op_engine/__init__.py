@@ -596,6 +596,12 @@ def _array_item(value: Array, key: object) -> Array:
     return cast("_IndexableArray", value)[key]
 
 
+# Discovery-cost records that replay never reads stay out of prepared-cache keys.
+_DESCRIPTIVE_SIGNATURE_FIELDS: dict[type, frozenset[str]] = {
+    AdaptiveStepSchedule: frozenset({"rejected_attempts"}),
+}
+
+
 def _signature_value(value: object) -> object:
     """Convert structural metadata into a stable JSON-compatible value."""
     if value is None or isinstance(value, str | int | float | bool):
@@ -615,11 +621,13 @@ def _signature_value(value: object) -> object:
     if isinstance(value, tuple | list):
         return tuple(_signature_value(item) for item in value)
     if is_dataclass(value) and not isinstance(value, type):
+        excluded = _DESCRIPTIVE_SIGNATURE_FIELDS.get(type(value), frozenset())
         return {
             "dataclass": f"{type(value).__module__}.{type(value).__qualname__}",
             "fields": {
                 field.name: _signature_value(getattr(value, field.name))
                 for field in fields(value)
+                if field.name not in excluded
             },
         }
     return {"type": f"{type(value).__module__}.{type(value).__qualname__}"}

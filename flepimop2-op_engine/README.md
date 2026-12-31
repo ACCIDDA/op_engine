@@ -90,12 +90,17 @@ layouts; the structured paths use small axis-local matrices rather than a
 dense full-state operator.
 The compiler supports row-source axis-kernel generators, conservative
 jump-integral matrices with declared direction and continuous-axis target
-quadrature, first-order upwind advection on uniform axes, and centered
-finite-volume diffusion on uniform or monotone non-uniform cell-center axes,
+quadrature, and first-order upwind advection and centered finite-volume
+diffusion on uniform or monotone non-uniform cell-center axes,
 including dynamic rates, kernels, signed velocities, and diffusion coefficients.
-Non-uniform no-flux diffusion is conservative under
-the inferred cell-volume weights; non-uniform periodic diffusion requires more
-domain geometry than axis centers provide and is rejected explicitly.
+Non-uniform advection and no-flux diffusion are conservative under
+the inferred cell widths, apart from advective outflow at an absorbing boundary.
+Transported states are densities per unit coordinate. The end-cell widths are
+twice op_system's trapezoidal end weights, so scale boundary influx by the cell
+width; see the
+[grid geometry notes](https://accidda.github.io/op_engine/dev/guides/solver-methods/).
+Non-uniform periodic operators require more
+domain geometry than axis centers provide and are rejected explicitly.
 The NumPy path applies op_system's value-dependent generator and jump-kernel
 validation plus eager scalar checks. A traced non-NumPy path can validate shapes
 and static layout only; producers are responsible for maintaining generator,

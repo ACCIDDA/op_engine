@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
@@ -377,6 +378,74 @@ def test_changed_inner_controls_invalidate_recorded_schedule() -> None:
         _trajectory(eager=True, adaptive=True, schedule=schedule, newton=changed)
 
 
+_MAIN_INNER = "LinearSolveOptions(rtol=1e-06, atol=0.0, max_iterations=100)"
+
+
+@pytest.mark.parametrize(
+    ("newton", "outer"),
+    [
+        (NewtonKrylovConfig(), "max_iterations=8, rtol=1e-08, atol=1e-10"),
+        (None, "max_iterations=8, rtol=0, atol=1e-12"),
+    ],
+)
+def test_default_controls_replay_schedules_recorded_before_them(
+    newton: NewtonKrylovConfig | None, outer: str
+) -> None:
+    """Signatures recorded on main at 3457cc3 still validate (#357)."""
+    signature = (
+        "op_engine.newton_krylov.NewtonKrylovSolver",
+        (
+            f"NewtonKrylovConfig({outer}, damping=1.0, linear_options={_MAIN_INNER}, "
+            "max_backtracks=12, backtrack_factor=0.5, armijo=0.0001)"
+        ),
+        "op_engine.scipy_operator.ScipyGmresSolver",
+        "20",
+        "False",
+    )
+    live, _, schedule = _trajectory(eager=True, adaptive=True, newton=newton)
+    assert schedule is not None
+    assert schedule.provenance is not None
+    assert schedule.provenance.nonlinear_signature == signature
+    legacy = replace(
+        schedule,
+        provenance=schedule.provenance._replace(nonlinear_signature=signature),
+    )
+
+    replayed, _, _ = _trajectory(
+        eager=True, adaptive=True, schedule=legacy, newton=newton
+    )
+
+    np.testing.assert_array_equal(replayed, live)
+
+
+def test_scaled_outer_gate_accepts_badly_scaled_stage() -> None:
+    """The inherited weighted gate avoids a roundoff line-search failure (#357)."""
+    scales = np.array([1e7, 1e3, 1.0, 1e-4, 1e-9])
+    hk = 1e-9 * np.array([0.3, 1.0, 2.0, 3.0, 4.0])
+    problem = NonlinearProblem(
+        residual=lambda y: y - scales + hk * y * (1.0 + y / scales),
+        jvp=lambda y, v: v + hk * (1.0 + 2.0 * y / scales) * v,
+    )
+    # Positive root of (hk/s) Y**2 + (1 + hk) Y - s = 0.
+    root = 2.0 * scales / ((1.0 + hk) + np.sqrt((1.0 + hk) ** 2 + 4.0 * hk))
+
+    absolute = NewtonKrylovSolver().solve(problem, scales.copy())
+    scaled = NewtonKrylovSolver(NewtonKrylovConfig(convergence="scaled")).solve(
+        problem, scales.copy()
+    )
+
+    assert (
+        absolute.diagnostics.termination == NewtonKrylovTermination.LINE_SEARCH_FAILURE
+    )
+    np.testing.assert_allclose(absolute.value, root, rtol=1e-15, atol=0.0)
+    with pytest.raises(NonlinearConvergenceError):
+        require_converged(absolute)
+    assert scaled.diagnostics.termination == NewtonKrylovTermination.CONVERGED
+    assert scaled.diagnostics.scaled_residual_norm is not None
+    assert float(scaled.diagnostics.scaled_residual_norm) <= 1.0
+    np.testing.assert_allclose(require_converged(scaled).value, root, rtol=1e-8)
+
+
 def test_sdirk_preconditioner_observes_current_stage_and_scale() -> None:
     """Stage and retry metadata reaches the existing per-request context."""
     contexts: list[NonlinearStageContext] = []
@@ -416,11 +485,15 @@ def test_sdirk_preconditioner_observes_current_stage_and_scale() -> None:
         {"max_backtracks": True},
         {"backtrack_factor": 1.0},
         {"armijo": 0.0},
+        {"early_exit": False},
+        {"convergence": "scaled", "atol": 0.0},
     ],
 )
 def test_invalid_static_controls_fail_before_solving(kwargs: dict[str, object]) -> None:
     """Bad outer/globalization controls cannot enter an attempted stage."""
-    with pytest.raises(ValueError, match=r"finite|positive|nonnegative|non-negative"):
+    with pytest.raises(
+        ValueError, match=r"finite|positive|nonnegative|non-negative|early_exit"
+    ):
         NewtonKrylovConfig(**kwargs)  # type: ignore[arg-type]
 
 

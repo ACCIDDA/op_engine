@@ -495,3 +495,128 @@ def test_native_structured_initial_state_derivatives(backend: str, method: str) 
         exact = _reference(TIMES[-1])
         np.testing.assert_allclose(_host(value), 0.9**2 * np.sum(exact**2), rtol=1e-4)
         np.testing.assert_allclose(_host(gradient), 1.8 * np.sum(exact**2), rtol=1e-4)
+
+
+def _time_ramp_record(
+    module: Any,  # noqa: ANN401
+    method: str,
+    times: tuple[float, ...],
+    initial: Any,  # noqa: ANN401
+) -> tuple[CoreSolver, AdaptiveStepSchedule, RunConfig]:
+    """Discover a mesh for the state-independent ramp ``y' = 2t``.
+
+    Returns:
+        The discovering solver, its recorded schedule and run configuration.
+    """
+    core = ModelCore(1, 1, np.asarray(times))
+    core.set_initial_state(initial)
+    config = RunConfig(
+        method=method,
+        adaptive=True,
+        adaptive_cfg=AdaptiveConfig(rtol=0.0, atol=1e-2, dt_init=1.0),
+        jacobian=lambda _t, _y: module.zeros((1, 1), dtype=module.float64),
+    )
+    solver = CoreSolver(core)
+    solver.run(lambda t, y: 2.0 * t + 0.0 * y, config=config)
+    assert solver.last_adaptive_schedule is not None
+    return solver, solver.last_adaptive_schedule, config
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize(
+    ("method", "times", "expected"),
+    [
+        ("euler", (0.0, 1.0), (2,)),
+        ("implicit-euler", (0.0, 1.0), (2,)),
+        ("trapezoidal", (0.0, 0.5, 1.0), (0, 0)),
+    ],
+)
+def test_live_adaptive_records_rejected_attempts(
+    backend: str, method: str, times: tuple[float, ...], expected: tuple[int, ...]
+) -> None:
+    """Each namespace records the independently derived rejections on ``y' = 2t``.
+
+    For either Euler variant, one ``h`` step and two ``h/2`` steps differ by
+    ``h**2 / 2`` for this ramp, so with ``atol=1e-2`` and ``rtol=0`` the error
+    norm is ``50 h**2``. ``h=1`` gives 50 and the controller's ``fac_min``
+    floor gives ``h=0.2``; that gives 2 and ``0.9 / sqrt(2)`` gives
+    ``h=0.1273``, whose norm 0.81 is accepted. Each later proposal repeats
+    0.81, so only those two attempts are rejected. With the zero Jacobian,
+    linearised trapezoidal and its linearised implicit-Euler estimator both
+    reduce to ``y + h f(t_n)``, so the embedded error is exactly zero, each
+    full-interval attempt is accepted and ``y(1) = 0.5 f(0.5) = 0.5``.
+    NumPy implicit methods use the NumPy implicit driver; JAX and Torch use
+    the array-implicit driver. Torch also keeps the eager autograd graph, and
+    ``dy(1)/dy(0)`` is exactly one for this state-independent ramp.
+    """
+    with _precision(backend):
+        module = _module(backend)
+        initial = module.zeros((1, 1), dtype=module.float64)
+        if backend == "torch":
+            initial.requires_grad_(True)  # noqa: FBT003
+        solver, schedule, config = _time_ramp_record(module, method, times, initial)
+
+        assert schedule.rejected_attempts == expected
+        if method == "trapezoidal":
+            assert schedule.step_sizes == ((0.5,), (0.5,))
+        else:
+            np.testing.assert_allclose(schedule.step_sizes[0][0], 0.18 / np.sqrt(2.0))
+        assert schedule.attempted_steps == tuple(
+            len(steps) + count
+            for steps, count in zip(schedule.step_sizes, expected, strict=True)
+        )
+        final = solver.core.get_current_state()
+        if method == "trapezoidal":
+            np.testing.assert_allclose(_host(final), [[0.5]], rtol=1e-12)
+        if backend == "torch":
+            final.sum().backward()
+            np.testing.assert_array_equal(_host(initial.grad), [[1.0]])
+        for recorded in (schedule, replace(schedule, rejected_attempts=None)):
+            replay = CoreSolver(ModelCore(1, 1, np.asarray(times)))
+            replay.core.set_initial_state(module.zeros((1, 1), dtype=module.float64))
+            replay.replay_adaptive_schedule(
+                lambda t, y: 2.0 * t + 0.0 * y, recorded, config=config
+            )
+            np.testing.assert_array_equal(
+                _host(replay.core.get_current_state()), _host(final)
+            )
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_sdirk_adaptive_counts_match_rejected_attempt_diagnostics(
+    backend: str,
+) -> None:
+    """SDIRK2 schedule counts agree with its independent per-attempt record."""
+
+    def rhs(_time: float, state: Any) -> Any:  # noqa: ANN401
+        return -(state * state)
+
+    def jacobian(_time: float, state: Any) -> Any:  # noqa: ANN401
+        return module.reshape(-2.0 * state, (1, 1))
+
+    with _precision(backend):
+        module = _module(backend)
+        core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+        core.set_initial_state(module.ones((1, 1), dtype=module.float64))
+        solver = CoreSolver(core)
+        config = RunConfig(
+            method="sdirk2",
+            adaptive=True,
+            adaptive_cfg=AdaptiveConfig(rtol=1.0, atol=1.0, dt_init=1.0, max_reject=8),
+            nonlinear=NonlinearMethodConfig(
+                rhs_jacobian=jacobian,
+                solver=DenseNewtonSolver(
+                    NewtonConfig(max_iterations=2, rtol=0.0, atol=1e-6)
+                ),
+            ),
+        )
+
+        diagnostics = solver.run(rhs, config=config)
+
+        assert diagnostics is not None
+        accepted = _host(diagnostics.step_accepted).astype(bool)
+        schedule = solver.last_adaptive_schedule
+        assert schedule is not None
+        assert schedule.rejected_attempts == (int(np.count_nonzero(~accepted)),)
+        assert schedule.rejected_attempts[0] > 0
+        assert schedule.attempted_steps == (accepted.size,)
