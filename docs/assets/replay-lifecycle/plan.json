@@ -20,7 +20,7 @@
     "impulses.py": "73ead50bd59e1f4bfe088590293f8d68c340e7306de8ad95f72d3eb71af38dcd",
     "linear_operator.py": "12747d537f1d71db460cb303333d63032b275d61df589d3562efcad547b13212",
     "loop_ops.py": "6788be3ced4838446af7cab492731938096c5df8cda642de6a2ff23ea0c7373c",
-    "matrix_ops.py": "0dfe5aca8144c2772f69fd329328bb9411ce21559c14d87a54361a63108ac92b",
+    "matrix_ops.py": "6a97346b523c44c394897c08163160c5e29fd994f00cf826e1263e0baa4d81d2",
     "model_core.py": "ddf279189ffab0967ea2fe19db06923fdcb4b1f0b72a958c5630b50720769a1f",
     "newton_krylov.py": "23cdcb06000ba31e21bfc3ba46f8bcbe26eacf7ca9a67c367dbd86432d056159",
     "nonlinear_solver.py": "7537ab496ac7f51771b11e79f4288a2248164350114ca273a99bde886f82976b",
