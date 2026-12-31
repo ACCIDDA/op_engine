@@ -605,7 +605,7 @@ def _array_item(value: Array, key: object) -> Array:
 
 # Discovery-cost records that replay never reads stay out of prepared-cache keys.
 _DESCRIPTIVE_SIGNATURE_FIELDS: dict[type, frozenset[str]] = {
-    AdaptiveStepSchedule: frozenset({"rejected_attempts"}),
+    AdaptiveStepSchedule: frozenset({"rejected_attempts", "rhs_evaluations"}),
 }
 
 

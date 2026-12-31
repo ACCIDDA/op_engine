@@ -61,6 +61,7 @@ import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields
+from functools import wraps
 from itertools import pairwise
 from numbers import Integral
 from typing import (
@@ -533,10 +534,10 @@ class AdaptiveScheduleProvenance(NamedTuple):
     impulse_signature: tuple[tuple[float, str | None], ...] = ()
 
 
-def _rejected_attempt_counts(
-    counts: Sequence[int] | None, interval_count: int
+def _discovery_work_counts(
+    counts: Sequence[int] | None, interval_count: int, *, label: str
 ) -> tuple[int, ...] | None:
-    """Normalize optional per-interval rejected-attempt counts.
+    """Normalize optional per-interval discovery work counts.
 
     Returns:
         Integer counts, or ``None`` when counts were not recorded.
@@ -552,13 +553,13 @@ def _rejected_attempt_counts(
     if any(
         not isinstance(count, Integral) or isinstance(count, bool) for count in values
     ):
-        msg = "rejected_attempts must contain integers"
+        msg = f"{label} must contain integers"
         raise TypeError(msg)
     if any(count < 0 for count in values):
-        msg = "rejected_attempts must be non-negative"
+        msg = f"{label} must be non-negative"
         raise ValueError(msg)
     if len(values) != interval_count:
-        msg = "rejected_attempts must contain one count per output interval"
+        msg = f"{label} must contain one count per output interval"
         raise ValueError(msg)
     return tuple(int(count) for count in values)
 
@@ -580,12 +581,19 @@ class AdaptiveStepSchedule:
             interval, recorded by live adaptive discovery. None means the
             count was not recorded. Replay ignores this descriptive field,
             and it does not take part in equality or hashing.
+        rhs_evaluations: Optional solver-issued RHS callback invocations per
+            output interval during discovery, including startup probes and
+            rejected attempts. IMEX counts only its explicit RHS callback.
+            Derivative/operator callbacks are excluded. None means unrecorded
+            or outside the qualified eager counting boundary. Replay retains
+            producing-discovery counts; they are not replay work or identity.
     """
 
     output_times: tuple[float, ...]
     step_sizes: tuple[tuple[float, ...], ...]
     provenance: AdaptiveScheduleProvenance | None = None
     rejected_attempts: tuple[int, ...] | None = field(default=None, compare=False)
+    rhs_evaluations: tuple[int, ...] | None = field(default=None, compare=False)
 
     @property
     def attempted_steps(self) -> tuple[int, ...] | None:
@@ -601,7 +609,13 @@ class AdaptiveStepSchedule:
 
     def __setstate__(self, state: Sequence[object]) -> None:
         """Restore pickled state, defaulting fields absent from older records."""
-        names = ("output_times", "step_sizes", "provenance", "rejected_attempts")
+        names = (
+            "output_times",
+            "step_sizes",
+            "provenance",
+            "rejected_attempts",
+            "rhs_evaluations",
+        )
         values = (*tuple(state), *(None,) * (len(names) - len(state)))
         for name, value in zip(names, values, strict=True):
             object.__setattr__(self, name, value)
@@ -610,9 +624,9 @@ class AdaptiveStepSchedule:
         """Normalize and validate the recorded mesh.
 
         Raises:
-            TypeError: If provenance or rejected-attempt counts have the wrong
+            TypeError: If provenance or discovery work counts have the wrong
                 type.
-            ValueError: If times, step sizes or rejected-attempt counts do not
+            ValueError: If times, step sizes or discovery work counts do not
                 define a valid mesh record.
         """
         if self.provenance is not None and not isinstance(
@@ -630,7 +644,17 @@ class AdaptiveStepSchedule:
         object.__setattr__(
             self,
             "rejected_attempts",
-            _rejected_attempt_counts(self.rejected_attempts, len(step_sizes)),
+            _discovery_work_counts(
+                self.rejected_attempts, len(step_sizes), label="rejected_attempts"
+            ),
+        )
+
+        object.__setattr__(
+            self,
+            "rhs_evaluations",
+            _discovery_work_counts(
+                self.rhs_evaluations, len(step_sizes), label="rhs_evaluations"
+            ),
         )
 
         if not output_times:
@@ -1722,6 +1746,30 @@ class Trbdf2OnceParams:
 # =============================================================================
 
 
+@dataclass(slots=True)
+class _RhsWork:
+    """One eager discovery's scalar counters and completed interval totals."""
+
+    total: int = 0
+    previous: int = 0
+    intervals: list[int] = field(default_factory=list)
+
+
+def _counted_rhs(rhs: RHSFunction, work: _RhsWork) -> RHSFunction:
+    """Wrap solver-issued calls without inspecting native values.
+
+    Returns:
+        Callback with the original metadata and unchanged arguments/results.
+    """
+
+    @wraps(rhs)
+    def counted(*args: Any, **kwargs: Any) -> Array:  # noqa: ANN401
+        work.total += 1
+        return rhs(*args, **kwargs)
+
+    return counted
+
+
 class CoreSolver:
     """Semi-implicit solver operating on a ModelCore time/state grid."""
 
@@ -1783,6 +1831,7 @@ class CoreSolver:
         self._f_extrap: NDArray[np.floating] = np.zeros_like(self._rhs_buffer)
         self._sparse_identity: csr_matrix | None = None
 
+        self._rhs_work: _RhsWork | None = None
         self._last_adaptive_schedule: AdaptiveStepSchedule | None = None
         self._last_nonlinear_diagnostics: NonlinearIntegrationDiagnostics | None = None
         # Attempts of the SDIRK run in progress, collected when it ends or is read.
@@ -1841,6 +1890,37 @@ class CoreSolver:
         self.core.advance_timestep(state)
         if self._state_monitor is not None:
             self._state_monitor.observe(self.core.get_current_state())
+        if self._rhs_work is not None:
+            self._rhs_work.intervals.append(
+                self._rhs_work.total - self._rhs_work.previous
+            )
+            self._rhs_work.previous = self._rhs_work.total
+
+    def _count_discovery_rhs(
+        self, rhs: RHSFunction, *, plan: RunPlan, adaptive: bool
+    ) -> RHSFunction:
+        """Select the eager callback boundary whose calls can be counted.
+
+        Returns:
+            Wrapped callback, or the original outside the counting scope.
+        """
+        if not adaptive:
+            return rhs
+        if plan.method == "sdirk2" and type(
+            self._require_nonlinear_plan(plan).solver
+        ) not in {DenseNewtonSolver, NewtonKrylovSolver}:
+            return rhs
+        self._rhs_work = _RhsWork()
+        return _counted_rhs(rhs, self._rhs_work)
+
+    def _finish_rhs_work(self) -> tuple[int, ...] | None:
+        """Release the work record after completing discovery.
+
+        Returns:
+            Completed per-interval counts, or None outside the counting scope.
+        """
+        work, self._rhs_work = self._rhs_work, None
+        return tuple(work.intervals) if work is not None else None
 
     def _apply_output_trajectory(self, trajectory: Array) -> None:
         """Adopt a complete trajectory and reduce diagnostics without Python loops."""
@@ -5018,6 +5098,7 @@ class CoreSolver:
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(config, plan),
                 rejected_attempts=tuple(schedule_rejects),
+                rhs_evaluations=self._finish_rhs_work(),
             )
 
     def _fixed_loop_adapter(self, config: RunConfig) -> LoopAdapter | None:
@@ -5290,6 +5371,7 @@ class CoreSolver:
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(config, plan),
                 rejected_attempts=tuple(schedule_rejects),
+                rhs_evaluations=self._finish_rhs_work(),
             )
 
     def _advance_nonadaptive_to_time(  # noqa: PLR0913
@@ -5594,6 +5676,7 @@ class CoreSolver:
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(config, plan),
                 rejected_attempts=tuple(schedule_rejects),
+                rhs_evaluations=self._finish_rhs_work(),
             )
         return self._finish_nonlinear_diagnostics(reference, records)
 
@@ -5874,6 +5957,7 @@ class CoreSolver:
             msg = "Schedule replay requires config.adaptive=True"
             raise ValueError(msg)
 
+        self._rhs_work = None
         self._last_adaptive_schedule = None
         self._last_nonlinear_diagnostics = None
         self._nonlinear_attempts = None
@@ -5975,6 +6059,7 @@ class CoreSolver:
             >>> np.allclose(core.state_array[-1, 0, 0], np.exp(-1.0), rtol=1e-5)
             True
         """
+        self._rhs_work = None
         self._last_adaptive_schedule = None
         self._last_nonlinear_diagnostics = None
         self._nonlinear_attempts = None
@@ -5982,6 +6067,7 @@ class CoreSolver:
         cfg = config or RunConfig()
         plan = self._resolve_run_plan(cfg)
         self._start_state_diagnostics(cfg)
+        rhs_func = self._count_discovery_rhs(rhs_func, plan=plan, adaptive=cfg.adaptive)
 
         adapter = self._fixed_loop_adapter(cfg)
         if adapter is not None:
@@ -6057,5 +6143,6 @@ class CoreSolver:
                 step_sizes=tuple(schedule_steps),
                 provenance=self._schedule_provenance(cfg, plan),
                 rejected_attempts=tuple(schedule_rejects),
+                rhs_evaluations=self._finish_rhs_work(),
             )
         return None

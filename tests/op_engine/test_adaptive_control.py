@@ -10,22 +10,28 @@ import numpy as np
 import pytest
 
 from op_engine import (
+    Array,
     CoreSolver,
     DenseNewtonSolver,
     ModelCore,
     NewtonConfig,
+    NewtonKrylovSolver,
     NonlinearMethodConfig,
+    NonlinearProblem,
+    NonlinearSolveResult,
 )
 from op_engine.core_solver import (
     AdaptiveConfig,
     AdaptiveStepSchedule,
     DtControllerConfig,
     NonFiniteStepError,
+    OperatorSpecs,
     RunConfig,
     _StepController,  # noqa: PLC2701
     initial_step_size,
 )
 from op_engine.impulses import StateImpulse
+from op_engine.matrix_ops import make_stage_operator_factory
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -110,6 +116,204 @@ def _schedule(solver: CoreSolver) -> AdaptiveStepSchedule:
 
 def _final(solver: CoreSolver) -> float:
     return float(solver.core.get_current_state()[0, 0])
+
+
+@pytest.mark.parametrize(
+    ("method", "expected"),
+    [
+        ("euler", (2, 2)),
+        ("heun", (2, 2)),
+        ("rk4", (11, 11)),
+        ("dopri5", (7, 6)),
+        ("implicit-euler", (3, 3)),
+        ("sdirk2", (60, 60)),
+    ],
+)
+def test_rhs_work_counts_actual_eager_calls(
+    xp: Any,  # noqa: ANN401
+    method: str,
+    expected: tuple[int, int],
+) -> None:
+    """Constant drift exposes FSAL, doubling and all six nonlinear stages."""
+    calls: list[float] = []
+
+    def rhs(time: float, state: Any) -> Any:  # noqa: ANN401
+        calls.append(time)
+        return xp.ones_like(state)
+
+    solver = _solve(
+        xp,
+        method,
+        rhs,
+        0.0,
+        [0.0, 0.25, 0.5],
+        slope=xp.zeros_like,
+        adaptive=AdaptiveConfig(rtol=0, atol=1e-8, dt_init=0.25),
+        dt_controller=DtControllerConfig(dt_max=0.25),
+    )
+    schedule = _schedule(solver)
+    assert schedule.step_sizes == ((0.25,), (0.25,))
+    assert schedule.rejected_attempts == (0, 0)
+    assert schedule.rhs_evaluations == expected
+    assert len(calls) == sum(expected)
+    # SDIRK performs six stages per doubled attempt, each with one initial
+    # residual, eight unrolled Newton updates and one final RHS: 6*(1+8+1).
+    assert _final(solver) == pytest.approx(0.5)
+
+
+def test_rhs_startup_probes_belong_to_first_interval(xp: Any) -> None:  # noqa: ANN401
+    """Both automatic-start probes are retained even when the first is reused."""
+    calls: list[float] = []
+
+    def rhs(time: float, state: Any) -> Any:  # noqa: ANN401
+        calls.append(time)
+        return xp.ones_like(state)
+
+    solver = _solve(
+        xp,
+        "dopri5",
+        rhs,
+        0.0,
+        [0.0, 0.125, 0.25],
+        slope=xp.zeros_like,
+        adaptive=AdaptiveConfig(rtol=0, atol=1e-8),
+    )
+    schedule = _schedule(solver)
+    expected = (2 + 6 * len(schedule.step_sizes[0]), 6 * len(schedule.step_sizes[1]))
+    assert schedule.rhs_evaluations == expected
+    assert len(calls) == sum(expected)
+
+
+@pytest.mark.parametrize("method", ["euler", "heun", "rk4", "dopri5"])
+def test_rhs_work_includes_rejected_attempts(xp: Any, method: str) -> None:  # noqa: ANN401
+    """Rejected restarts reuse stage zero; only DOPRI also reuses accepted FSAL."""
+    calls: list[float] = []
+
+    def rhs(time: float, state: Any) -> Any:  # noqa: ANN401
+        calls.append(time)
+        return -10.0 * state
+
+    solver = _solve(
+        xp,
+        method,
+        rhs,
+        1.0,
+        [0.0, 0.25],
+        slope=lambda state: -10.0 * xp.ones_like(state),
+        adaptive=AdaptiveConfig(rtol=0, atol=1e-5, dt_init=0.25),
+    )
+    schedule = _schedule(solver)
+    assert schedule.rejected_attempts is not None
+    accepted, rejected = len(schedule.step_sizes[0]), schedule.rejected_attempts[0]
+    assert rejected > 0
+    if method == "dopri5":
+        expected = 1 + 6 * (accepted + rejected)
+    else:
+        fresh, retry = {"euler": (2, 1), "heun": (2, 1), "rk4": (11, 10)}[method]
+        expected = fresh * accepted + retry * rejected
+    assert schedule.rhs_evaluations == (expected,)
+    assert len(calls) == expected
+
+
+def test_rhs_work_forcing_and_impulses_stays_in_output_interval(xp: Any) -> None:  # noqa: ANN401
+    """Segment boundaries invalidate FSAL without creating extra output rows."""
+    calls: list[float] = []
+
+    def rhs(time: float, state: Any) -> Any:  # noqa: ANN401
+        calls.append(time)
+        return xp.ones_like(state) * (1.0 if time < 0.125 else 2.0)
+
+    solver = _solve(
+        xp,
+        "dopri5",
+        rhs,
+        0.0,
+        [0.0, 0.25],
+        slope=xp.zeros_like,
+        adaptive=AdaptiveConfig(rtol=0, atol=1e-8, dt_init=0.125),
+        dt_controller=DtControllerConfig(dt_max=0.125),
+        forcing_breakpoints=(0.125,),
+        impulses=(StateImpulse(0.125, lambda _time, state: state + 1.0, name="dose"),),
+        replay_model_id="constant-drift-map",
+    )
+    schedule = _schedule(solver)
+    assert schedule.rhs_evaluations == (14,)
+    assert len(calls) == 14
+    assert _final(solver) == pytest.approx(1.375)
+
+
+def test_rhs_work_excludes_supplied_jvp_calls() -> None:
+    """Checked Newton-Krylov derivative actions are separate from RHS work."""
+    rhs_calls: list[float] = []
+    jvp_calls: list[float] = []
+
+    def rhs(time: float, state: Array) -> Array:
+        rhs_calls.append(time)
+        return np.ones_like(state)
+
+    def jvp(time: float, _state: Array, vector: Array) -> Array:
+        jvp_calls.append(time)
+        return np.zeros_like(vector)
+
+    core = ModelCore(1, 1, np.array([0.0, 0.25]))
+    core.set_initial_state(np.zeros((1, 1)))
+    solver = CoreSolver(core)
+    solver.run(
+        rhs,
+        config=RunConfig(
+            method="sdirk2",
+            adaptive=True,
+            adaptive_cfg=AdaptiveConfig(rtol=0, atol=1e-8, dt_init=0.25),
+            nonlinear=NonlinearMethodConfig(rhs_jvp=jvp, solver=NewtonKrylovSolver()),
+        ),
+    )
+    assert _schedule(solver).rhs_evaluations == (18,)
+    assert len(rhs_calls) == 18
+    assert len(jvp_calls) > 0
+
+
+def test_rhs_work_remains_unrecorded_for_opaque_nonlinear_solver() -> None:
+    """Arbitrary native solvers may execute residuals inside compiled loops."""
+
+    class OpaqueSolver:
+        """Delegate without claiming a transparent residual execution contract."""
+
+        @staticmethod
+        def solve(problem: NonlinearProblem, guess: Array, /) -> NonlinearSolveResult:
+            """Return the native solver result without exposing its execution."""
+            return DenseNewtonSolver().solve(problem, guess)
+
+    core = ModelCore(1, 1, np.array([0.0, 0.25]))
+    core.set_initial_state(np.zeros((1, 1)))
+    solver = CoreSolver(core)
+    solver.run(
+        lambda _t, state: np.ones_like(state),
+        config=RunConfig(
+            method="sdirk2",
+            adaptive=True,
+            adaptive_cfg=AdaptiveConfig(rtol=0, atol=1e-8, dt_init=0.25),
+            nonlinear=NonlinearMethodConfig(
+                rhs_jacobian=lambda _t, _state: np.zeros((1, 1)),
+                solver=OpaqueSolver(),
+            ),
+        ),
+    )
+    assert _schedule(solver).rhs_evaluations is None
+    assert _final(solver) == pytest.approx(0.25)
+
+
+def test_rhs_work_single_output_has_no_calls() -> None:
+    """A zero-interval recording distinguishes known zero from unrecorded."""
+    core = ModelCore(1, 1, np.array([0.0]))
+    core.set_initial_state(np.zeros((1, 1)))
+    solver = CoreSolver(core)
+
+    def unexpected(_time: float, _state: Array) -> Array:
+        msg = "No RHS evaluation is needed without an interval"
+        raise AssertionError(msg)
+
+    solver.run(unexpected, config=RunConfig(method="dopri5", adaptive=True))
+    assert _schedule(solver).rhs_evaluations == ()
 
 
 @pytest.mark.parametrize("method", ADAPTIVE_METHODS)
@@ -717,3 +921,47 @@ def test_forward_clock_spacing_is_used(start: float) -> None:
     step = following - start
     control = _StepController(AdaptiveConfig(), DtControllerConfig(), proposal=step)
     assert control.next_size(start, 2.0 * step) == step
+
+
+@pytest.mark.parametrize(
+    ("method", "calls"),
+    [("imex-euler", 3), ("imex-heun-tr", 6), ("imex-trbdf2", 9)],
+)
+def test_rhs_work_imex_counts_explicit_callback_only(
+    xp: Any,  # noqa: ANN401
+    method: str,
+    calls: int,
+) -> None:
+    """Zero implicit drift gives y=t and independently counted companion solves."""
+    seen: list[float] = []
+    base = xp.zeros((1, 1), dtype=xp.float64)
+    euler = make_stage_operator_factory(lambda _ctx: base, scheme="implicit-euler")
+    trapezoidal = make_stage_operator_factory(lambda _ctx: base, scheme="trapezoidal")
+    operators = (
+        OperatorSpecs(tr=trapezoidal, bdf2=euler)
+        if method == "imex-trbdf2"
+        else OperatorSpecs(default=euler if method == "imex-euler" else trapezoidal)
+    )
+    core = ModelCore(1, 1, np.asarray([0.0, 0.25, 0.5]))
+    core.set_initial_state(xp.zeros((1, 1), dtype=xp.float64))
+
+    def rhs(time: float, state: Any) -> Any:  # noqa: ANN401
+        seen.append(float(time))
+        return xp.ones_like(state)
+
+    solver = CoreSolver(core)
+    solver.run(
+        rhs,
+        config=RunConfig(
+            method=cast("Any", method),
+            adaptive=True,
+            operators=operators,
+            adaptive_cfg=AdaptiveConfig(rtol=0.0, atol=1e-8, dt_init=0.25),
+        ),
+    )
+    schedule = _schedule(solver)
+    assert schedule.rejected_attempts == (0, 0)
+    assert schedule.step_sizes == ((0.25,), (0.25,))
+    assert schedule.rhs_evaluations == (calls, calls)
+    assert len(seen) == 2 * calls
+    assert _final(solver) == pytest.approx(0.5)
