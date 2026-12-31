@@ -5,6 +5,9 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Qualify the Diffrax adapter against released op_system 0.13.0 and update its
+  install instructions (#348).
+
 ## [0.11.0] - 2026-12-31
 
 This minor release adds transport on non-uniform grids, adaptive step control

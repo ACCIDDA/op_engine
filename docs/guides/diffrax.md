@@ -7,13 +7,13 @@ controller, adjoint and result handling. Python, NumPy and the core solver do
 not acquire a Diffrax or compiler runtime dependency.
 
 Install the `diffrax` extra from the checkout containing this adapter. The
-qualified producer is released `op-system==0.12.0`; the required CI installs
+qualified producer is released `op-system==0.13.0`; the required CI installs
 that exact distribution explicitly. Consumer plugins written against older compiler releases are design
 references and need fresh qualification against the current fields and outputs.
 
 ```sh
 python -m pip install '.[diffrax]'
-python -m pip install 'op-system==0.12.0'
+python -m pip install 'op-system==0.13.0'
 ```
 
 ## Native input and output contract
@@ -106,7 +106,7 @@ The factory does not accept or silently translate an OP Engine `RunConfig`.
 
 The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
-array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.12.0.
+array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.13.0.
 Run `python scripts/qualify_backend.py jax --diffrax`; 48 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
