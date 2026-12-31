@@ -101,7 +101,7 @@ from op_engine import DenseNewtonSolver, NewtonConfig, NonlinearProblem
 
 y0 = np.asarray([1e7, 1e-9])
 hk = 0.1 / y0  # step size times rate, so h * k * y0 = 0.1
-result = DenseNewtonSolver(
+stage = DenseNewtonSolver(
     NewtonConfig(convergence="scaled", early_exit=True)
 ).solve(
     NonlinearProblem(
@@ -110,9 +110,9 @@ result = DenseNewtonSolver(
     ),
     y0.copy(),
 )
-root = y0 * (np.sqrt(1.4) - 1.0) / 0.2  # quadratic formula
-assert bool(result.diagnostics.converged) and result.diagnostics.iterations < 8
-np.testing.assert_allclose(result.value, root, rtol=1e-8)
+exact_stage = y0 * (np.sqrt(1.4) - 1.0) / 0.2  # quadratic formula
+assert bool(stage.diagnostics.converged) and stage.diagnostics.iterations < 8
+np.testing.assert_allclose(stage.value, exact_stage, rtol=1e-8)
 ```
 
 Non-default controls enter SDIRK schedule provenance, so replay rejects a mesh

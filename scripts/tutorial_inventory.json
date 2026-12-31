@@ -133,7 +133,7 @@
     {
       "path": "docs/guides/nonlinear-solvers.md",
       "block": 1,
-      "sha256": "a2a5ddf511d2ddf30b1b14fc63c91a20d09eef3570b3f47b6af75c32dc48d305",
+      "sha256": "b556995f51b110637c8250624f1cded61ce9496bfb058330cb3457f642f85639",
       "scope": "core NumPy; SciPy forGMRES asrequired",
       "classification": "complete_sequential_workflow",
       "consumers": [
@@ -440,7 +440,7 @@
     {
       "path": "docs/guides/solver-methods.md",
       "block": 11,
-      "sha256": "4c94a2ef4a6865c3ed3471739e170b45c9bd55d7e1a72aed90ceab3fc2899f36",
+      "sha256": "bc083149cc270bb02a7312963e525d371fa42a3f126c7733c850629c1873a44f",
       "scope": "core NumPy",
       "classification": "complete_sequential_workflow",
       "consumers": [
