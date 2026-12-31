@@ -605,9 +605,12 @@ estimator and the partitions it covers; see
 [replay provenance](replay-provenance.md).
 
 For a non-uniform axis, pass strictly increasing cell-center coordinates and
-set `dx=None`:
+set `dx=None`. Both finite-volume builders accept this geometry, for example
+diffusion or unit-velocity aging on a grid that coarsens along its axis:
 
 ```python
+from op_engine import build_advection_matrix
+
 centers = np.asarray([0.0, 0.08, 0.21, 0.5, 1.0])
 operator = build_diffusion_matrix(
     centers.size,
@@ -616,31 +619,24 @@ operator = build_diffusion_matrix(
     grid=centers,
     bc="neumann",
 )
+aging = build_advection_matrix(centers.size, None, 1.0, grid=centers)
+
+spacings = np.diff(centers)
+interior = 0.5 * (spacings[:-1] + spacings[1:])
+widths = np.concatenate((spacings[:1], interior, spacings[-1:]))
+np.testing.assert_allclose(widths @ operator, 0.0, atol=1e-12)
+np.testing.assert_allclose(widths @ aging, [0.0, 0.0, 0.0, 0.0, -1.0], atol=1e-12)
 ```
 
-The no-flux operator is conservative and self-adjoint under the inferred
-cell-volume weights. It is generally not symmetric in the unweighted Euclidean
-inner product. Periodic non-uniform grids need an explicit wrap spacing, which
-cannot be inferred from center coordinates alone, and are rejected.
+The no-flux diffusion operator is conservative and self-adjoint under the
+inferred cell-volume weights. It is generally not symmetric in the unweighted
+Euclidean inner product. Periodic non-uniform grids need an explicit wrap
+spacing, which cannot be inferred from center coordinates alone, and both
+builders reject them.
 
-`build_advection_matrix` accepts the same `dx=None, grid=centers` geometry for
-first-order upwind transport, for example aging at unit velocity on a grid that
-is fine in infancy and coarse in adulthood:
-
-```python
-ages = np.asarray([0.0, 0.25, 0.5, 1.5, 3.5])
-aging = build_advection_matrix(ages.size, None, 1.0, grid=ages, bc="absorbing")
-spacings = np.diff(ages)
-widths = np.concatenate((
-    spacings[:1],
-    0.5 * (spacings[:-1] + spacings[1:]),
-    spacings[-1:],
-))
-```
-
-Each cell's flux difference is divided by its own width, so `widths @ y`
-changes only by the flux through the last face. Three points matter when
-building a model on this operator:
+For first-order upwind advection, each cell's flux difference is divided by its
+own width, so `widths @ y` changes only by the flux through the downstream
+face. Three points matter when building a model on this operator:
 
 - **States are densities.** `y` is an amount per unit coordinate. Divide
   per-cell counts by `widths` before applying the operator. On a uniform grid
