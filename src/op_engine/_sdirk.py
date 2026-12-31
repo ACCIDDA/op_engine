@@ -182,7 +182,7 @@ def _evaluate_rhs(
         TypeError: If namespace or dtype changes.
         ValueError: If the derivative shape is incorrect.
     """
-    derivative = rhs(float(t), state)
+    derivative = rhs(t, state)
     if _namespace_of(derivative) is not _namespace_of(state):
         msg = "SDIRK rhs must preserve the state array namespace"
         raise TypeError(msg)
@@ -227,7 +227,7 @@ def _make_stage_problem(  # noqa: PLR0913
         # This callback is exposed only when the dense inputs are present.
         assert rhs_jacobian is not None  # noqa: S101
         assert identity is not None  # noqa: S101
-        rhs_jacobian_value = rhs_jacobian(float(stage_t), stage_state)
+        rhs_jacobian_value = rhs_jacobian(stage_t, stage_state)
         if _namespace_of(rhs_jacobian_value) is not xp:
             msg = "SDIRK rhs_jacobian must preserve the state array namespace"
             raise TypeError(msg)
@@ -252,7 +252,7 @@ def _make_stage_problem(  # noqa: PLR0913
         # Validate directions before calling user code, without host conversion.
         _validate_stage_vector(vector, stage_state, label="rhs_jvp direction")
         assert rhs_jvp is not None  # noqa: S101
-        action = rhs_jvp(float(stage_t), stage_state, vector)
+        action = rhs_jvp(stage_t, stage_state, vector)
         _validate_stage_vector(action, stage_state, label="rhs_jvp result")
         return cast("Array", xp.subtract(vector, xp.multiply(action, dt_diagonal)))
 

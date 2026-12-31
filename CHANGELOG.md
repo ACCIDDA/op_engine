@@ -44,6 +44,11 @@ versioning while the project remains pre-1.0.
 - Add a guide to fitting an unknown start time, with a tested convention for outputs
   before the origin and gradients through fixed steps, recorded steps and Diffrax
   (#347).
+- Support implicit, Rosenbrock, SDIRK2 and IMEX methods in `RunConfig(fixed_loop=...)`.
+  With JAX, one step is traced instead of every step, so compile time no longer
+  grows with the number of output times. The default remains `"unroll"`. A scanned
+  SDIRK2 run raises `NonlinearIntegrationConvergenceError` after its last step
+  rather than at the first failed one (#365).
 
 ## [0.11.0] - 2026-12-31
 

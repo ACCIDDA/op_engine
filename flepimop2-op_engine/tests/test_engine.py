@@ -32,7 +32,8 @@ from flepimop2.axis import ResolvedShape
 from flepimop2.parameter.abc import ModelStateSpecification, ParameterValue
 from flepimop2.system.abc import SystemABC
 from flepimop2.typing import StateChangeEnum
-from op_engine.core_solver import AdaptiveStepSchedule
+from op_engine import DenseNewtonSolver, NewtonConfig
+from op_engine.core_solver import AdaptiveStepSchedule, RunConfig
 from typing_extensions import override
 
 from flepimop2.engine.op_engine import (
@@ -1306,6 +1307,55 @@ def test_run_implicit_method_uses_system_jacobian() -> None:
 
     assert out.shape == (3, 2)
     assert out.dtype == np.float64
+
+
+@pytest.mark.parametrize("method", [SolverMethod.IMPLICIT_EULER, SolverMethod.SDIRK2])
+def test_fixed_loop_scans_implicit_methods(method: SolverMethod) -> None:
+    """One compiled step serves every output time and matches the unrolled loop."""
+    try:
+        RunConfig(method="implicit-euler", fixed_loop="scan")
+    except ValueError:
+        pytest.skip("installed core scans explicit methods only (#365)")
+    jax = pytest.importorskip("jax")
+    jnp = pytest.importorskip("jax.numpy")
+    system = _GoodSystem()
+    system.options = {
+        **(system.options or {}),
+        "jacobian": _identity_rhs_jacobian,
+        "rhs_jacobian": _identity_rhs_jacobian,
+        # Reachable in JAX's default float32 precision.
+        "nonlinear_solver": DenseNewtonSolver(NewtonConfig(rtol=1e-3, atol=1e-5)),
+    }
+    initial_state, model_state = _initial_state(1.0)
+    shape = next(iter(initial_state.values())).shape
+
+    def graph(loop: str, steps: int) -> tuple[Any, Any]:
+        engine = OpEngineFlepimop2Engine(
+            state_change=StateChangeEnum.FLOW,
+            config=OpEngineEngineConfig.model_validate({
+                "method": method,
+                "fixed_loop": loop,
+                "fixed_scan_checkpoint": loop == "scan",
+            }),
+        )
+
+        def solve(value: Any) -> Any:  # noqa: ANN401
+            return engine.run(
+                system,
+                np.linspace(0.0, 1.0, steps + 1),
+                {name: ParameterValue(value, shape) for name in initial_state},
+                {},
+                model_state=model_state,
+            )
+
+        return jax.make_jaxpr(solve)(jnp.asarray(1.0)).jaxpr, solve(jnp.asarray(1.0))
+
+    scanned, values = graph("scan", 5)
+    unrolled, expected = graph("unroll", 5)
+    assert [eq.primitive.name for eq in scanned.eqns].count("scan") == 1
+    assert "scan" not in {eq.primitive.name for eq in unrolled.eqns}
+    assert len(graph("scan", 20)[0].eqns) == len(scanned.eqns)
+    np.testing.assert_allclose(values, expected, rtol=1e-6)
 
 
 def test_sdirk2_runs_and_replays_adaptively_with_jax_gradients() -> None:

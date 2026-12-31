@@ -200,10 +200,8 @@ def test_fixed_loop_validation() -> None:
         RunConfig(fixed_loop="unknown")  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="fixed_checkpoint"):
         RunConfig(fixed_checkpoint=1)  # type: ignore[arg-type]
-    with pytest.raises(ValueError, match="fixed explicit"):
+    with pytest.raises(ValueError, match="requires fixed steps"):
         RunConfig(fixed_loop="scan", adaptive=True)
-    with pytest.raises(ValueError, match="fixed explicit"):
-        RunConfig(fixed_loop="auto", method="implicit-euler")
     with pytest.raises(ValueError, match="requires a loop adapter"):
         _solve(np.asarray([-1.0, 1.0]), np.asarray([0.0, 1.0]))
 

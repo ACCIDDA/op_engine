@@ -125,7 +125,7 @@ final remainder, but the returned trajectory contains only requested output
 times. The setting is mutually exclusive with `adaptive: true` and does not
 apply to stochastic mode (`tau_max_step` controls fixed tau-leaping).
 
-Fixed deterministic explicit solves can select their provider loop explicitly:
+Fixed deterministic solves can select their loop explicitly:
 
 ```yaml
 config:
@@ -140,9 +140,13 @@ JAX uses the provider's specialized scans and other namespaces retain eager
 execution. Explicit `auto` selects that same namespace-dependent behavior;
 `scan` requires JAX state arrays, and `unroll` selects the Python stepping loop,
 which is unrolled when traced by JAX. Selection applies to ordinary and prepared
-flat, PyTree and block solves; block execution still requires JAX. Only fixed
-deterministic Euler, Heun, RK4 and DOPRI5 accept these controls. Output times,
+flat, PyTree and block solves; block execution still requires JAX. Output times,
 substep bounds, forcing breakpoints and layouts must be static under JIT.
+
+Implicit and IMEX methods run unrolled unless `fixed_loop: scan` or `auto` is set.
+With JAX arrays, either setting compiles one step instead of every step, so
+compile time no longer grows with the number of output times. `scan` requires JAX
+state arrays for these methods too.
 
 `fixed_scan_checkpoint: true` rematerializes the scan body during reverse-mode
 differentiation and requires explicit `fixed_loop: scan`. It can trade residual

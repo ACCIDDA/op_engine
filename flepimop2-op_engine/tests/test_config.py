@@ -732,7 +732,7 @@ def test_fixed_loop_defaults_preserve_legacy_checkpoint_types() -> None:
         {"fixed_loop": "typo"},
         {"fixed_loop": "scan", "adaptive": True},
         {"fixed_loop": "unroll", "adaptive": True},
-        {"fixed_loop": "auto", "method": "implicit-euler"},
+        {"fixed_loop": "auto", "method": "implicit-euler", "adaptive": True},
         {"fixed_loop": "scan", "mode": "stochastic"},
         {"fixed_loop": "scan", "mode": "hybrid", "stochastic_reactions": ["jump"]},
         {"fixed_scan_checkpoint": True},

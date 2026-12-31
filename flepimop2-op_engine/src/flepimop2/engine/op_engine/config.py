@@ -212,7 +212,7 @@ class OpEngineEngineConfig(BaseModel):
     replay_checkpoint: ReplayCheckpoint = ReplayCheckpoint.NONE
     fixed_checkpoint: ReplayCheckpoint = ReplayCheckpoint.NONE
     fixed_loop: Literal["auto", "scan", "unroll"] | None = Field(
-        default=None, description="Fixed explicit loop; null preserves legacy dispatch."
+        default=None, description="Fixed-step loop; null preserves legacy dispatch."
     )
     fixed_scan_checkpoint: bool = Field(
         default=False,
@@ -464,8 +464,8 @@ class OpEngineEngineConfig(BaseModel):
             ValueError: The requested loop or checkpoint policy cannot apply.
         """
         if self.fixed_loop is not None:
-            if self.adaptive or not self.method.is_explicit:
-                msg = "fixed_loop requires a fixed explicit method (adaptive=False)"
+            if self.adaptive:
+                msg = "fixed_loop requires fixed steps (adaptive=False)"
                 raise ValueError(msg)
             if self.mode is not ExecutionMode.DETERMINISTIC:
                 msg = "fixed_loop requires deterministic execution."

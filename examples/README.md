@@ -72,7 +72,7 @@ larger examples.
 - [`fixed_scan.py`](fixed_scan.py) checks a JAX `lax.scan` fixed-step solve and
   its rate derivative against exponential decay. It demonstrates the fixed
   explicit JAX path only; it provides no adaptive error control. See
-  [Fixed explicit solves](../docs/guides/fixed-scan.md).
+  [Fixed-step solves](../docs/guides/fixed-scan.md).
 - [`replay_mesh_refresh.py`](replay_mesh_refresh.py) shows an eager policy for
   checking a replayed adaptive mesh after a parameter change and rediscovering
   it when an independent state-error check fails. Provenance compatibility is

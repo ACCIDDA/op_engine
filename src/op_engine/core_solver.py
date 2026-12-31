@@ -247,18 +247,38 @@ _CONTROLLER_ORDERS: Mapping[str, int] = {
 
 
 _ScanCarry: TypeAlias = tuple[Array, Array | None]
+# The step returns the new state, or ``(state, record)`` with ``has_record``.
 _ScanStep: TypeAlias = Callable[
-    [_ScanCarry, tuple[Scalar, Scalar]], tuple[_ScanCarry, Array]
+    [_ScanCarry, tuple[Scalar, Scalar]], tuple[_ScanCarry, Any]
 ]
 
 
-def _scan_output_rows(
+def _join_records(xp: Any, first: Any, remaining: Any) -> Any:  # noqa: ANN401
+    """Append stacked step records to the first, flattening the step axis.
+
+    Both trees hold arrays, ``None`` and nested named tuples.
+
+    Returns:
+        Record whose leading axes run over all steps, as in an unrolled run.
+    """
+    if first is None:
+        return None
+    if isinstance(first, tuple):
+        pairs = zip(first, remaining, strict=True)
+        return cast("Any", type(first))(*(_join_records(xp, *pair) for pair in pairs))
+    # ``xp`` comes from the state: remat can return constant fields as NumPy arrays.
+    return xp.concat((xp.reshape(first, (-1,)), xp.reshape(remaining, (-1,))), axis=0)
+
+
+def _scan_output_rows(  # noqa: PLR0913, PLR0914
     adapter: LoopAdapter,
     step: _ScanStep,
     initial: Array,
     mesh: tuple[Sequence[float], Sequence[float]],
     output_indices: Sequence[int],
-) -> Array:
+    *,
+    has_record: bool = False,
+) -> tuple[Array, Any]:
     """Scan a static mesh, returning the initial and output-boundary states.
 
     The first step runs outside the scan so an FSAL cache has an array
@@ -268,22 +288,33 @@ def _scan_output_rows(
     the time, size and slot inputs stay O(N). Other adapters stack and gather
     steps.
 
+    With ``has_record``, ``step`` also returns a small record that is kept for
+    every step.
+
     Returns:
-        Trajectory with the initial state followed by one row per output.
+        Trajectory with the initial state followed by one row per output, and
+        the joined step records or ``None``.
     """
+
+    def split(output: Any) -> tuple[Array, Any]:  # noqa: ANN401
+        return output if has_record else (output, None)
+
     xp = _namespace_of(initial)
     times = xp.asarray(mesh[0], dtype=initial.dtype)
     steps = xp.asarray(mesh[1], dtype=initial.dtype)
     n_steps = len(mesh[1])
-    carry, first = step((initial, None), (times[0], steps[0]))
+    carry, output = step((initial, None), (times[0], steps[0]))
+    first, record = split(output)
     head = xp.expand_dims(initial, axis=0)
     if adapter.update is None:
         tail = xp.expand_dims(first, axis=0)
         if n_steps > 1:
-            _final, remaining = adapter.scan(step, carry, (times[1:], steps[1:]))
+            _final, stacked = adapter.scan(step, carry, (times[1:], steps[1:]))
+            remaining, records = split(stacked)
             tail = xp.concat((tail, remaining), axis=0)
+            record = _join_records(xp, record, records)
         outputs = tail[xp.asarray(output_indices, dtype=xp.int32)]
-        return cast("Array", xp.concat((head, outputs), axis=0))
+        return cast("Array", xp.concat((head, outputs), axis=0)), record
     update = adapter.update
     # Step i belongs to the first output whose final step index is >= i.
     slots = xp.asarray(
@@ -299,17 +330,19 @@ def _scan_output_rows(
 
     def overwrite(
         state: tuple[_ScanCarry, Array], item: tuple[Scalar, Scalar, Array]
-    ) -> tuple[tuple[_ScanCarry, Array], None]:
+    ) -> tuple[tuple[_ScanCarry, Array], Any]:
         inner, buffer = state
         time, dt, slot = item
         inner, output = step(inner, (time, dt))
-        return (inner, update(buffer, slot, output)), None
+        row, step_record = split(output)
+        return (inner, update(buffer, slot, row)), step_record
 
     if n_steps > 1:
-        (_final, rows), _ = adapter.scan(
+        (_final, rows), records = adapter.scan(
             overwrite, (carry, rows), (times[1:], steps[1:], slots[1:])
         )
-    return cast("Array", xp.concat((head, rows), axis=0))
+        record = _join_records(xp, record, records)
+    return cast("Array", xp.concat((head, rows), axis=0)), record
 
 
 def _normalize_method(method: str) -> MethodName:
@@ -1140,7 +1173,7 @@ class RunConfig:
 
         self._validate_replay_options()
         self._validate_forcing_options(method)
-        self._validate_fixed_options(method)
+        self._validate_fixed_options()
         self._validate_state_options()
         self._validate_impulse_options(method)
 
@@ -1209,12 +1242,12 @@ class RunConfig:
             msg = "state_checks must be an OutputStateCheckConfig or None"
             raise TypeError(msg)
 
-    def _validate_fixed_options(self, method: str) -> None:
-        """Validate fixed explicit iteration options.
+    def _validate_fixed_options(self) -> None:
+        """Validate fixed-step iteration options.
 
         Raises:
             TypeError: If the checkpoint flag is not boolean.
-            ValueError: If the strategy or method is unsupported.
+            ValueError: If the strategy is unknown or the run is adaptive.
         """
         if self.fixed_loop not in {"auto", "scan", "unroll"}:
             msg = "fixed_loop must be 'auto', 'scan', or 'unroll'"
@@ -1222,10 +1255,8 @@ class RunConfig:
         if not isinstance(self.fixed_checkpoint, bool):
             msg = "fixed_checkpoint must be boolean"
             raise TypeError(msg)
-        if self.fixed_loop != "unroll" and (
-            self.adaptive or method not in _EXPLICIT_METHODS
-        ):
-            msg = "fixed_loop requires a fixed explicit method (adaptive=False)"
+        if self.fixed_loop != "unroll" and self.adaptive:
+            msg = "fixed_loop requires fixed steps (adaptive=False)"
             raise ValueError(msg)
 
     def _validate_forcing_options(self, method: str) -> None:
@@ -2748,7 +2779,8 @@ class CoreSolver:
         xp = _namespace_of(base)
         result = cast("Array", xp.multiply(base, base_weight))
         for weight, stage in zip(weights, stages, strict=True):
-            if weight != 0.0:
+            # A weight that includes a scanned step size is an array.
+            if not isinstance(weight, float) or weight != 0.0:
                 result = cast(
                     "Array",
                     xp.add(result, xp.multiply(stage, weight)),
@@ -4907,7 +4939,7 @@ class CoreSolver:
             )
         return y_current, cached_first_stage
 
-    def _run_explicit(  # noqa: C901, PLR0914
+    def _run_explicit(
         self,
         rhs_func: RHSFunction,
         *,
@@ -4919,20 +4951,6 @@ class CoreSolver:
         Raises:
             ValueError: If an output interval is not strictly increasing.
         """
-        if (
-            not config.adaptive
-            and config.fixed_loop != "unroll"
-            and not config.impulses
-        ):
-            adapter = get_loop_adapter(_namespace_of(self.core.get_current_state()))
-            if adapter is not None:
-                self._run_fixed_scan(
-                    rhs_func, plan=plan, config=config, adapter=adapter
-                )
-                return
-            if config.fixed_loop == "scan":
-                msg = "Fixed scan requires a loop adapter for the state namespace"
-                raise ValueError(msg)
         time_grid = np.asarray(self.core.time_grid, dtype=float)
         n_steps = int(self.core.n_timesteps)
         events = _ImpulseSchedule(config.impulses)
@@ -4998,6 +5016,23 @@ class CoreSolver:
                 rejected_attempts=tuple(schedule_rejects),
             )
 
+    def _fixed_loop_adapter(self, config: RunConfig) -> LoopAdapter | None:
+        """Select the scan driver for a fixed run, or ``None`` for eager steps.
+
+        Returns:
+            Registered adapter for the state namespace when one is requested.
+
+        Raises:
+            ValueError: If a scan is required but no adapter is registered.
+        """
+        if config.adaptive or config.fixed_loop == "unroll" or config.impulses:
+            return None
+        adapter = get_loop_adapter(_namespace_of(self.core.get_current_state()))
+        if adapter is None and config.fixed_loop == "scan":
+            msg = "Fixed scan requires a loop adapter for the state namespace"
+            raise ValueError(msg)
+        return adapter
+
     def _run_fixed_scan(
         self,
         rhs_func: RHSFunction,
@@ -5005,12 +5040,16 @@ class CoreSolver:
         plan: RunPlan,
         config: RunConfig,
         adapter: LoopAdapter,
-    ) -> None:
+    ) -> NonlinearIntegrationDiagnostics | None:
         """Apply a static fixed mesh through one namespace-native scan.
 
         Use the fixed kernels, including one full Euler/RK4 step, rather than
         the two-half-step candidates used by adaptive replay. The first step
-        seeds Dormand--Prince's FSAL carry with a consistent array structure.
+        seeds the carry with a consistent array structure: Dormand--Prince's
+        last stage, or BDF2's previous state after its one-step start.
+
+        Returns:
+            Nonlinear diagnostics for SDIRK2, otherwise ``None``.
 
         Raises:
             ValueError: If output times or checkpoint support are invalid.
@@ -5033,39 +5072,109 @@ class CoreSolver:
                     sizes.append(dt)
                     time += dt
             output_indices.append(len(sizes) - 1)
+        initial = self.core.get_current_state()
+        nonlinear = plan.method == "sdirk2"
         if not sizes:
-            return
+            return (
+                self._finish_nonlinear_diagnostics(initial, ()) if nonlinear else None
+            )
 
-        def advance(
-            carry: tuple[Array, Array | None],
-            step: tuple[Scalar, Scalar],
-        ) -> tuple[tuple[Array, Array | None], Array]:
+        def advance(carry: _ScanCarry, step: tuple[Scalar, Scalar]) -> Any:  # noqa: ANN401
             state, cached = carry
-            time, dt = step
-            state, cached = self._step_explicit_fixed(
+            # The step kernels accept traced scalars, though typed for host ones.
+            time, dt = cast("tuple[float, float]", step)
+            if nonlinear:
+                state, record = self._fixed_sdirk_step(
+                    rhs_func, plan=plan, t=time, dt=dt, y=state
+                )
+                return (state, None), (state, record)
+            if plan.method in _EXPLICIT_METHODS:
+                state, cached = self._step_explicit_fixed(
+                    rhs_func,
+                    method=plan.method,
+                    t=time,
+                    dt=dt,
+                    y=state,
+                    first_stage=cached,
+                    forcing_breakpoints=config.forcing_breakpoints,
+                )
+                return (state, cached), state
+            stepped, _error, _order = self._attempt_array_implicit_step(
                 rhs_func,
-                method=plan.method,
+                plan=plan,
                 t=time,
                 dt=dt,
                 y=state,
-                first_stage=cached,
-                forcing_breakpoints=config.forcing_breakpoints,
+                history=() if cached is None else (cached,),
+                estimate_error=False,
             )
-            return (state, cached), state
+            return (stepped, state if plan.method == "bdf2" else None), stepped
 
         body = (
             adapter.checkpoint(advance)
             if config.fixed_checkpoint and adapter.checkpoint
             else advance
         )
-        trajectory = _scan_output_rows(
+        trajectory, record = _scan_output_rows(
             adapter,
             body,
-            self.core.get_current_state(),
+            initial,
             (starts, sizes),
             output_indices,
+            has_record=nonlinear,
+        )
+        diagnostics = (
+            self._finish_scanned_diagnostics(initial, record) if nonlinear else None
         )
         self._apply_output_trajectory(trajectory)
+        return diagnostics
+
+    def _fixed_sdirk_step(
+        self, rhs_func: RHSFunction, *, plan: RunPlan, t: float, dt: float, y: Array
+    ) -> tuple[Array, NonlinearIntegrationDiagnostics]:
+        """Take one fixed SDIRK2 step inside a scan.
+
+        Returns:
+            Stepped state and the array-only record of this step.
+        """
+        nonlinear = self._require_nonlinear_plan(plan)
+        result = evaluate_sdirk_step(
+            tableau=SDIRK2_ALEXANDER,
+            nonlinear_solver=nonlinear.solver,
+            rhs=rhs_func,
+            rhs_jacobian=nonlinear.rhs_jacobian,
+            rhs_jvp=nonlinear.rhs_jvp,
+            t=t,
+            dt=dt,
+            y=y,
+        )
+        attempt = _NonlinearAttemptRecord(
+            dt=dt,
+            accepted=True,
+            converged=result.converged,
+            stage_diagnostics=result.stage_diagnostics,
+        )
+        return result.state, _collect_nonlinear_diagnostics(y, [attempt], complete=True)
+
+    def _finish_scanned_diagnostics(
+        self, reference: Array, record: NonlinearIntegrationDiagnostics
+    ) -> NonlinearIntegrationDiagnostics:
+        """Store the joined record of a scanned run, raising an eager failure.
+
+        A scan cannot stop at a failed step, so an eager run is checked when it
+        ends. Compiled runs return the record for the caller to check.
+
+        Returns:
+            Diagnostics for every step and nonlinear stage.
+        """
+        xp = _namespace_of(reference)
+        diagnostics = record._replace(converged=xp.all(record.step_converged))
+        self._last_nonlinear_diagnostics = diagnostics
+        try:
+            converged = bool(diagnostics.converged.item())
+        except (TypeError, ValueError):  # traced
+            return diagnostics
+        return diagnostics if converged else diagnostics.require_converged()
 
     def _advance_array_implicit_adaptive_to_time(  # noqa: PLR0913
         self,
@@ -5719,7 +5828,7 @@ class CoreSolver:
             if checkpoint and adapter.checkpoint
             else advance
         )
-        trajectory = _scan_output_rows(
+        trajectory, _record = _scan_output_rows(
             adapter, body, initial, (starts, sizes), output_indices
         )
         self._apply_output_trajectory(trajectory)
@@ -5829,7 +5938,7 @@ class CoreSolver:
         self._last_adaptive_schedule = schedule
         return None
 
-    def run(
+    def run(  # noqa: PLR0914
         self,
         rhs_func: RHSFunction,
         *,
@@ -5869,6 +5978,12 @@ class CoreSolver:
         cfg = config or RunConfig()
         plan = self._resolve_run_plan(cfg)
         self._start_state_diagnostics(cfg)
+
+        adapter = self._fixed_loop_adapter(cfg)
+        if adapter is not None:
+            return self._run_fixed_scan(
+                rhs_func, plan=plan, config=cfg, adapter=adapter
+            )
 
         if plan.method == "sdirk2":
             with self._nonlinear_record_kept_on_failure():
