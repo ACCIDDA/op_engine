@@ -1,7 +1,7 @@
 {
   "status": "numerical_refusal",
   "reason": "Exceeded max_steps while advancing to output time",
-  "seconds": 0.0072442129894625396,
+  "seconds": 0.007696396991377696,
   "partial_steps": null,
   "partial_reason": "No public partial mesh after refusal"
 }

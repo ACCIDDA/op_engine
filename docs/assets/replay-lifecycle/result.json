@@ -2,6 +2,6 @@
   "status": "completed",
   "policies": 3,
   "trajectories_each": 16,
-  "campaign_seconds": 7.715325009980006,
+  "campaign_seconds": 7.700253419985529,
   "campaign_scope": "all setup, controls, discovery, compilation, execution, validation and persistence before this receipt; imports excluded"
 }
