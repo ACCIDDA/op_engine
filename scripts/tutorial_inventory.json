@@ -450,16 +450,6 @@
     {
       "path": "docs/guides/solver-methods.md",
       "block": 12,
-      "sha256": "9d2feaffd6bffd2ca65e93ac211cac3fb67dcfe529b287014815fe54f441e39f",
-      "scope": "core NumPy",
-      "classification": "complete_sequential_workflow",
-      "consumers": [
-        "tests/op_engine/test_documented_guides.py"
-      ]
-    },
-    {
-      "path": "docs/guides/solver-methods.md",
-      "block": 13,
       "sha256": "be48b85df6e48f890f6e95dece5a8c1e1af8383301a377ffe7f79c4e9d5a512a",
       "scope": "core NumPy",
       "classification": "complete_sequential_workflow",
@@ -469,7 +459,7 @@
     },
     {
       "path": "docs/guides/solver-methods.md",
-      "block": 14,
+      "block": 13,
       "sha256": "eb41b77d37defc34f06678599d7ed3e3d01c1d802c1e39a01fe28ff759ae32c5",
       "scope": "core NumPy",
       "classification": "complete_sequential_workflow",
@@ -479,7 +469,7 @@
     },
     {
       "path": "docs/guides/solver-methods.md",
-      "block": 15,
+      "block": 14,
       "sha256": "cb8c06f51e9e5d821d0fbd1c4446ddf45104523cef190755d608ab5524e3b4e7",
       "scope": "core NumPy",
       "classification": "complete_sequential_workflow",
@@ -489,8 +479,18 @@
     },
     {
       "path": "docs/guides/solver-methods.md",
-      "block": 16,
+      "block": 15,
       "sha256": "4cf6b233e78bfb94252839a2cabf367ec4e022bfe0fefadf587627ddfc5a4224",
+      "scope": "core NumPy",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
+      "path": "docs/guides/solver-methods.md",
+      "block": 16,
+      "sha256": "b42a6ea4bc226a36f27313e49c5594c5a2d9e62ce63d7b5d4c933537eb838ac5",
       "scope": "core/JAX callerowned",
       "classification": "contextual_fragment",
       "consumers": [
