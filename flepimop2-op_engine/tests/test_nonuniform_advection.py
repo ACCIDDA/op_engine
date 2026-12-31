@@ -151,6 +151,25 @@ def test_fixed_step_aging_matches_matrix_exponential(
     np.testing.assert_allclose(_states(result), _reference(MORTALITY), atol=5e-4)
 
 
+def test_prepared_pytree_aging_matches_matrix_exponential() -> None:
+    """Prepared structured execution uses the same non-uniform operator."""
+    system, axes = _aging_system()
+    parameters = _parameters(axes, MORTALITY)
+    engine = OpEngineFlepimop2Engine(
+        state_change=StateChangeEnum.FLOW,
+        config=OpEngineEngineConfig(
+            method=SolverMethod.RK4, state_layout=StateLayout.PYTREE
+        ),
+    )
+
+    prepared = engine.prepare(
+        system, TIMES, {}, parameters, model_state=system.model_state(axes)
+    )
+
+    result = prepared.run({}, parameters)
+    np.testing.assert_allclose(_states(result), _reference(MORTALITY), atol=5e-4)
+
+
 @pytest.mark.parametrize("method", [SolverMethod.DOPRI5, SolverMethod.IMEX_HEUN_TR])
 def test_adaptive_aging_replays_its_frozen_schedule(method: SolverMethod) -> None:
     """Discovery meets the reference and replay reproduces it exactly."""

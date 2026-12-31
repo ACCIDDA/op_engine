@@ -651,7 +651,8 @@ face. Three points matter when building a model on this operator:
   half the mass in each end cell. That can be several percent or more when the
   last cell is wide. Use `widths` explicitly for totals and force-of-infection
   denominators that must match the transported population, or keep the end
-  cells narrow. For op_system observables, declare them as the axis measure,
+  cells narrow. For op_system observables, declare `widths` as the axis
+  measure,
   `measure: {kind: cell, weights: [...]}`.
 
 The scheme is first-order accurate, including across abrupt spacing changes,

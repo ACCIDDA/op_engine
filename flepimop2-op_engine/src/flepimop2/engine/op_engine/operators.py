@@ -238,7 +238,10 @@ def _axis_geometry(
     """Return uniform spacing or explicit centers for one coordinate axis."""
     coordinates = _axis_coordinates(axis, axis_coords=axis_coords, size=size)
     spacings = np.diff(coordinates)
-    if np.allclose(spacings, spacings[0], rtol=1e-10, atol=1e-12):
+    # Differencing rounds in proportion to coordinate magnitude, not spacing.
+    magnitude = float(np.max(np.abs(coordinates)))
+    rounding = 8.0 * float(np.finfo(np.float64).eps) * magnitude
+    if np.allclose(spacings, spacings[0], rtol=1e-10, atol=rounding):
         return float(spacings[0]), None
     return None, coordinates
 
