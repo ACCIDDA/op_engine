@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
+from scipy.sparse import csc_array, csr_array
 
 from op_engine import (
     ActionOperator,
@@ -321,3 +322,18 @@ def test_legacy_tolerance_keyword_with_real_solver_numpy(
     result = solve_linear(LinearSolveRequest(action, np.ones(3)), ScipyGmresSolver())
     np.testing.assert_allclose(require_linear_converged(result), 1 / diagonal)
     assert observed == [LinearSolveOptions().rtol]
+
+
+@pytest.mark.parametrize("kind", [csr_array, csc_array])
+@pytest.mark.usefixtures("adapters")
+def test_gmres_accepts_sparse_array_right_operator_numpy(kind: type) -> None:
+    """An explicitly registered action solves the original sparse-array RHS."""
+    matrix = np.asarray([[4.0, 1.0], [-1.0, 3.0]])
+    right_dense = np.asarray([[1.0, 2.0], [0.0, 1.0]])
+    operator = ActionOperator(
+        matrix.shape, matrix.dtype, array_namespace(np.ones(2)), lambda x: matrix @ x
+    )
+    values = np.asarray([2.0, -1.0])
+    result = implicit_solve(operator, kind(right_dense), values)
+    np.testing.assert_allclose(result, np.linalg.solve(matrix, right_dense @ values))
+    np.testing.assert_allclose(matrix @ result, right_dense @ values, atol=1e-12)

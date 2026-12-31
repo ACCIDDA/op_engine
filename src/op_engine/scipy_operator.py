@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 from scipy.linalg import solve_banded
-from scipy.sparse import csr_matrix
+from scipy.sparse import csc_array, csc_matrix, csr_array, csr_matrix
 from scipy.sparse.linalg import LinearOperator, gmres
 
 from .linear_operator import (
@@ -134,7 +134,16 @@ class BandedOperator:
 
 def _accepted_right(operator: object) -> bool:
     return isinstance(
-        operator, (np.ndarray, csr_matrix, ActionOperator, BandedOperator)
+        operator,
+        (
+            np.ndarray,
+            csr_matrix,
+            csc_matrix,
+            csr_array,
+            csc_array,
+            ActionOperator,
+            BandedOperator,
+        ),
     )
 
 

@@ -149,7 +149,7 @@ with nonlinear stage machinery, rather than a stiff accuracy survey.
 | Native matrix builders | Both precisions, namespaces and independent advection/diffusion stencils; dynamic coefficient derivatives through JAX JIT/AD and CPU Torch AD. |
 | Live adaptive controller | Eager Python branches extract error scalars. Preserving JAX arrays does not make the controller JIT compatible. |
 | Frozen replay | A NumPy-recorded mesh is portable to each namespace. JAX `auto` uses its scan adapter except SDIRK2, whose diagnostics retain eager replay; NumPy/Torch `auto` retain eager loops. Derivatives remain conditional on the frozen mesh. |
-| SciPy sparse factorization | Required NumPy sparse solve; JAX/Torch state with SciPy sparse operators is rejected explicitly. SciPy remains a core dependency, and its sparse acceleration is a separate namespace contract. Native dense operators use the state's `linalg.solve`. |
+| SciPy sparse factorization | Required NumPy sparse solve with two-dimensional CSR/CSC matrices and `csr_array`/`csc_array`; JAX/Torch state with SciPy sparse operators is rejected explicitly. SciPy remains a core dependency, and its sparse acceleration is a separate namespace contract. Native dense operators use the state's `linalg.solve`. |
 | Operator preprocessing | Host NumPy/SciPy stage-builder and Kronecker utilities are separate from namespace-aware matrices and native caller-supplied dense factories. Host factories that call `float(dt)` do not accept traced step sizes; use native factories for compiled replay. |
 | CUDA / CuPy / JAX GPU / Torch GPU | No required GPU runner and no GPU release qualification established here. Required evidence is CPU only. |
 
@@ -165,6 +165,18 @@ Inspect the result: a missing device or skip does not qualify GPU execution.
 Record CUDA/device/package versions, dtype, executed cases and their results
 before adding GPU claims to a release. This opt-in check currently covers a
 CuPy sparse-solve contract; it does not establish the complete method matrix.
+
+SciPy sparse inputs remain CPU operators acting on dense NumPy states. The
+required NumPy slice checks float32/float64, int32/int64 index storage, vector
+and column-batched solves, original residuals and transpose application without
+operator densification. Assembled-Jacobian implicit methods and registered eager
+GMRES right operands accept two-dimensional CSR/CSC arrays. Sparse vectors are
+not square operators. Stage builders and Kronecker composition continue returning
+CSR matrices; this input qualification does not migrate public output types.
+Grouped reductions retain their documented vector/matrix shapes. Their existing
+small-problem dense dispatch remains intentional and distinct from sparse solve
+factorization. Array multiplication uses `@` for operator actions, consistent
+with the [SciPy sparse-array migration guide](https://docs.scipy.org/doc/scipy/reference/sparse.migration_to_sparray.html).
 
 ## Local and release commands
 
