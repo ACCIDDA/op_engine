@@ -2628,6 +2628,8 @@ compatibility is unverified and remains the caller's responsibility. Use
 <code>RunConfig(replay_require_provenance=True)</code> to reject unverified schedules.
 Adding a provenance record is not an accuracy certificate, and copying labels
 from another model does not make that model compatible.</p>
+<p>Schedules recorded before the controller kept its step size across output times
+still replay unchanged. Rediscovering one gives different accepted steps.</p>
 <p>Live core adaptive discovery also records <code>rejected_attempts</code>, the number of
 rejected step attempts in each output interval, and <code>attempted_steps</code>, the
 accepted plus rejected attempts. Use them as the step-attempt cost axis for

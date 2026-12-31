@@ -528,6 +528,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Deterministic method guide">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adaptive-step-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adaptive step size
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2774,6 +2791,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Deterministic method guide">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adaptive-step-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adaptive step size
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3057,6 +3091,24 @@ NumPy does not select a different numerical method.</p>
 step uses linearly implicit Euler because no previous state exists yet. The
 other methods support the built-in adaptive controller, subject to the
 compiled-control-flow boundary described below.</p>
+<h3 id="adaptive-step-size">Adaptive step size<a class="headerlink" href="#adaptive-step-size" title="Permanent link">&para;</a></h3>
+<p>The adaptive controller keeps one step size for the whole run. Reaching an output
+time, forcing jump or impulse shortens only that step; the next one continues from
+the earlier proposal. Extra output times therefore add at most one short step each,
+without repeated rejections.</p>
+<p><code>AdaptiveConfig(dt_init=...)</code> sets the first step of the run. When it is <code>None</code>,
+<code>initial_step_size</code> estimates the first step from the tolerances and the first
+derivatives, using one extra right-hand-side evaluation. IMEX methods start from
+the first output interval instead, because their right-hand side omits the operator.</p>
+<p>An attempt that produces a non-finite state or error estimate is rejected and
+retried with a shorter step. If it stays non-finite until a step limit is reached,
+the run raises <code>NonFiniteStepError</code> with the time, step size and state components.
+A non-finite starting state or explicit first derivative raises it immediately.
+Tolerance failures keep their existing <code>RuntimeError</code> messages.
+If no positive representable clock increment fits within the proposed step, the
+run raises <code>RuntimeError</code> instead of integrating a duration that disagrees with
+the clock advance. A finite approach to a singularity can reach this limit
+before producing a non-finite state.</p>
 <p>The <a href="../linear-multistep-methods/">linear-multistep design note</a> records the
 coefficient/history contract, restart rules, and the current no-go decision on
 exposing BDF3 before variable-step and rejection semantics exist.</p>
