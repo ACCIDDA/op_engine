@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
 import pytest
@@ -56,8 +56,6 @@ def test_newton_config_rejects_invalid_values(
         NewtonConfig(**kwargs)  # type: ignore[arg-type]
 
 
-# Stage residual ``Y - b + h*k*Y*(1 + Y/s)`` for ``y' = -k*y*(1 + y/s)`` with
-# states spanning 1e7..1e-9, as in the SDIRK report of issue #357.
 # Stage residual ``Y - b + h*k*Y*(1 + Y/s)`` for ``y' = -k*y*(1 + y/s)`` with
 # states spanning 1e7..1e-9, as in the SDIRK report of issue #357.
 _SCALES = np.asarray([1e7, 1e3, 1.0, 1e-4, 1e-9])
@@ -142,10 +140,10 @@ def test_scaled_convergence_accepts_badly_scaled_root_at_roundoff(xp: Any) -> No
     assert float(scaled.diagnostics.scaled_residual_norm.item()) < 1e-6
 
 
-def test_scaled_early_exit_returns_first_iterate_within_relative_tolerance(
+def test_scaled_early_exit_updates_a_passing_guess_once(
     xp: Any,  # noqa: ANN401
 ) -> None:
-    """The weighted test bounds each component's relative stage error by rtol."""
+    """A guess within relative tolerance still receives one Newton update."""
     problem, predictor, root = _badly_scaled_stage(xp)
 
     result = DenseNewtonSolver(
@@ -153,13 +151,29 @@ def test_scaled_early_exit_returns_first_iterate_within_relative_tolerance(
     ).solve(problem, predictor)
 
     # The explicit predictor already satisfies |Y_i - root_i| <= 1e-8 |root_i|.
-    updates = 8 if _masks(xp) else 0
+    np.testing.assert_allclose(_host(predictor), root, rtol=1e-8, atol=0.0)
+    updates = 8 if _masks(xp) else 1
     assert bool(result.diagnostics.converged.item())
     assert result.diagnostics.iterations == updates
     assert result.diagnostics.residual_evaluations == updates + 1
     assert result.diagnostics.jacobian_evaluations == updates
-    np.testing.assert_array_equal(_host(result.value), _SCALES)
-    np.testing.assert_allclose(_host(result.value), root, rtol=1e-8, atol=0.0)
+    np.testing.assert_allclose(_host(result.value), root, rtol=1e-15, atol=0.0)
+
+
+def test_scaled_convergence_accepts_exact_zero_with_tiny_atol(xp: Any) -> None:  # noqa: ANN401
+    """An atol that underflows the state dtype does not make 0 / 0 residuals."""
+    zero = xp.asarray([0.0], dtype=xp.float32)
+
+    result = DenseNewtonSolver(NewtonConfig(convergence="scaled", atol=1e-46)).solve(
+        NonlinearProblem(
+            residual=lambda value: value,
+            jacobian=lambda value: xp.ones((1, 1), dtype=value.dtype),
+        ),
+        zero,
+    )
+
+    assert bool(result.diagnostics.converged.item())
+    assert float(result.value.item()) == 0.0
 
 
 def test_early_exit_stops_after_first_converged_update(xp: Any) -> None:  # noqa: ANN401
@@ -417,21 +431,23 @@ def test_early_exit_gradient_follows_selected_update(backend: str) -> None:
 
 
 def test_jax_masked_singular_update_keeps_gradient_finite() -> None:
-    """A converged guess at a singular Jacobian has the guess's zero derivative.
+    """Updates masked after convergence ignore a singular Jacobian.
 
-    ``x**2 - p`` at ``x0 = p = 0`` passes the test before any update, so the
-    selected iterate is the constant guess and its derivative is zero. The
-    default path instead applies updates through the singular Jacobian and is
-    non-finite in value and gradient. The eager Torch path stops before the
-    update, and the compiled Torch masked path is covered in test_torch_loop.
+    For ``x**2 * (2 - x) - p`` the first update from ``x0 = 1`` gives exactly
+    ``x1 = p``, with derivative one. At ``p = 0`` that is a root with a singular
+    Jacobian, so the default path's next update is non-finite in value and
+    gradient. The compiled Torch masked path is covered in test_torch_loop.
     """
     jax = pytest.importorskip("jax")
     jnp = pytest.importorskip("jax.numpy")
 
     def solve(parameter: Array, *, early_exit: bool) -> Array:
         result = DenseNewtonSolver(NewtonConfig(early_exit=early_exit)).solve(
-            _square_root_problem(jnp, parameter),
-            cast("Array", jnp.zeros(1, dtype=parameter.dtype)),
+            NonlinearProblem(
+                residual=lambda x: x * x * (2.0 - x) - parameter,
+                jacobian=lambda x: jnp.reshape(4.0 * x - 3.0 * x * x, (1, 1)),
+            ),
+            cast("Array", jnp.ones(1, dtype=parameter.dtype)),
         )
         return cast("Array", result.value[0])
 
@@ -442,8 +458,67 @@ def test_jax_masked_singular_update_keeps_gradient_finite() -> None:
     default = jax.value_and_grad(lambda value: solve(value, early_exit=False))
 
     assert float(value) == 0.0
-    assert float(gradient) == 0.0
+    assert float(gradient) == 1.0
     assert all(not np.isfinite(float(item)) for item in default(parameter))
+
+
+def test_early_exit_rejects_damped_dense_updates() -> None:
+    """One damped update would keep part of the guess's explicit derivative."""
+    config = NewtonConfig(damping=0.9, early_exit=True)
+    with pytest.raises(ValueError, match="requires damping=1"):
+        DenseNewtonSolver(config)
+    assert DenseNewtonSolver(NewtonConfig(damping=0.9)).config.damping == 0.9
+    assert NewtonKrylovConfig(damping=0.9).early_exit
+
+
+@pytest.mark.parametrize("backend", ["jax", "torch"])
+@pytest.mark.parametrize("convergence", ["residual", "scaled"])
+def test_early_exit_keeps_stiff_sdirk_gradients_implicit(
+    backend: str, convergence: Literal["residual", "scaled"]
+) -> None:
+    """Stages whose predictor already passes keep the L-stable derivative.
+
+    ``y' = -1000 * (y - theta)`` starts at its equilibrium, so every stage guess
+    passes. Ten unit steps forget ``y0`` and follow ``theta``: the derivatives
+    are one and zero, whereas differentiating the guesses gives about 1e53.
+    """
+    if backend == "jax":
+        jax = pytest.importorskip("jax")
+        xp = pytest.importorskip("jax.numpy")
+    else:
+        torch = pytest.importorskip("torch")
+        xp = torch
+
+    def final_state(inputs: Any) -> Any:  # noqa: ANN401
+        core = ModelCore(1, 1, np.linspace(0.0, 10.0, 11))
+        core.set_initial_state(xp.reshape(inputs[1], (1, 1)))
+        solver = DenseNewtonSolver(
+            NewtonConfig(rtol=1e-6, atol=1e-6, convergence=convergence, early_exit=True)
+        )
+        CoreSolver(core).run(
+            lambda _time, state: -1000.0 * (state - inputs[0]),
+            config=RunConfig(
+                method="sdirk2",
+                nonlinear=NonlinearMethodConfig(
+                    rhs_jacobian=lambda _time, state: xp.full(
+                        (1, 1), -1000.0, dtype=state.dtype
+                    ),
+                    solver=solver,
+                ),
+            ),
+        )
+        return core.get_current_state()[0, 0]
+
+    if backend == "jax":
+        inputs = xp.ones(2, dtype=xp.float32)
+        value, gradient = jax.value_and_grad(final_state)(inputs)
+    else:
+        inputs = torch.ones(2, dtype=torch.float32, requires_grad=True)
+        value = final_state(inputs)
+        (gradient,) = torch.autograd.grad(value, inputs)
+
+    np.testing.assert_allclose(_host(value), 1.0, rtol=1e-6)
+    np.testing.assert_allclose(_host(gradient), [1.0, 0.0], atol=1e-4)
 
 
 def test_fixed_sdirk2_scaled_newton_accepts_badly_scaled_stages(

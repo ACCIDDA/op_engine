@@ -46,7 +46,7 @@ def register_loop_adapter(namespace: str, adapter: LoopAdapter) -> None:
 
     Args:
         namespace: Namespace module name, such as ``"jax.numpy"``.
-        adapter: Backend's scan and optional checkpoint operations.
+        adapter: Backend's scan and optional checkpoint and update operations.
 
     Raises:
         TypeError: If the adapter has the wrong type.

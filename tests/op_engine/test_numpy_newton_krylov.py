@@ -367,13 +367,21 @@ def test_trajectory_and_sensitivity_match_independent_references() -> None:
     )
 
 
-def test_changed_inner_controls_invalidate_recorded_schedule() -> None:
+@pytest.mark.parametrize(
+    "changed",
+    [
+        NewtonKrylovConfig(
+            rtol=0, atol=1e-12, linear_options=LinearSolveOptions(rtol=1e-3)
+        ),
+        NewtonKrylovConfig(rtol=0, atol=1e-12, convergence="scaled"),
+    ],
+)
+def test_changed_inner_controls_invalidate_recorded_schedule(
+    changed: NewtonKrylovConfig,
+) -> None:
     """Frozen meshes retain the actual numerical solver settings in provenance."""
     _, _, schedule = _trajectory(eager=True, adaptive=True)
     assert schedule is not None
-    changed = NewtonKrylovConfig(
-        rtol=0, atol=1e-12, linear_options=LinearSolveOptions(rtol=1e-3)
-    )
     with pytest.raises(ValueError, match="nonlinear_signature mismatch"):
         _trajectory(eager=True, adaptive=True, schedule=schedule, newton=changed)
 

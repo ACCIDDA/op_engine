@@ -528,6 +528,8 @@ def _time_ramp_record(
     [
         ("euler", (0.0, 1.0), (2,)),
         ("implicit-euler", (0.0, 1.0), (2,)),
+        ("euler", (0.0, 1.0, 1.1, 2.1), (2, 0, 2)),
+        ("implicit-euler", (0.0, 1.0, 1.1, 2.1), (2, 0, 2)),
         ("trapezoidal", (0.0, 0.5, 1.0), (0, 0)),
     ],
 )
@@ -541,8 +543,10 @@ def test_live_adaptive_records_rejected_attempts(
     norm is ``50 h**2``. ``h=1`` gives 50 and the controller's ``fac_min``
     floor gives ``h=0.2``; that gives 2 and ``0.9 / sqrt(2)`` gives
     ``h=0.1273``, whose norm 0.81 is accepted. Each later proposal repeats
-    0.81, so only those two attempts are rejected. With the zero Jacobian,
-    linearised trapezoidal and its linearised implicit-Euler estimator both
+    0.81, so only those two attempts are rejected. Every output interval
+    restarts at ``dt_init``: an interval of 0.1 has norm 0.5 and accepts its
+    first attempt, while a unit interval repeats the two rejections. With the
+    zero Jacobian, linearised trapezoidal and its implicit-Euler estimator both
     reduce to ``y + h f(t_n)``, so the embedded error is exactly zero, each
     full-interval attempt is accepted and ``y(1) = 0.5 f(0.5) = 0.5``.
     NumPy implicit methods use the NumPy implicit driver; JAX and Torch use
@@ -583,6 +587,47 @@ def test_live_adaptive_records_rejected_attempts(
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("method", ["euler", "implicit-euler"])
+def test_rejections_after_accepted_steps_match_observed_attempts(
+    backend: str, method: str
+) -> None:
+    """A slope change inside an interval adds a later rejection to its count.
+
+    Each step-doubling attempt evaluates the RHS once at its own midpoint, and
+    a midpoint never coincides with an accepted step boundary here. Counting
+    those evaluations therefore observes the attempts independently.
+    """
+    with _precision(backend):
+        module = _module(backend)
+        times: list[float] = []
+
+        def rhs(time: float, state: Any) -> Any:  # noqa: ANN401
+            times.append(float(time))
+            return 2.0 * time + 40.0 * max(float(time) - 0.5, 0.0) + 0.0 * state
+
+        core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+        core.set_initial_state(module.zeros((1, 1), dtype=module.float64))
+        solver = CoreSolver(core)
+        solver.run(
+            rhs,
+            config=RunConfig(
+                method=method,
+                adaptive=True,
+                adaptive_cfg=AdaptiveConfig(rtol=0.0, atol=1e-2, dt_init=1.0),
+                jacobian=lambda _t, _y: module.zeros((1, 1), dtype=module.float64),
+            ),
+        )
+
+        schedule = solver.last_adaptive_schedule
+        assert schedule is not None
+        boundaries = np.concatenate(([0.0], np.cumsum(schedule.step_sizes[0])))
+        attempts = sum(np.min(np.abs(boundaries - time)) > 1e-9 for time in times)
+        assert schedule.attempted_steps == (attempts,)
+        # The first two attempts are rejected at t=0, the third after t=1/2.
+        assert schedule.rejected_attempts == (3,)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_sdirk_adaptive_counts_match_rejected_attempt_diagnostics(
     backend: str,
 ) -> None:
@@ -596,7 +641,7 @@ def test_sdirk_adaptive_counts_match_rejected_attempt_diagnostics(
 
     with _precision(backend):
         module = _module(backend)
-        core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+        core = ModelCore(1, 1, np.asarray([0.0, 1.0, 1.1, 2.1]))
         core.set_initial_state(module.ones((1, 1), dtype=module.float64))
         solver = CoreSolver(core)
         config = RunConfig(
@@ -617,6 +662,12 @@ def test_sdirk_adaptive_counts_match_rejected_attempt_diagnostics(
         accepted = _host(diagnostics.step_accepted).astype(bool)
         schedule = solver.last_adaptive_schedule
         assert schedule is not None
-        assert schedule.rejected_attempts == (int(np.count_nonzero(~accepted)),)
+        assert schedule.rejected_attempts is not None
+        # Every interval's attempts end with its last accepted step.
+        ends = np.flatnonzero(accepted)[
+            np.cumsum([len(steps) for steps in schedule.step_sizes]) - 1
+        ]
+        attempts = np.diff(np.concatenate(([-1], ends)))
+        assert ends[-1] == accepted.size - 1
+        assert schedule.attempted_steps == tuple(attempts)
         assert schedule.rejected_attempts[0] > 0
-        assert schedule.attempted_steps == (accepted.size,)

@@ -251,8 +251,9 @@ def _scan_output_rows(
     The first step runs outside the scan so an FSAL cache has an array
     structure. With ``adapter.update`` the carry holds one row per output and
     every step overwrites its output interval's row, so the interval's last
-    step remains. Memory and per-step work then depend on the save grid, not
-    on the number of internal steps. Other adapters stack and gather steps.
+    step remains. State-sized forward storage then depends on the save grid;
+    the time, size and slot inputs stay O(N). Other adapters stack and gather
+    steps.
 
     Returns:
         Trajectory with the initial state followed by one row per output.

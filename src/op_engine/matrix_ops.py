@@ -322,6 +322,7 @@ def _cell_spacings(
 def _require_uniform_periodic(
     spacings: NDArray[np.float64],
     *,
+    grid: ArrayLike | None,
     operator: str,
 ) -> None:
     """Reject periodic geometry whose wrap spacing is undetermined.
@@ -329,7 +330,11 @@ def _require_uniform_periodic(
     Raises:
         ValueError: If the center spacings are not uniform.
     """
-    if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=1e-12):
+    # Differencing rounds in proportion to coordinate magnitude, not spacing. The
+    # allowance also covers coordinates stored to about 12 significant digits.
+    magnitude = 0.0 if grid is None else float(np.max(np.abs(np.asarray(grid))))
+    rounding = 1e-12 * magnitude
+    if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=rounding):
         msg = (
             f"periodic {operator} on a non-uniform grid requires an explicit "
             "wrap spacing, which grid coordinates do not define."
@@ -422,7 +427,7 @@ def build_advection_matrix(  # noqa: PLR0913, PLR0914
         )
         raise ValueError(msg)
     if bc_normalized == "periodic":
-        _require_uniform_periodic(spacings, operator="advection")
+        _require_uniform_periodic(spacings, grid=grid, operator="advection")
 
     namespace_source: object = reference if reference is not None else velocity
     try:
@@ -522,7 +527,7 @@ def _diffusion_diagonals(
     upper = np.zeros(n - 1, dtype=dtype_obj)
 
     if bc_normalized == "periodic":
-        _require_uniform_periodic(spacings, operator="diffusion")
+        _require_uniform_periodic(spacings, grid=grid, operator="diffusion")
         inverse_square = 1.0 / float(spacings[0] ** 2)
         lower.fill(inverse_square)
         main.fill(-2.0 * inverse_square)

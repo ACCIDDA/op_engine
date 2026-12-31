@@ -196,7 +196,8 @@ def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> 
     else:
         assert counts is not None
         assert len(counts) == len(times) - 1
-        assert all(isinstance(count, int) and count >= 0 for count in counts)
+        # Each interval first tries a 0.5 step, far above the tolerance.
+        assert all(isinstance(count, int) and count > 0 for count in counts)
         assert schedule.attempted_steps == tuple(
             len(steps) + count
             for steps, count in zip(schedule.step_sizes, counts, strict=True)

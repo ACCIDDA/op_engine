@@ -57,6 +57,8 @@ from op_engine.matrix_ops import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from numpy.typing import NDArray
 
     FloatArray = NDArray[np.floating]
@@ -262,6 +264,26 @@ def test_nonuniform_advection_divides_by_receiving_cell_width(
     observed = build_advection_matrix(3, None, velocity, grid=[0.0, 1.0, 3.0])
 
     np.testing.assert_allclose(observed, expected, rtol=0.0, atol=1e-15)
+
+
+def test_two_cell_grid_uses_its_single_spacing() -> None:
+    """With two centers both cells have the one available spacing as width."""
+    observed = build_advection_matrix(2, None, 3.0, grid=[1.0, 1.5])
+
+    np.testing.assert_array_equal(observed, [[-6.0, 0.0], [6.0, -6.0]])
+
+
+@pytest.mark.parametrize("builder", [build_advection_matrix, build_diffusion_matrix])
+def test_periodic_uniformity_tolerates_rounding_but_not_tiny_nonuniformity(
+    builder: Callable[..., object],
+) -> None:
+    """Uniformity is judged relative to the grid's own scale."""
+    offset_grid = 1000.0 + np.arange(50) * 1e-4
+    builder(50, None, 1.0, grid=offset_grid, bc="periodic")
+    stored_grid = np.round(np.arange(301) / 300, 12)
+    builder(301, None, 1.0, grid=stored_grid, bc="periodic")
+    with pytest.raises(ValueError, match="explicit wrap spacing"):
+        builder(3, None, 1.0, grid=[0.0, 1e-13, 3e-13], bc="periodic")
 
 
 @pytest.mark.parametrize("velocity", [-1.75, 1.75])

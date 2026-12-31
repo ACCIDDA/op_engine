@@ -14,8 +14,10 @@ unchanged.
 - Accept strictly increasing cell centers in `build_advection_matrix` through
   `dx=None, grid=...`, as `build_diffusion_matrix` already does. Upwind flux
   differences are divided by each cell's inferred width, so the width-weighted
-  total is conserved. Uniform `dx` operators are unchanged; periodic
-  non-uniform grids are rejected.
+  total is conserved. Uniform `dx` operators are unchanged, except that a NumPy
+  float64 scalar `dx` no longer promotes a float32 result; periodic non-uniform
+  grids are rejected. Both builders now judge grid uniformity relative to the
+  coordinate scale, so very finely spaced non-uniform grids are recognized.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).
@@ -36,7 +38,9 @@ unchanged.
   `NewtonConfig(convergence="scaled")`, which accepts
   `rms(r_i / (atol + rtol * |x_i|)) <= 1`. It avoids reporting roundoff-limited
   stages of badly scaled states as nonconvergent. Add keyword-only
-  `NewtonConfig(early_exit=True)`, which returns the first converged iterate.
+  `NewtonConfig(early_exit=True)`, which returns the first converged update; at
+  least one update is always applied, and the dense solver rejects damping with
+  it, so stiff SDIRK gradients stay implicit.
   Eager NumPy/Torch/CuPy stop and report the work actually performed; JAX and
   Torch with a registered compiled loop adapter keep the full trip and mask
   later updates with a finite identity solve. `NewtonKrylovSolver` inherits the
@@ -45,11 +49,11 @@ unchanged.
   unchanged. SDIRK Newton provenance names only non-default controls, so
   default-configured schedules recorded earlier still replay. Qualification
   runs the new dense Newton tests on NumPy, JAX and CPU Torch (#357).
-- Keep only requested output rows in JAX fixed-step scans. `LoopAdapter` gains an
+- Keep only requested output rows in `CoreSolver` JAX fixed-step scans. `LoopAdapter` gains an
   optional functional `update(buffer, index, value)`; with it the scan carries a
   save-grid buffer instead of stacking every internal step, so state-sized forward
-  memory no longer grows with the step count. Values and gradients are bitwise
-  unchanged; adapters without `update`, including the Torch compiled adapter,
+  memory no longer grows with the step count. Values are bitwise
+  unchanged and derivatives agree to floating-point roundoff; adapters without `update`, including the Torch compiled adapter,
   keep the stacked path (#362).
 
 ## [0.10.2] - 2026-12-12
