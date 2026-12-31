@@ -57,6 +57,8 @@ from op_engine.matrix_ops import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from numpy.typing import NDArray
 
     FloatArray = NDArray[np.floating]
@@ -227,6 +229,117 @@ def test_advection_velocity_is_jittable_and_differentiable() -> None:
     assert gradient == pytest.approx(2.0 * float(value) / float(velocity), rel=1e-6)
 
 
+def _control_volumes(grid: NDArray[np.floating]) -> NDArray[np.floating]:
+    """Widths between midpoint faces, with end faces mirrored about end centers.
+
+    Returns:
+        One positive cell width per center.
+    """
+    interior = 0.5 * (grid[:-1] + grid[1:])
+    first = 2.0 * grid[0] - interior[0]
+    last = 2.0 * grid[-1] - interior[-1]
+    return np.diff(np.concatenate(([first], interior, [last])))
+
+
+@pytest.mark.parametrize(
+    ("velocity", "expected"),
+    [
+        pytest.param(
+            2.0,
+            [[-2.0, 0.0, 0.0], [4.0 / 3.0, -4.0 / 3.0, 0.0], [0.0, 1.0, -1.0]],
+            id="positive",
+        ),
+        pytest.param(
+            -2.0,
+            [[-2.0, 2.0, 0.0], [0.0, -4.0 / 3.0, 4.0 / 3.0], [0.0, 0.0, -1.0]],
+            id="negative",
+        ),
+    ],
+)
+def test_nonuniform_advection_divides_by_receiving_cell_width(
+    velocity: float,
+    expected: list[list[float]],
+) -> None:
+    """Centers 0, 1, 3 have cell widths 1, 3/2, 2 in both flow directions."""
+    observed = build_advection_matrix(3, None, velocity, grid=[0.0, 1.0, 3.0])
+
+    np.testing.assert_allclose(observed, expected, rtol=0.0, atol=1e-15)
+
+
+def test_two_cell_grid_uses_its_single_spacing() -> None:
+    """With two centers both cells have the one available spacing as width."""
+    observed = build_advection_matrix(2, None, 3.0, grid=[1.0, 1.5])
+
+    np.testing.assert_array_equal(observed, [[-6.0, 0.0], [6.0, -6.0]])
+
+
+@pytest.mark.parametrize("builder", [build_advection_matrix, build_diffusion_matrix])
+def test_periodic_uniformity_tolerates_rounding_but_not_tiny_nonuniformity(
+    builder: Callable[..., object],
+) -> None:
+    """Uniformity is judged relative to the grid's own scale."""
+    offset_grid = 1000.0 + np.arange(50) * 1e-4
+    builder(50, None, 1.0, grid=offset_grid, bc="periodic")
+    stored_grid = np.round(np.arange(301) / 300, 12)
+    builder(301, None, 1.0, grid=stored_grid, bc="periodic")
+    with pytest.raises(ValueError, match="explicit wrap spacing"):
+        builder(3, None, 1.0, grid=[0.0, 1e-13, 3e-13], bc="periodic")
+
+
+@pytest.mark.parametrize("velocity", [-1.75, 1.75])
+def test_nonuniform_advection_changes_mass_only_by_outflow(velocity: float) -> None:
+    """Width-weighted mass is conserved except for flux leaving the domain."""
+    grid = np.asarray([0.0, 0.1, 0.25, 1.0, 4.0, 4.5])
+    widths = _control_volumes(grid)
+    outflow = np.zeros(grid.size)
+    outflow[-1 if velocity > 0.0 else 0] = -abs(velocity)
+
+    absorbing = build_advection_matrix(6, None, velocity, grid=grid)
+    reflecting = build_advection_matrix(6, None, velocity, grid=grid, bc="reflecting")
+
+    np.testing.assert_allclose(widths @ absorbing, outflow, atol=1e-14)
+    np.testing.assert_allclose(widths @ reflecting, np.zeros(6), atol=1e-14)
+
+
+@pytest.mark.parametrize("bc", ["absorbing", "reflecting", "periodic"])
+def test_explicit_uniform_grid_matches_dx_advection(bc: str) -> None:
+    """Passing uniform center coordinates recovers the dx operator."""
+    grid = np.arange(5, dtype=np.float64) * 0.25
+
+    observed = build_advection_matrix(5, None, 0.3, grid=grid, bc=bc)
+    expected = build_advection_matrix(5, 0.25, 0.3, bc=bc)
+
+    np.testing.assert_array_equal(observed, expected)
+
+
+def test_nonuniform_advection_age_profile_is_first_order_across_bands() -> None:
+    """Steady aging with mortality converges despite abrupt spacing changes.
+
+    With unit influx at age zero and constant mortality, the McKendrick--von
+    Foerster equation has the stationary density ``exp(-mortality * age)``.
+    """
+    mortality = 0.05
+    errors: list[float] = []
+    for refinement in (1, 2, 4):
+        bands = (
+            np.linspace(0.0, 1.0, 52 * refinement + 1),
+            np.linspace(1.0, 5.0, 16 * refinement + 1)[1:],
+            np.linspace(5.0, 65.0, 9 * refinement + 1)[1:],
+            np.linspace(65.0, 100.0, 3 * refinement + 1)[1:],
+        )
+        ages = np.concatenate(bands)
+        widths = _control_volumes(ages)
+        aging = np.asarray(build_advection_matrix(ages.size, None, 1.0, grid=ages))
+        influx = np.zeros(ages.size)
+        influx[0] = 1.0 / widths[0]
+        density = np.linalg.solve(mortality * np.eye(ages.size) - aging, influx)
+        errors.append(float(widths @ np.abs(density - np.exp(-mortality * ages))))
+        assert np.all(density > 0.0)
+
+    ratios = np.asarray(errors[:-1]) / np.asarray(errors[1:])
+    assert np.all((ratios > 1.8) & (ratios < 2.2))
+
+
 def test_advection_rejects_invalid_structural_inputs() -> None:
     """Grid, boundary, velocity shape, and eager finiteness are validated."""
     with pytest.raises(ValueError, match="grid size must be at least 2"):
@@ -239,6 +352,18 @@ def test_advection_rejects_invalid_structural_inputs() -> None:
         build_advection_matrix(2, 1.0, np.ones(2))
     with pytest.raises(ValueError, match="velocity must be finite"):
         build_advection_matrix(2, 1.0, np.inf)
+    with pytest.raises(ValueError, match="dx must be finite and positive"):
+        build_advection_matrix(3, None, 1.0)
+    with pytest.raises(ValueError, match="advection accepts either dx or grid"):
+        build_advection_matrix(3, 1.0, 1.0, grid=[0.0, 1.0, 2.0])
+    with pytest.raises(ValueError, match="advection grid must have shape"):
+        build_advection_matrix(3, None, 1.0, grid=[0.0, 1.0])
+    with pytest.raises(ValueError, match="advection grid coordinates must be finite"):
+        build_advection_matrix(3, None, 1.0, grid=[0.0, np.nan, 1.0])
+    with pytest.raises(ValueError, match="strictly increasing"):
+        build_advection_matrix(3, None, 1.0, grid=[0.0, 1.0, 0.5])
+    with pytest.raises(ValueError, match="periodic advection on a non-uniform"):
+        build_advection_matrix(3, None, 1.0, grid=[0.0, 0.5, 1.5], bc="periodic")
 
 
 # -------------------------------------------------------------------

@@ -605,9 +605,12 @@ estimator and the partitions it covers; see
 [replay provenance](replay-provenance.md).
 
 For a non-uniform axis, pass strictly increasing cell-center coordinates and
-set `dx=None`:
+set `dx=None`. Both finite-volume builders accept this geometry, for example
+diffusion or unit-velocity aging on a grid that coarsens along its axis:
 
 ```python
+from op_engine import build_advection_matrix
+
 centers = np.asarray([0.0, 0.08, 0.21, 0.5, 1.0])
 operator = build_diffusion_matrix(
     centers.size,
@@ -616,12 +619,46 @@ operator = build_diffusion_matrix(
     grid=centers,
     bc="neumann",
 )
+aging = build_advection_matrix(centers.size, None, 1.0, grid=centers)
+
+spacings = np.diff(centers)
+interior = 0.5 * (spacings[:-1] + spacings[1:])
+widths = np.concatenate((spacings[:1], interior, spacings[-1:]))
+np.testing.assert_allclose(widths @ operator, 0.0, atol=1e-12)
+np.testing.assert_allclose(widths @ aging, [0.0, 0.0, 0.0, 0.0, -1.0], atol=1e-12)
 ```
 
-The no-flux operator is conservative and self-adjoint under the inferred
-cell-volume weights. It is generally not symmetric in the unweighted Euclidean
-inner product. Periodic non-uniform grids need an explicit wrap spacing, which
-cannot be inferred from center coordinates alone, and are rejected.
+The no-flux diffusion operator is conservative and self-adjoint under the
+inferred cell-volume weights. It is generally not symmetric in the unweighted
+Euclidean inner product. Periodic non-uniform grids need an explicit wrap
+spacing, which cannot be inferred from center coordinates alone, and both
+builders reject them.
+
+For first-order upwind advection, each cell's flux difference is divided by its
+own width, so `widths @ y` changes only by the flux through the downstream
+face. Three points matter when building a model on this operator:
+
+- **States are densities.** `y` is an amount per unit coordinate. Divide
+  per-cell counts by `widths` before applying the operator. On a uniform grid
+  the distinction is only a constant factor, so it is easy to miss there.
+- **Boundary influx is divided by the first width.** A birth rate `B` enters as
+  `dy[0]/dt += B / widths[0]`; the operator itself supplies zero inflow.
+- **End cells differ from trapezoidal weights.** The outer faces lie half a
+  spacing beyond the first and last centers, so `widths` gives each end cell its
+  full adjacent spacing. Trapezoidal quadrature over the centers gives it half;
+  op_system's `integrate_over` and default `apply_along` use trapezoidal weights.
+  The operator conserves `widths @ y`, which exceeds the trapezoidal total by
+  half the mass in each end cell. That can be several percent or more when the
+  last cell is wide. Use `widths` explicitly for totals and force-of-infection
+  denominators that must match the transported population, or keep the end
+  cells narrow. For op_system observables, declare `widths` as the axis
+  measure,
+  `measure: {kind: cell, weights: [...]}`.
+
+The scheme is first-order accurate, including across abrupt spacing changes,
+and is numerically diffusive on coarse cells. An explicit Euler step keeps
+transport non-negative when `abs(velocity) * dt <= widths.min()`; the finest
+cells set this limit. An implicit Euler treatment has no such limit.
 
 Use `generate_adaptive_grid` to create a curvature-weighted point grid from a
 vectorized profile callable:

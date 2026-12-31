@@ -229,34 +229,20 @@ def _axis_coordinates(
     return coordinates
 
 
-def _uniform_axis_spacing(
-    axis: str,
-    *,
-    axis_coords: Mapping[str, object],
-    size: int,
-) -> float:
-    """Return the positive spacing of one static uniform coordinate axis."""
-    coordinates = _axis_coordinates(axis, axis_coords=axis_coords, size=size)
-    spacings = np.diff(coordinates)
-    if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=1e-12):
-        msg = (
-            f"Operator axis {axis!r} must be uniformly spaced; "
-            "non-uniform grids are not yet supported for this operator."
-        )
-        raise ValueError(msg)
-    return float(spacings[0])
-
-
-def _diffusion_axis_geometry(
+def _axis_geometry(
     axis: str,
     *,
     axis_coords: Mapping[str, object],
     size: int,
 ) -> tuple[float | None, NDArray[np.float64] | None]:
-    """Return uniform spacing or explicit centers for a diffusion axis."""
+    """Return uniform spacing or explicit centers for one coordinate axis."""
     coordinates = _axis_coordinates(axis, axis_coords=axis_coords, size=size)
     spacings = np.diff(coordinates)
-    if np.allclose(spacings, spacings[0], rtol=1e-10, atol=1e-12):
+    # Differencing rounds in proportion to coordinate magnitude, not spacing. The
+    # allowance also covers coordinates stored to about 12 significant digits.
+    magnitude = float(np.max(np.abs(coordinates)))
+    rounding = 1e-12 * magnitude
+    if np.allclose(spacings, spacings[0], rtol=1e-10, atol=rounding):
         return float(spacings[0]), None
     return None, coordinates
 
@@ -494,7 +480,7 @@ def _lift_axis_operator(  # noqa: PLR0912, PLR0913, PLR0914, PLR0915
             field="advection velocity",
         )
         velocity *= _advection_direction_sign(descriptor)
-        dx = _uniform_axis_spacing(
+        dx, grid = _axis_geometry(
             descriptor.axis,
             axis_coords=axis_coords,
             size=len(labels),
@@ -503,6 +489,7 @@ def _lift_axis_operator(  # noqa: PLR0912, PLR0913, PLR0914, PLR0915
             len(labels),
             dx,
             velocity,
+            grid=grid,
             bc=descriptor.bc or "absorbing",
         )
         row_source_operator = np.asarray(column_operator).T
@@ -512,14 +499,14 @@ def _lift_axis_operator(  # noqa: PLR0912, PLR0913, PLR0914, PLR0915
             params=params,
             field="diffusion rate",
         )
-        diffusion_dx, grid = _diffusion_axis_geometry(
+        dx, grid = _axis_geometry(
             descriptor.axis,
             axis_coords=axis_coords,
             size=len(labels),
         )
         column_operator = build_diffusion_matrix(
             len(labels),
-            diffusion_dx,
+            dx,
             coefficient,
             grid=grid,
             bc=descriptor.bc or "neumann",
@@ -758,7 +745,7 @@ def _lift_axis_operator_array(  # noqa: PLR0912, PLR0913, PLR0914, PLR0915
             "Array",
             xp.multiply(velocity, _advection_direction_sign(descriptor)),
         )
-        dx = _uniform_axis_spacing(
+        dx, grid = _axis_geometry(
             descriptor.axis,
             axis_coords=axis_coords,
             size=len(labels),
@@ -767,6 +754,7 @@ def _lift_axis_operator_array(  # noqa: PLR0912, PLR0913, PLR0914, PLR0915
             len(labels),
             dx,
             velocity,
+            grid=grid,
             bc=descriptor.bc or "absorbing",
             reference=reference,
         )
@@ -779,14 +767,14 @@ def _lift_axis_operator_array(  # noqa: PLR0912, PLR0913, PLR0914, PLR0915
             xp=xp,
             dtype=reference.dtype,
         )
-        diffusion_dx, grid = _diffusion_axis_geometry(
+        dx, grid = _axis_geometry(
             descriptor.axis,
             axis_coords=axis_coords,
             size=len(labels),
         )
         column_operator = build_diffusion_matrix(
             len(labels),
-            diffusion_dx,
+            dx,
             coefficient,
             grid=grid,
             bc=descriptor.bc or "neumann",
