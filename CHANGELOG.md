@@ -5,6 +5,8 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Use a consistently weighted Armijo merit function for opt-in scaled Newton--Krylov convergence, freezing component scales at each current iterate. Candidate-based convergence and raw residual diagnostics are unchanged. Scaled-mode replay signatures distinguish the new globalization rule; rediscover older scaled schedules. Default residual-mode signatures and acceptance are unchanged (#371).
+
 - Qualify the Diffrax adapter against released op_system 0.13.0 and update its
   install instructions (#348).
 

@@ -76,6 +76,8 @@ class NewtonKrylovConfig(NewtonConfig):
     not an exact unroll count; ``early_exit`` is therefore always true. The
     outer gate is ``atol + rtol * initial_rms``, or the inherited opt-in
     ``convergence="scaled"`` test ``rms(r_i / (atol + rtol * |x_i|)) <= 1``.
+    In scaled mode, Armijo uses these same component scales, frozen at the
+    current iterate throughout each line search. Residual mode keeps raw RMS.
     Inner options independently use the checked linear solver's L2 gate
     ``max(atol, rtol * ||rhs||)`` and its documented iteration budget.
 
@@ -281,7 +283,7 @@ class NewtonKrylovSolver:
         iterate: NDArray[np.floating],
         direction: NDArray[np.floating],
         *,
-        norm: float,
+        residual: NDArray[np.floating],
         tolerance: float,
         work: _Work,
     ) -> tuple[NDArray[np.floating], NDArray[np.floating]] | None:
@@ -290,6 +292,12 @@ class NewtonKrylovSolver:
         Returns:
             Accepted iterate/residual pair, or None after exhausting the budget.
         """
+        scale = (
+            self.config.atol + self.config.rtol * np.abs(iterate.astype(np.float64))
+            if self.config.convergence == "scaled"
+            else None
+        )
+        norm = _rms(residual if scale is None else residual / scale)
         step = self.config.damping
         for trial in range(self.config.max_backtracks + 1):
             with np.errstate(over="ignore", invalid="ignore"):
@@ -297,10 +305,12 @@ class NewtonKrylovSolver:
             candidate.flags.writeable = False
             if np.isfinite(candidate).all():
                 residual = self._residual(problem, candidate, work)
-                candidate_norm = _rms(residual)
-                if np.isfinite(candidate_norm) and (
-                    self._passes(residual, candidate, tolerance)
-                    or candidate_norm <= (1.0 - self.config.armijo * step) * norm
+                if self._passes(residual, candidate, tolerance):
+                    return candidate, residual
+                candidate_norm = _rms(residual if scale is None else residual / scale)
+                if (
+                    np.isfinite(candidate_norm)
+                    and candidate_norm <= (1.0 - self.config.armijo * step) * norm
                 ):
                     return candidate, residual
             if trial < self.config.max_backtracks:
@@ -357,7 +367,12 @@ class NewtonKrylovSolver:
                 termination = NewtonKrylovTermination.LINEAR_FAILURE
                 break
             trial = self._trial(
-                problem, iterate, direction, norm=norm, tolerance=tolerance, work=work
+                problem,
+                iterate,
+                direction,
+                residual=residual,
+                tolerance=tolerance,
+                work=work,
             )
             if trial is None:
                 termination = NewtonKrylovTermination.LINE_SEARCH_FAILURE

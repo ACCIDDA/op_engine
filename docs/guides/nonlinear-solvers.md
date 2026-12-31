@@ -169,7 +169,11 @@ require_converged(result)
 
 The outer convergence test uses residual RMS and the initial residual scale:
 `rms <= atol + rtol * initial_rms`, or the inherited opt-in scaled test above.
-Armijo backtracking still measures unweighted residual RMS. `max_iterations` limits **applied** updates;
+Armijo uses unweighted residual RMS in the default residual mode. With
+`convergence="scaled"`, both current and trial residuals use component scales
+`atol + rtol * abs(x_current)` frozen for that line search. Candidate-based
+outer convergence and final scaled diagnostics still use the candidate's own
+scales. Raw residual diagnostics remain unweighted. `max_iterations` limits **applied** updates;
 an initially converged guess performs none. `linear_options` independently
 controls the inner original-residual L2 test,
 `||rhs - A*delta|| <= max(atol, rtol * ||rhs||)`, and its iteration budget.
@@ -179,7 +183,8 @@ scales; a passing residual gate alone does not certify solution accuracy.
 
 Every checked Newton direction starts with the configured `damping`. Bounded
 backtracking multiplies it by `backtrack_factor` until a finite trial reaches
-the outer gate or reduces RMS by the Armijo fraction `armijo * step_length`.
+the outer gate or reduces the selected merit RMS by the Armijo fraction
+`armijo * step_length`.
 `max_backtracks` counts reductions after the first trial. Exhaustion preserves
 the last accepted iterate and reports nonconvergence. Callback exceptions and
 invalid shapes/dtypes/namespaces propagate as fatal errors.
@@ -422,3 +427,8 @@ transformed function, then call `diagnostics.require_converged()` outside the
 trace. A `NonlinearIntegrationConvergenceError` means the replayed state and
 derivatives must be discarded. A valid replay remains differentiable through
 the fixed Newton iterations with JAX.
+
+Scaled Newton--Krylov replay signatures now record the frozen-scale merit
+contract. Schedules recorded with the earlier unweighted scaled-mode line
+search are refused; rediscover them with the current solver. Default
+residual-mode signatures and acceptance rules are unchanged.
