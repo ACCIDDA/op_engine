@@ -176,7 +176,7 @@ def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> 
     )
     times = np.asarray([0.0, 0.5, 1.0])
 
-    schedule = engine.run_adaptive(
+    solution = engine.run_adaptive(
         system,
         times,
         {},
@@ -185,7 +185,16 @@ def test_adaptive_discovery_rejected_attempt_counts_by_backend(backend: str) -> 
             "rate": ParameterValue(rate, ResolvedShape()),
         },
         model_state=system.model_state(axes),
-    ).schedule.step_schedule
+    )
+    trajectory = solution.trajectory
+    assert trajectory.dtype == initial.dtype
+    decay = np.exp(-0.1 * times)
+    np.testing.assert_allclose(
+        _host(trajectory, backend),
+        np.stack((times, decay, 2.0 * decay), axis=1),
+        rtol=1e-5,
+    )
+    schedule = solution.schedule.step_schedule
 
     counts = schedule.rejected_attempts
     if backend == "jax":
