@@ -285,11 +285,64 @@ _SPARSE_ECOSYSTEM_ERROR = (
 # =============================================================================
 
 
-def build_advection_matrix(
+def _cell_spacings(
     n: int,
-    dx: float,
+    dx: float | None,
+    *,
+    grid: ArrayLike | None,
+    operator: str,
+) -> NDArray[np.float64]:
+    """Return the validated ``n - 1`` center spacings of a static 1D geometry.
+
+    Raises:
+        ValueError: If neither or both geometries are given, or one is invalid.
+    """
+    if grid is None:
+        if dx is None or not np.isfinite(dx) or dx <= 0.0:
+            msg = f"{operator} dx must be finite and positive; got {dx}."
+            raise ValueError(msg)
+        return np.full(n - 1, dx, dtype=np.float64)
+    if dx is not None:
+        msg = f"{operator} accepts either dx or grid, not both."
+        raise ValueError(msg)
+    coordinates = np.asarray(grid, dtype=np.float64)
+    if coordinates.shape != (n,):
+        msg = f"{operator} grid must have shape {(n,)}; got {coordinates.shape}."
+        raise ValueError(msg)
+    if not np.isfinite(coordinates).all():
+        msg = f"{operator} grid coordinates must be finite."
+        raise ValueError(msg)
+    spacings = np.diff(coordinates)
+    if not np.all(spacings > 0.0):
+        msg = f"{operator} grid coordinates must be strictly increasing."
+        raise ValueError(msg)
+    return spacings
+
+
+def _require_uniform_periodic(
+    spacings: NDArray[np.float64],
+    *,
+    operator: str,
+) -> None:
+    """Reject periodic geometry whose wrap spacing is undetermined.
+
+    Raises:
+        ValueError: If the center spacings are not uniform.
+    """
+    if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=1e-12):
+        msg = (
+            f"periodic {operator} on a non-uniform grid requires an explicit "
+            "wrap spacing, which grid coordinates do not define."
+        )
+        raise ValueError(msg)
+
+
+def build_advection_matrix(  # noqa: PLR0913, PLR0914
+    n: int,
+    dx: float | None,
     velocity: float | Array,
     *,
+    grid: ArrayLike | None = None,
     bc: str = "absorbing",
     reference: Array | None = None,
 ) -> Array:
@@ -301,21 +354,39 @@ def build_advection_matrix(
     an Array-API scalar, so its value stays dynamic under transformations such
     as JAX ``jit`` and ``grad``.
 
+    Supply either a uniform cell width with ``dx`` or strictly increasing
+    cell-center coordinates with ``grid``. On a non-uniform grid, each cell's
+    flux difference is divided by its Voronoi-cell width ``w``: half the sum of
+    the two adjacent spacings for interior cells, and the one adjacent spacing
+    for the first and last cells, whose outer faces are inferred one
+    half-spacing beyond their centers. These are the widths used by
+    :func:`build_diffusion_matrix`.
+
+    ``y`` holds cell-average densities per unit coordinate, so ``sum(w * y)``
+    is the transported total. It is conserved for ``reflecting`` and
+    ``periodic`` boundaries, and changes only by the downstream outflow for
+    ``absorbing``. Values that are already per-cell amounts must be divided by
+    ``w`` first.
+
     Boundary modes are:
 
     - ``absorbing``: zero inflow at the upstream boundary and free outflow at
       the downstream boundary;
     - ``reflecting``: zero flux through the downstream boundary;
-    - ``periodic``: downstream outflow wraps to the upstream boundary.
+    - ``periodic``: downstream outflow wraps to the upstream boundary. A grid
+      passed explicitly must be uniform because its coordinates do not
+      determine wrap spacing.
 
     The namespace comes from ``reference`` when provided, then from ``velocity``;
     plain numeric velocities use NumPy. Grid geometry and the boundary mode are
     static structural inputs.
 
     Args:
-        n: Number of uniformly spaced finite-volume cells.
-        dx: Positive cell width.
+        n: Number of finite-volume cells.
+        dx: Positive uniform cell width, or ``None`` when ``grid`` is supplied.
         velocity: Signed scalar transport velocity.
+        grid: Optional strictly increasing cell-center coordinates of shape
+            ``(n,)``. Exactly one of ``dx`` and ``grid`` must be supplied.
         bc: Boundary mode: ``"absorbing"``, ``"reflecting"``, or ``"periodic"``.
         reference: Optional array whose namespace and floating dtype control the
             result.
@@ -326,13 +397,22 @@ def build_advection_matrix(
     Raises:
         ValueError: If the grid, velocity shape/value, or boundary mode is
             invalid.
+
+    Examples:
+        Unit-velocity aging on a grid that coarsens with age. The no-outflow
+        operator conserves the width-weighted total.
+
+        >>> import numpy as np
+        >>> ages = np.asarray([0.0, 1.0, 3.0])
+        >>> aging = build_advection_matrix(3, None, 1.0, grid=ages, bc="reflecting")
+        >>> widths = np.asarray([1.0, 1.5, 2.0])
+        >>> bool(np.allclose(widths @ aging, 0.0))
+        True
     """
     if n < 2:
         msg = f"advection grid size must be at least 2; got {n}."
         raise ValueError(msg)
-    if not np.isfinite(dx) or dx <= 0.0:
-        msg = f"advection dx must be finite and positive; got {dx}."
-        raise ValueError(msg)
+    spacings = _cell_spacings(n, dx, grid=grid, operator="advection")
 
     bc_normalized = str(bc).strip().lower()
     if bc_normalized not in {"absorbing", "reflecting", "periodic"}:
@@ -341,6 +421,8 @@ def build_advection_matrix(
             "or periodic."
         )
         raise ValueError(msg)
+    if bc_normalized == "periodic":
+        _require_uniform_periodic(spacings, operator="advection")
 
     namespace_source: object = reference if reference is not None else velocity
     try:
@@ -383,11 +465,23 @@ def build_advection_matrix(
         positive_array,
         negative_array,
     )
-    speed = xp.divide(xp.abs(velocity_array), dx)
-    return cast("Array", xp.multiply(stencil, speed))
+    if grid is None or bc_normalized == "periodic":
+        rate = xp.divide(xp.abs(velocity_array), float(spacings[0]))
+    else:
+        # Row i is the flux difference of cell i, so it carries that cell's width.
+        widths = np.concatenate((
+            spacings[:1],
+            0.5 * (spacings[:-1] + spacings[1:]),
+            spacings[-1:],
+        ))
+        rate = xp.divide(
+            xp.abs(velocity_array),
+            xp.asarray(widths[:, np.newaxis], dtype=dtype),
+        )
+    return cast("Array", xp.multiply(stencil, rate))
 
 
-def _diffusion_diagonals(  # noqa: C901, PLR0915
+def _diffusion_diagonals(
     n: int,
     dx: float | None,
     *,
@@ -420,26 +514,7 @@ def _diffusion_diagonals(  # noqa: C901, PLR0915
         )
         raise ValueError(msg)
 
-    if grid is None:
-        if dx is None or not np.isfinite(dx) or dx <= 0.0:
-            msg = f"diffusion dx must be finite and positive; got {dx}."
-            raise ValueError(msg)
-        spacings = np.full(n - 1, dx, dtype=np.float64)
-    else:
-        if dx is not None:
-            msg = "diffusion accepts either dx or grid, not both."
-            raise ValueError(msg)
-        coordinates = np.asarray(grid, dtype=np.float64)
-        if coordinates.shape != (n,):
-            msg = f"diffusion grid must have shape {(n,)}; got {coordinates.shape}."
-            raise ValueError(msg)
-        if not np.isfinite(coordinates).all():
-            msg = "diffusion grid coordinates must be finite."
-            raise ValueError(msg)
-        spacings = np.diff(coordinates)
-        if not np.all(spacings > 0.0):
-            msg = "diffusion grid coordinates must be strictly increasing."
-            raise ValueError(msg)
+    spacings = _cell_spacings(n, dx, grid=grid, operator="diffusion")
 
     dtype_obj = np.dtype(dtype)
     lower = np.zeros(n - 1, dtype=dtype_obj)
@@ -447,12 +522,7 @@ def _diffusion_diagonals(  # noqa: C901, PLR0915
     upper = np.zeros(n - 1, dtype=dtype_obj)
 
     if bc_normalized == "periodic":
-        if not np.allclose(spacings, spacings[0], rtol=1e-10, atol=1e-12):
-            msg = (
-                "periodic diffusion on a non-uniform grid requires an explicit "
-                "wrap spacing, which grid coordinates do not define."
-            )
-            raise ValueError(msg)
+        _require_uniform_periodic(spacings, operator="diffusion")
         inverse_square = 1.0 / float(spacings[0] ** 2)
         lower.fill(inverse_square)
         main.fill(-2.0 * inverse_square)
@@ -743,14 +813,10 @@ def _build_predictor_corrector_dense(
     """
     n = base_matrix.shape[0]
     identity_mat = np.eye(n, dtype=base_matrix.dtype)
-    predictor = identity_mat
-    left_op = identity_mat - 0.5 * base_matrix
-    right_op = identity_mat + 0.5 * base_matrix
-    return (
-        cast("DenseOperator", predictor),
-        cast("DenseOperator", left_op),
-        cast("DenseOperator", right_op),
-    )
+    predictor: DenseOperator = identity_mat
+    left_op: DenseOperator = identity_mat - 0.5 * base_matrix
+    right_op: DenseOperator = identity_mat + 0.5 * base_matrix
+    return predictor, left_op, right_op
 
 
 def _build_predictor_corrector_sparse(
@@ -869,9 +935,9 @@ def build_implicit_euler_operators(
 
     base_arr = np.asarray(base_op)
     identity_arr = np.eye(n, dtype=base_arr.dtype)
-    left_arr = identity_arr - (dt_scale * base_arr)
-    right_arr = identity_arr
-    return cast("DenseOperator", left_arr), cast("DenseOperator", right_arr)
+    left_arr: DenseOperator = identity_arr - (dt_scale * base_arr)
+    right_arr: DenseOperator = identity_arr
+    return left_arr, right_arr
 
 
 def build_trapezoidal_operators(
@@ -905,9 +971,9 @@ def build_trapezoidal_operators(
 
     base_arr = np.asarray(base_op)
     identity_arr = np.eye(n, dtype=base_arr.dtype)
-    left_arr = identity_arr - (half * base_arr)
-    right_arr = identity_arr + (half * base_arr)
-    return cast("DenseOperator", left_arr), cast("DenseOperator", right_arr)
+    left_arr: DenseOperator = identity_arr - (half * base_arr)
+    right_arr: DenseOperator = identity_arr + (half * base_arr)
+    return left_arr, right_arr
 
 
 def _ensure_operator_type(op: np.ndarray | csr_matrix) -> Operator:
