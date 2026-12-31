@@ -19,7 +19,9 @@ unchanged except for the grid-uniformity and float32 `dx` cases noted below.
   grids are rejected. Periodic boundaries in both builders now judge uniformity
   relative to the coordinate magnitude and spacing, not by a fixed `1e-12`.
   Periodic diffusion therefore raises `ValueError` on very finely spaced
-  non-uniform grids that it previously treated as uniform.
+  non-uniform grids that it previously treated as uniform, and accepts uniform
+  grids with large coordinate offsets that it previously rejected because of
+  rounding.
 - Add an opt-in native validity record for functional fixed explicit steps,
   including internal Runge--Kutta stage states/RHS and accepted endpoints.
   The existing step result and disabled-path arithmetic are unchanged (#349).

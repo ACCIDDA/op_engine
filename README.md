@@ -42,7 +42,7 @@ and record a commit when running source that has newer interfaces.
 
 Version 0.11.0 adds upwind transport on non-uniform grids, opt-in scaled Newton
 convergence, rejected-step counts, fixed-step stage checks and JAX fixed-step scans
-that keep only requested output rows. These controls do not qualify an application.
+that keep only requested output rows. These additions do not qualify an application.
 See the
 [changelog](https://github.com/ACCIDDA/op_engine/blob/main/CHANGELOG.md). Earlier
 immutable documentation remains unchanged.
