@@ -77,7 +77,14 @@ from typing import (
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.sparse import csr_matrix, identity
+from scipy.sparse import (
+    csc_array,
+    csc_matrix,
+    csr_array,
+    csr_matrix,
+    identity,
+    issparse,
+)
 
 from ._additive_runge_kutta import (
     ADDITIVE_RUNGE_KUTTA_TABLEAUS,
@@ -165,7 +172,8 @@ _INTERNAL_ERROR_GAMMA_MSG = "Internal error: gamma was not resolved for imex-trb
 _INTERNAL_ERROR_ERR_OUT_MSG = "Internal error: err_out is required for this step"
 _UNSUPPORTED_OPERATOR_TYPE_MSG = (
     "Unsupported operator type for current backend. "
-    "Expected numpy.ndarray, scipy.sparse.csr_matrix or a registered operator."
+    "Expected numpy.ndarray, a two-dimensional SciPy CSR/CSC matrix/array, "
+    "or a registered operator."
 )
 _NUMPY_ARRAY_ERROR_MSG = "This solver path requires a NumPy ndarray; got {type_name}."
 _SCHEDULE_TIME_GRID_ERROR_MSG = (
@@ -393,7 +401,14 @@ CoreOperators = CoreOperators2 | CoreOperators3
 StageOperatorFactory = Callable[[float, float, StageOperatorContext], CoreOperators]
 
 # What the current (NumPy/SciPy) implicit_solve backend actually accepts.
-ScipyOperator: TypeAlias = NDArray[np.floating] | csr_matrix | ApplicableOperator
+ScipyOperator: TypeAlias = (
+    NDArray[np.floating]
+    | csr_matrix
+    | csc_matrix
+    | csr_array
+    | csc_array
+    | ApplicableOperator
+)
 
 
 # =============================================================================
@@ -2101,9 +2116,9 @@ class CoreSolver:
     def _as_scipy_operator(op: OperatorLike) -> ScipyOperator:
         """Convert an OperatorLike to a backend-supported operator type.
 
-        NumPy/CSR matrices retain their existing paths. Registered eager
-        operators pass through without coercion; pair selection and original
-        residual checks happen in implicit_solve.
+        NumPy and two-dimensional SciPy CSR/CSC operators retain their paths.
+        Registered eager operators pass through without coercion; pair selection
+        and original residual checks happen in implicit_solve.
 
         Args:
             op: Operator-like object.
@@ -2113,11 +2128,15 @@ class CoreSolver:
 
         Raises:
             TypeError: If op is not a supported operator type for this backend.
+            ValueError: If a SciPy sparse operator is not two-dimensional.
         """
         if isinstance(op, np.ndarray):
             return cast("NDArray[np.floating]", op)
 
-        if csr_matrix is not None and isinstance(op, csr_matrix):
+        if isinstance(op, (csr_matrix, csc_matrix, csr_array, csc_array)):
+            if op.ndim != 2:
+                msg = "SciPy sparse operators must be two-dimensional"
+                raise ValueError(msg)
             return op
 
         if _is_registered_operator(op):
@@ -2126,20 +2145,29 @@ class CoreSolver:
         raise TypeError(_UNSUPPORTED_OPERATOR_TYPE_MSG)
 
     @staticmethod
-    def _as_scipy_matrix(op: OperatorLike) -> NDArray[np.floating] | csr_matrix:
+    def _as_scipy_matrix(
+        op: OperatorLike,
+    ) -> NDArray[np.floating] | csr_matrix | csc_matrix | csr_array | csc_array:
         """Require an assembled Jacobian for matrix-building numerical methods.
 
         Returns:
-            Existing assembled NumPy/CSR matrix.
+            Existing assembled NumPy or two-dimensional SciPy CSR/CSC operator.
 
         Raises:
             TypeError: If an action would be used as an assembled Jacobian.
+            ValueError: If a SciPy sparse operator is not two-dimensional.
         """
         if isinstance(op, np.ndarray):
             return cast("NDArray[np.floating]", op)
-        if isinstance(op, csr_matrix):
+        if isinstance(op, (csr_matrix, csc_matrix, csr_array, csc_array)):
+            if op.ndim != 2:
+                msg = "SciPy sparse operators must be two-dimensional"
+                raise ValueError(msg)
             return op
-        msg = "Jacobian-driven matrix builders require an assembled NumPy/CSR matrix"
+        msg = (
+            "Jacobian-driven matrix builders require an assembled NumPy "
+            "or 2D CSR/CSC operator"
+        )
         raise TypeError(msg)
 
     def _reshape_for_solve(
@@ -2375,7 +2403,7 @@ class CoreSolver:
         left_s = self._as_scipy_operator(left_op)
         right_s = self._as_scipy_operator(right_op)
         rhs_2d = np.asarray(right_s @ base_2d, dtype=self.dtype) + addition_2d
-        if isinstance(left_s, csr_matrix):
+        if issparse(left_s):
             if self._sparse_identity is None:
                 self._sparse_identity = identity(
                     left_s.shape[0],
@@ -2451,8 +2479,14 @@ class CoreSolver:
         Raises:
             TypeError: If an action/registered operator would be densified.
         """
+        if issparse(op) and not isinstance(reference, np.ndarray):
+            msg = "SciPy sparse operators require NumPy states"
+            raise TypeError(msg)
         if isinstance(op, ActionOperator) or (
-            not isinstance(op, (np.ndarray, csr_matrix)) and _is_registered_operator(op)
+            not isinstance(
+                op, (np.ndarray, csr_matrix, csc_matrix, csr_array, csc_array)
+            )
+            and _is_registered_operator(op)
         ):
             msg = "action operators cannot be converted to dense arrays"
             raise TypeError(msg)
@@ -4789,7 +4823,7 @@ class CoreSolver:
         ) -> NDArray[np.floating]:
             left_op: OperatorLike
             right_op: OperatorLike
-            if isinstance(jac_op, csr_matrix):
+            if issparse(jac_op):
                 sparse_identity = identity(n, format="csr", dtype=jac_op.dtype)
                 left_op = (alpha_zero * sparse_identity - dt_beta * jac_op).tocsr()
                 right_op = sparse_identity

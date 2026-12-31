@@ -87,6 +87,7 @@ def main() -> int:
                 *(
                     [
                         "tests/op_engine/test_scipy_operator.py",
+                        "tests/op_engine/test_sparse_arrays.py",
                         "tests/op_engine/test_numpy_newton_krylov.py",
                     ]
                     if args.backend == "numpy"
@@ -163,6 +164,7 @@ def main() -> int:
                     [
                         "tests/op_engine/test_numpy_event_update.py",
                         "tests/op_engine/test_scipy_operator.py",
+                        "tests/op_engine/test_sparse_arrays.py",
                         "tests/op_engine/test_numpy_newton_krylov.py",
                     ]
                     if args.backend == "numpy"

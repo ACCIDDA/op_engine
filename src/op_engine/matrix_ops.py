@@ -46,7 +46,17 @@ from typing import TYPE_CHECKING, Any, TypeAlias, cast
 import numpy as np
 from array_api_compat import device
 from numpy.typing import ArrayLike, DTypeLike, NDArray
-from scipy.sparse import coo_matrix, csr_matrix, diags, identity, issparse, kron
+from scipy.sparse import (
+    coo_matrix,
+    csc_array,
+    csc_matrix,
+    csr_array,
+    csr_matrix,
+    diags,
+    identity,
+    issparse,
+    kron,
+)
 from scipy.sparse.linalg import LinearOperator
 from scipy.sparse.linalg import factorized as sparse_factorized
 
@@ -71,7 +81,7 @@ if TYPE_CHECKING:
 # =============================================================================
 
 DenseOperator: TypeAlias = NDArray[np.floating]
-SparseOperator: TypeAlias = csr_matrix
+SparseOperator: TypeAlias = csr_matrix | csc_matrix | csr_array | csc_array
 Operator: TypeAlias = DenseOperator | SparseOperator
 
 
@@ -273,7 +283,8 @@ _KRON_INCOMPATIBLE_ERROR = "All operators must be square; got shapes: {shapes}"
 _OPERATOR_SCALE_ERROR = "scale must be a finite float; got {scale}"
 _UNKNOWN_SCHEME_ERROR = "Unknown scheme: {scheme}"
 _BASE_BUILDER_ERROR = (
-    "base_builder must return a dense Array-API array or csr_matrix; got {typ}"
+    "base_builder must return a dense Array-API array or 2D SciPy sparse operator; "
+    "got {typ}"
 )
 _TRACED_SPARSE_ERROR = (
     "SciPy sparse operators need a concrete step size; use a dense base operator "
@@ -855,7 +866,7 @@ def _build_predictor_corrector_sparse(
 
 
 def build_predictor_corrector(
-    base_matrix: DenseOperator | csr_matrix,
+    base_matrix: DenseOperator | SparseOperator,
 ) -> tuple[Operator, Operator, Operator]:
     """
     Build predictor-corrector matrices with dense/sparse autodispatch.
@@ -866,6 +877,9 @@ def build_predictor_corrector(
     Returns:
         Tuple of (predictor, L, R) operators for predictor-corrector scheme.
     """
+    _validate_square_operator(base_matrix)
+    if issparse(base_matrix):
+        base_matrix = csr_matrix(base_matrix)
     n = base_matrix.shape[0]
     if issparse(base_matrix) and n >= _DISPATCH_THRESHOLD:
         return _build_predictor_corrector_sparse(base_matrix)
@@ -935,10 +949,10 @@ def build_implicit_euler_operators(
     if not np.isfinite(dt_scale):
         raise ValueError(_OPERATOR_SCALE_ERROR.format(scale=dt_scale))
 
-    n = base_op.shape[0]
+    n = _validate_square_operator(base_op)[0]
 
     if issparse(base_op):
-        base_csr = base_op.tocsr()
+        base_csr = csr_matrix(base_op)
         identity_csr = identity(n, format="csr", dtype=base_csr.dtype)
         left_csr = (identity_csr - (dt_scale * base_csr)).tocsr()
         right_csr = identity_csr.tocsr()
@@ -970,11 +984,11 @@ def build_trapezoidal_operators(
     if not np.isfinite(dt_scale):
         raise ValueError(_OPERATOR_SCALE_ERROR.format(scale=dt_scale))
 
-    n = base_op.shape[0]
+    n = _validate_square_operator(base_op)[0]
     half = 0.5 * dt_scale
 
     if issparse(base_op):
-        base_csr = base_op.tocsr()
+        base_csr = csr_matrix(base_op)
         identity_mat = identity(n, format="csr", dtype=base_csr.dtype)
         left_csr = (identity_mat - (half * base_csr)).tocsr()
         right_csr = (identity_mat + (half * base_csr)).tocsr()
@@ -989,7 +1003,12 @@ def build_trapezoidal_operators(
 
 def _ensure_operator_type(op: object) -> Operator:
     if issparse(op):
-        return cast("SparseOperator", cast("Any", op).tocsr())
+        if cast("Any", op).ndim != 2:
+            msg = "sparse operators must be two-dimensional"
+            raise ValueError(msg)
+        # Bridge issparse narrowing across supported SciPy stub versions.
+        normalized: csr_matrix = csr_matrix(cast("Any", op))
+        return normalized
     if isinstance(op, np.generic):
         raise TypeError(_BASE_BUILDER_ERROR.format(typ=type(op)))
     if not isinstance(op, np.ndarray):
@@ -1083,8 +1102,12 @@ def make_stage_operator_factory(
     def _factory(
         dt: float, scale: float, ctx: StageOperatorContext
     ) -> tuple[Operator, Operator]:
+        operator = _ensure_operator_type(base_builder(ctx))
+        if issparse(operator) and not isinstance(ctx.y, np.ndarray):
+            msg = "SciPy sparse operators require NumPy states"
+            raise TypeError(msg)
         return _build_stage_operators(
-            _ensure_operator_type(base_builder(ctx)),
+            operator,
             dt,
             scale,
             trapezoidal=scheme_norm == "trapezoidal",
@@ -1126,10 +1149,16 @@ def kron_prod(a: Operator, b: Operator) -> Operator:
 
     Returns:
         The Kronecker product operator.
+
+    Raises:
+        ValueError: If an input operator is not two-dimensional.
     """
+    if len(a.shape) != 2 or len(b.shape) != 2:
+        msg = "Kronecker operators must be two-dimensional"
+        raise ValueError(msg)
     if issparse(a) or issparse(b):
-        a_csr = a if issparse(a) else csr_matrix(np.asarray(a))
-        b_csr = b if issparse(b) else csr_matrix(np.asarray(b))
+        a_csr = csr_matrix(a) if issparse(a) else csr_matrix(np.asarray(a))
+        b_csr = csr_matrix(b) if issparse(b) else csr_matrix(np.asarray(b))
         return kron(
             a_csr,
             b_csr,
@@ -1159,7 +1188,7 @@ def kron_sum(ops: list[Operator]) -> Operator:
         tuple(np.asarray(op).shape) if not issparse(op) else op.shape for op in ops
     ]
 
-    if any(s[0] != s[1] for s in shapes):
+    if any(len(s) != 2 or s[0] != s[1] for s in shapes):
         raise ValueError(_KRON_INCOMPATIBLE_ERROR.format(shapes=shapes))
 
     any_sparse = any(issparse(op) for op in ops)
@@ -1186,7 +1215,7 @@ def kron_sum(ops: list[Operator]) -> Operator:
 
     if total is None:
         raise ValueError(_KRON_EMPTY_ERROR)
-    return total
+    return csr_matrix(total) if issparse(total) else total
 
 
 # =============================================================================
@@ -1269,7 +1298,7 @@ def _operator_meta(
 
 def _validate_square_operator(op: object) -> tuple[int, int]:
     shape = cast("tuple[int, int]", cast("Any", op).shape)
-    if shape[0] != shape[1]:
+    if len(shape) != 2 or shape[0] != shape[1]:
         raise ValueError(_OPERATORS_SQUARE_ERROR.format(shape=shape))
     return shape
 
@@ -1449,8 +1478,12 @@ def _dense_operator_array(op: object, *, xp: Any, dtype: object) -> Array:  # no
     Raises:
         TypeError: If an action/registered operator would be densified.
     """
+    if issparse(op) and xp is not _namespace_of(np.empty(0)):
+        msg = "SciPy sparse operators require NumPy states"
+        raise TypeError(msg)
     if isinstance(op, ActionOperator) or (
-        not isinstance(op, (np.ndarray, csr_matrix)) and _is_registered_operator(op)
+        not isinstance(op, (np.ndarray, csr_matrix, csc_matrix, csr_array, csc_array))
+        and _is_registered_operator(op)
     ):
         msg = "registered/action operators require an explicitly supported solve pair"
         raise TypeError(msg)
@@ -1557,7 +1590,7 @@ def implicit_solve(
 
 
 def _matrix_grouped_sum_sparse(
-    group_matrix: csr_matrix,
+    group_matrix: SparseOperator,
     values: NDArray[np.floating],
 ) -> NDArray[np.floating]:
     return np.asarray(group_matrix @ values)
@@ -1571,14 +1604,14 @@ def _matrix_grouped_sum_dense(
 
 
 def matrix_grouped_sum(
-    group_matrix: csr_matrix | DenseOperator,
+    group_matrix: SparseOperator | DenseOperator,
     values: NDArray[np.floating],
 ) -> NDArray[np.floating]:
     """
     Perform grouped sum using a group matrix.
 
     Args:
-        group_matrix: 2D group matrix (csr_matrix or dense ndarray).
+        group_matrix: 2D SciPy sparse or dense NumPy group matrix.
         values: 1D array of values to be summed.
 
     Returns:
@@ -1594,7 +1627,7 @@ def matrix_grouped_sum(
     return _matrix_grouped_sum_dense(cast("DenseOperator", dense_matrix), values)
 
 
-def _matrix_grouped_count_sparse(group_matrix: csr_matrix) -> NDArray[np.floating]:
+def _matrix_grouped_count_sparse(group_matrix: SparseOperator) -> NDArray[np.floating]:
     counts = np.asarray(group_matrix.sum(axis=1)).ravel()
     return counts.astype(float)
 
@@ -1605,13 +1638,13 @@ def _matrix_grouped_count_dense(group_matrix: DenseOperator) -> NDArray[np.float
 
 
 def matrix_grouped_count(
-    group_matrix: csr_matrix | DenseOperator,
+    group_matrix: SparseOperator | DenseOperator,
 ) -> NDArray[np.floating]:
     """
     Perform grouped count using a group matrix.
 
     Args:
-        group_matrix: 2D group matrix (csr_matrix or dense ndarray).
+        group_matrix: 2D SciPy sparse or dense NumPy group matrix.
 
     Returns:
         A 1D array containing the counts for each group.
@@ -1627,7 +1660,7 @@ def matrix_grouped_count(
 
 
 def _matrix_masked_sum_sparse(
-    mask_matrix: csr_matrix,
+    mask_matrix: SparseOperator,
     data: NDArray[np.floating],
 ) -> NDArray[np.floating]:
     return np.asarray(mask_matrix @ data)
@@ -1641,14 +1674,14 @@ def _matrix_masked_sum_dense(
 
 
 def matrix_masked_sum(
-    mask_matrix: csr_matrix | DenseOperator,
+    mask_matrix: SparseOperator | DenseOperator,
     data: NDArray[np.floating],
 ) -> NDArray[np.floating]:
     """
     Perform masked sum using a mask matrix and data array.
 
     Args:
-        mask_matrix: 2D mask matrix (csr_matrix or dense ndarray).
+        mask_matrix: 2D SciPy sparse or dense NumPy mask matrix.
         data: 1D or 2D data array to be masked and summed.
 
     Returns:
