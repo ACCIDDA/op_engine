@@ -13254,15 +13254,15 @@ system options when SDIRK2 is selected.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_engine/src/flepimop2/engine/op_engine/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4332</span>
-<span class="normal">4333</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4333</span>
 <span class="normal">4334</span>
 <span class="normal">4335</span>
 <span class="normal">4336</span>
 <span class="normal">4337</span>
 <span class="normal">4338</span>
 <span class="normal">4339</span>
-<span class="normal">4340</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">clear_prepared_cache</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="normal">4340</span>
+<span class="normal">4341</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">clear_prepared_cache</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Explicitly invalidate every prepared execution owned by this engine.</span>
 
 <span class="sd">    Returns:</span>
@@ -13359,8 +13359,7 @@ the ordinary provider path.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_engine/src/flepimop2/engine/op_engine/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4342</span>
-<span class="normal">4343</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4343</span>
 <span class="normal">4344</span>
 <span class="normal">4345</span>
 <span class="normal">4346</span>
@@ -13476,7 +13475,8 @@ the ordinary provider path.</p>
 <span class="normal">4456</span>
 <span class="normal">4457</span>
 <span class="normal">4458</span>
-<span class="normal">4459</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">prepare</span><span class="p">(</span>
+<span class="normal">4459</span>
+<span class="normal">4460</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">prepare</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">SystemABC</span><span class="p">,</span>
     <span class="n">eval_times</span><span class="p">:</span> <span class="n">Float64NDArray</span><span class="p">,</span>
@@ -13616,8 +13616,7 @@ the ordinary provider path.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_engine/src/flepimop2/engine/op_engine/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4630</span>
-<span class="normal">4631</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4631</span>
 <span class="normal">4632</span>
 <span class="normal">4633</span>
 <span class="normal">4634</span>
@@ -13639,7 +13638,8 @@ the ordinary provider path.</p>
 <span class="normal">4650</span>
 <span class="normal">4651</span>
 <span class="normal">4652</span>
-<span class="normal">4653</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
+<span class="normal">4653</span>
+<span class="normal">4654</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">SystemABC</span><span class="p">,</span>
     <span class="n">eval_times</span><span class="p">:</span> <span class="n">Float64NDArray</span><span class="p">,</span>
@@ -13752,8 +13752,7 @@ differentiation. Resulting gradients are conditional on that mesh.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_engine/src/flepimop2/engine/op_engine/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4655</span>
-<span class="normal">4656</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4656</span>
 <span class="normal">4657</span>
 <span class="normal">4658</span>
 <span class="normal">4659</span>
@@ -13803,7 +13802,8 @@ differentiation. Resulting gradients are conditional on that mesh.</p>
 <span class="normal">4703</span>
 <span class="normal">4704</span>
 <span class="normal">4705</span>
-<span class="normal">4706</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run_adaptive</span><span class="p">(</span>
+<span class="normal">4706</span>
+<span class="normal">4707</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run_adaptive</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">SystemABC</span><span class="p">,</span>
     <span class="n">eval_times</span><span class="p">:</span> <span class="n">Float64NDArray</span><span class="p">,</span>
@@ -13877,8 +13877,7 @@ differentiation. Resulting gradients are conditional on that mesh.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_engine/src/flepimop2/engine/op_engine/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4461</span>
-<span class="normal">4462</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4462</span>
 <span class="normal">4463</span>
 <span class="normal">4464</span>
 <span class="normal">4465</span>
@@ -14044,7 +14043,8 @@ differentiation. Resulting gradients are conditional on that mesh.</p>
 <span class="normal">4625</span>
 <span class="normal">4626</span>
 <span class="normal">4627</span>
-<span class="normal">4628</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_system</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">SystemABC</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">ValidationIssue</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">4628</span>
+<span class="normal">4629</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_system</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">SystemABC</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">ValidationIssue</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Validate system compatibility with engine config."""</span>
     <span class="n">issues</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ValidationIssue</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 
