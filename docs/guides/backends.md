@@ -243,6 +243,10 @@ This keeps optional packages such as Diffrax out of the core dependency and
 method surfaces. The portable fixed-step methods and their differentiation
 contract remain identical across conforming array namespaces.
 
+An unknown start time moves the output times, which a frozen schedule cannot do.
+[Fitting an unknown start time](fitted-origin.md) shows how to move fixed or recorded
+steps with the origin, and defines outputs requested before it.
+
 ## Stochastic sampling boundary
 
 `DirectSSASolver`, `AdaptiveTauLeapingSolver`, and `TauLeapingSolver` keep

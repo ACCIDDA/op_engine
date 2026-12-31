@@ -86,6 +86,7 @@ def main() -> int:
             if args.linear_operators
             else [
                 "tests/op_engine/test_jax_diffrax.py",
+                "tests/op_engine/test_jax_fitted_origin.py",
                 "tests/op_engine/test_documented_guides.py::test_diffrax_guide_jax",
             ]
             if args.diffrax

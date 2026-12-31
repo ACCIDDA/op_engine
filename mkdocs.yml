@@ -70,6 +70,7 @@ nav:
       - Steady States: guides/steady-states.md
   - Accuracy and differentiation:
       - Optional Compiled Diffrax Terms: guides/diffrax.md
+      - Fitting an Unknown Start Time: guides/fitted-origin.md
       - State and Sensitivity Accuracy: guides/state-and-sensitivity.md
       - Forward Parameter Sensitivities: guides/sensitivities.md
       - Replay Provenance: guides/replay-provenance.md

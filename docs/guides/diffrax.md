@@ -81,6 +81,10 @@ solver failures into a statistical score. `throw=False` preserves Diffrax's
 `solution.result`; the caller must inspect it before using the values. The
 failure test exercises an actual step-limit failure with both throw policies.
 
+For an unknown start time, pass it as a differentiable `t0` and clamp the save times
+to it. [Fitting an unknown start time](fitted-origin.md) gives the convention for
+outputs before the origin and a tested example.
+
 ## Adjoint and mesh choices
 
 [Diffrax's adjoint contracts](https://docs.kidger.site/diffrax/api/adjoints/) require
@@ -103,7 +107,7 @@ The factory does not accept or silently translate an OP Engine `RunConfig`.
 The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
 array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.12.0.
-Run `python scripts/qualify_backend.py jax --diffrax`; 40 selected cases must
+Run `python scripts/qualify_backend.py jax --diffrax`; 47 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
 blocked, including an actionable missing-extra error.
