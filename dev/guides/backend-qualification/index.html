@@ -2989,7 +2989,7 @@ with nonlinear stage machinery, rather than a stiff accuracy survey.</p>
 </tr>
 <tr>
 <td>SciPy sparse factorization</td>
-<td>Required NumPy sparse solve; JAX/Torch state with SciPy sparse operators is rejected explicitly. SciPy remains a core dependency, and its sparse acceleration is a separate namespace contract. Native dense operators use the state's <code>linalg.solve</code>.</td>
+<td>Required NumPy sparse solve with two-dimensional CSR/CSC matrices and <code>csr_array</code>/<code>csc_array</code>; JAX/Torch state with SciPy sparse operators is rejected explicitly. SciPy remains a core dependency, and its sparse acceleration is a separate namespace contract. Native dense operators use the state's <code>linalg.solve</code>.</td>
 </tr>
 <tr>
 <td>Operator preprocessing</td>
@@ -3010,6 +3010,17 @@ uv run --no-sync pytest tests/op_engine/test_array_namespace.py -k cupy -rs
 Record CUDA/device/package versions, dtype, executed cases and their results
 before adding GPU claims to a release. This opt-in check currently covers a
 CuPy sparse-solve contract; it does not establish the complete method matrix.</p>
+<p>SciPy sparse inputs remain CPU operators acting on dense NumPy states. The
+required NumPy slice checks float32/float64, int32/int64 index storage, vector
+and column-batched solves, original residuals and transpose application without
+operator densification. Assembled-Jacobian implicit methods and registered eager
+GMRES right operands accept two-dimensional CSR/CSC arrays. Sparse vectors are
+not square operators. Stage builders and Kronecker composition continue returning
+CSR matrices; this input qualification does not migrate public output types.
+Grouped reductions retain their documented vector/matrix shapes. Their existing
+small-problem dense dispatch remains intentional and distinct from sparse solve
+factorization. Array multiplication uses <code>@</code> for operator actions, consistent
+with the <a href="https://docs.scipy.org/doc/scipy/reference/sparse.migration_to_sparray.html">SciPy sparse-array migration guide</a>.</p>
 <h2 id="local-and-release-commands">Local and release commands<a class="headerlink" href="#local-and-release-commands" title="Permanent link">&para;</a></h2>
 <p>With a supported complete Python installation and <code>uv</code>/<code>just</code>:</p>
 <pre><code class="language-shell">just qualify-numpy
