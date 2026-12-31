@@ -72,7 +72,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#fixed-explicit-solves-with-compiled-loops" class="md-skip">
+        <a href="#fixed-step-solves-with-compiled-loops" class="md-skip">
           Skip to content
         </a>
       
@@ -600,6 +600,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#implicit-and-imex-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implicit and IMEX methods
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#provider-configuration" class="md-nav__link">
@@ -2644,6 +2655,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#implicit-and-imex-methods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implicit and IMEX methods
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#provider-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2682,13 +2704,13 @@
 
 
 
-<h1 id="fixed-explicit-solves-with-compiled-loops">Fixed explicit solves with compiled loops<a class="headerlink" href="#fixed-explicit-solves-with-compiled-loops" title="Permanent link">&para;</a></h1>
+<h1 id="fixed-step-solves-with-compiled-loops">Fixed-step solves with compiled loops<a class="headerlink" href="#fixed-step-solves-with-compiled-loops" title="Permanent link">&para;</a></h1>
 <p>For long JAX solves, set <code>RunConfig(fixed_loop="scan")</code> to run the fixed
-explicit mesh through one <code>jax.lax.scan</code>. This avoids tracing a Python copy
-of every step. It supports Euler, Heun, RK4 and Dormand–Prince, with the same
-fixed-step updates as the default eager driver. A spatial discretization or
-nonlocal model can supply the RHS just as an ODE can; the usual stability and
-discretization requirements still apply.</p>
+mesh through one <code>jax.lax.scan</code>. This avoids tracing a Python copy
+of every step. It supports every deterministic method (explicit, implicit and
+IMEX) with the same fixed-step updates as the default eager driver. A spatial
+discretization or nonlocal model can supply the RHS just as an ODE can; the usual
+stability and discretization requirements still apply.</p>
 <pre><code class="language-python">&quot;&quot;&quot;Differentiate a fixed-mesh solve without unrolling its internal steps.
 
 Requires the optional JAX extra. Run ``uv run python examples/fixed_scan.py``.
@@ -2767,15 +2789,36 @@ A custom <code>LoopAdapter</code> provides this through its optional functional
 <code>update(buffer, index, value)</code>; adapters without it, including the bounded Torch
 compiled adapter, still stack each step before selecting output boundaries.
 <code>ModelCoreOptions(store_history=False)</code> discards the adopted output history.</p>
-<p>This is a fixed explicit driver. Adaptive, implicit, IMEX and stochastic solves
-do not use <code>fixed_loop</code>; unsupported selections raise. For a previously
+<p>Adaptive and stochastic solves do not use <code>fixed_loop</code>; unsupported selections
+raise. For a previously
 discovered adaptive mesh use <a href="../replay-provenance/">adaptive replay</a>.
 Fixed solves do not create an <code>AdaptiveStepSchedule</code> or adaptive provenance.
 The FlepiMoP2 provider's prepared execution has its own loop configuration;
 this option configures <code>CoreSolver.run</code> directly.</p>
+<h2 id="implicit-and-imex-methods">Implicit and IMEX methods<a class="headerlink" href="#implicit-and-imex-methods" title="Permanent link">&para;</a></h2>
+<p>Implicit steps are large programs, so unrolling them makes compilation slow. With
+the scan, the traced program has the same size for any number of steps. Only the
+first step is traced separately.</p>
+<ul>
+<li><strong>Steps.</strong> Implicit and IMEX methods take one step per output interval.
+  <code>fixed_max_step</code> applies to explicit methods only.</li>
+<li><strong>Operators.</strong> The step size is a loop input, so it is traced. Use dense IMEX
+  operators, or a factory made with <code>make_stage_operator_factory</code>. SciPy sparse
+  operators cannot be used in a JAX scan.</li>
+<li><strong>SDIRK2 convergence.</strong> The run returns the same <code>NonlinearIntegrationDiagnostics</code>
+  as the unrolled loop. A scan cannot stop at a failed step: outside <code>jax.jit</code> it
+  raises <code>NonlinearIntegrationConvergenceError</code> after the last step, without
+  changing the stored state. Inside <code>jax.jit</code>, call <code>require_converged()</code> on the
+  returned diagnostics. <code>NewtonKrylovSolver</code> runs on NumPy only, so it cannot be
+  used in a JAX scan.</li>
+<li><strong>Torch.</strong> The <a href="../torch-loop/">Torch compiled loop</a> has not been tested with
+  implicit methods.</li>
+</ul>
 <h2 id="provider-configuration">Provider configuration<a class="headerlink" href="#provider-configuration" title="Permanent link">&para;</a></h2>
 <p>The FlepiMoP2 provider exposes <code>fixed_loop: auto|scan|unroll</code> for deterministic
-fixed explicit methods on ordinary and prepared flat, PyTree and block paths.
+fixed-step methods on ordinary and prepared flat, PyTree and block paths.
+Implicit and IMEX methods, which prepared execution does not support, run
+unrolled unless <code>auto</code> or <code>scan</code> is set.
 Its default is <code>null</code>: omitted controls preserve the existing specialized JAX
 scans and eager execution for other namespaces. <code>auto</code> makes that choice explicit;
 <code>scan</code> requires JAX arrays, while <code>unroll</code> selects Python stepping. Block layouts
@@ -2785,8 +2828,8 @@ continue to require JAX for independent-axis <code>vmap</code>.</p>
 <code>RunConfig.fixed_checkpoint</code> and applied to provider scan bodies. The provider's
 existing <code>fixed_checkpoint: none|step|chunk</code> remains its separate flat DOPRI5
 policy. Combining the two controls, or asking for legacy checkpointing with
-<code>unroll</code>, raises at configuration. Adaptive, implicit, IMEX and stochastic modes
-reject explicit fixed-loop controls. See the
+<code>unroll</code>, raises at configuration. Adaptive and stochastic modes reject
+fixed-loop controls. See the
 <a href="https://github.com/ACCIDDA/op_engine/blob/main/flepimop2-op_engine/README.md">provider examples</a>.</p>
 <p>The provider already used JAX scans before these explicit controls were added.
 Compare its actual pre-change prepared graph and matched workloads before
