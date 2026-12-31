@@ -3,112 +3,112 @@
     "index": 0,
     "rate": 0.5,
     "status": "completed",
-    "seconds": 0.001888516009785235,
+    "seconds": 0.001987619005376473,
     "steps": 5
   },
   {
     "index": 1,
     "rate": 5.0,
     "status": "completed",
-    "seconds": 0.029012965998845175,
+    "seconds": 0.007248331006849185,
     "steps": 34
   },
   {
     "index": 2,
     "rate": 1.0,
     "status": "completed",
-    "seconds": 0.003879679017700255,
+    "seconds": 0.0022917739988770336,
     "steps": 8
   },
   {
     "index": 3,
     "rate": 50.0,
     "status": "completed",
-    "seconds": 0.020152237004367635,
+    "seconds": 0.017292231001192704,
     "steps": 87
   },
   {
     "index": 4,
     "rate": 0.5,
     "status": "completed",
-    "seconds": 0.0022176899947226048,
+    "seconds": 0.0016293060034513474,
     "steps": 5
   },
   {
     "index": 5,
     "rate": 5.0,
     "status": "completed",
-    "seconds": 0.0070049589849077165,
+    "seconds": 0.006317524996120483,
     "steps": 34
   },
   {
     "index": 6,
     "rate": 1.0,
     "status": "completed",
-    "seconds": 0.0024530640221200883,
+    "seconds": 0.0018817439849954098,
     "steps": 8
   },
   {
     "index": 7,
     "rate": 50.0,
     "status": "completed",
-    "seconds": 0.0178573610028252,
+    "seconds": 0.012925437011290342,
     "steps": 87
   },
   {
     "index": 8,
     "rate": 0.5,
     "status": "completed",
-    "seconds": 0.0019140499935019761,
+    "seconds": 0.0012106600042898208,
     "steps": 5
   },
   {
     "index": 9,
     "rate": 5.0,
     "status": "completed",
-    "seconds": 0.0070022339932620525,
+    "seconds": 0.004792849998921156,
     "steps": 34
   },
   {
     "index": 10,
     "rate": 1.0,
     "status": "completed",
-    "seconds": 0.002297443017596379,
+    "seconds": 0.0016056809981819242,
     "steps": 8
   },
   {
     "index": 11,
     "rate": 50.0,
     "status": "completed",
-    "seconds": 0.01878351898631081,
+    "seconds": 0.011489194992464036,
     "steps": 87
   },
   {
     "index": 12,
     "rate": 0.5,
     "status": "completed",
-    "seconds": 0.0020045220153406262,
+    "seconds": 0.0011813330056611449,
     "steps": 5
   },
   {
     "index": 13,
     "rate": 5.0,
     "status": "completed",
-    "seconds": 0.0069357989996206015,
+    "seconds": 0.004734803980682045,
     "steps": 34
   },
   {
     "index": 14,
     "rate": 1.0,
     "status": "completed",
-    "seconds": 0.0025366379995830357,
+    "seconds": 0.0014468709996435791,
     "steps": 8
   },
   {
     "index": 15,
     "rate": 50.0,
     "status": "completed",
-    "seconds": 0.0173409880080726,
+    "seconds": 0.011787487019319087,
     "steps": 87
   }
 ]
