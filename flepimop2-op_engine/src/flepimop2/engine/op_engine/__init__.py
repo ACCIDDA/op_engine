@@ -3372,20 +3372,18 @@ def _system_impulse_records(
     if not callable(system.option("impulse_rhs", None)):
         msg = "Impulse systems require callable system.option('impulse_rhs')"
         raise TypeError(msg)
-    if any(
-        (
-            prepared,
-            config.mode is not ExecutionMode.DETERMINISTIC,
-            not config.method.is_explicit,
-            config.state_layout is not StateLayout.FLAT,
-            config.block_schedule == "independent",
-            config.fixed_loop == "scan",
-            config.adaptive_replay is AdaptiveReplayMode.COMPACT,
-            config.fixed_scan_checkpoint,
-            config.fixed_checkpoint is not ReplayCheckpoint.NONE,
-            config.replay_checkpoint is not ReplayCheckpoint.NONE,
-        )
-    ):
+    if any((
+        prepared,
+        config.mode is not ExecutionMode.DETERMINISTIC,
+        not config.method.is_explicit,
+        config.state_layout is not StateLayout.FLAT,
+        config.block_schedule == "independent",
+        config.fixed_loop == "scan",
+        config.adaptive_replay is AdaptiveReplayMode.COMPACT,
+        config.fixed_scan_checkpoint,
+        config.fixed_checkpoint is not ReplayCheckpoint.NONE,
+        config.replay_checkpoint is not ReplayCheckpoint.NONE,
+    )):
         msg = (
             "State impulses require ordinary flat eager explicit "
             "deterministic execution"
