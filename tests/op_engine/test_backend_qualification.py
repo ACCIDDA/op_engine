@@ -546,8 +546,7 @@ def test_live_adaptive_records_rejected_attempts(
     0.81, so only those two attempts are rejected. Every output interval
     restarts at ``dt_init``: an interval of 0.1 has norm 0.5 and accepts its
     first attempt, while a unit interval repeats the two rejections. With the
-    zero Jacobian,
-    linearised trapezoidal and its linearised implicit-Euler estimator both
+    zero Jacobian, linearised trapezoidal and its implicit-Euler estimator both
     reduce to ``y + h f(t_n)``, so the embedded error is exactly zero, each
     full-interval attempt is accepted and ``y(1) = 0.5 f(0.5) = 0.5``.
     NumPy implicit methods use the NumPy implicit driver; JAX and Torch use

@@ -39,8 +39,8 @@ work-precision comparisons and controller tuning. Right-hand-side evaluation
 totals are not recorded. They also depend on stage counts, step doubling, FSAL
 reuse and nonlinear iterations, so they cannot be derived from these fields
 alone (#361). When editing a recorded mesh with `dataclasses.replace`, pass
-`rejected_attempts=None`, because the old counts no longer describe it. SDIRK2's nonlinear diagnostics
-additionally record each attempt. Provider discovery paths that call the core
+`rejected_attempts=None`, because the old counts no longer describe it.
+SDIRK2's nonlinear diagnostics additionally record each attempt. Provider discovery paths that call the core
 solver, such as NumPy `run_adaptive`, keep these counts because
 `AdaptiveSchedule.from_core` wraps the core schedule unchanged. Only the
 provider's compiled JAX explicit adaptive discovery currently leaves
