@@ -1559,10 +1559,11 @@ class _StepController:
 
         A step that stops short is rounded down to the resolution of the time
         coordinate, so that accepted steps add up to the output interval. A
-        step too short to move the time is left alone.
+        step too short to move the time is refused.
 
         Raises:
-            RuntimeError: If the step or rejection budget is exhausted.
+            RuntimeError: If a budget is exhausted or no positive clock
+                increment fits within the proposed step.
         """
         if not self._attempt_rejects and len(self.accepted) >= self.adaptive.max_steps:
             raise RuntimeError(_MAX_STEPS_ERROR_MSG)
@@ -1575,7 +1576,10 @@ class _StepController:
             if end - time > self.dt:
                 # Round down: a retry must stay shorter than the rejected step.
                 end = math.nextafter(end, -math.inf)
-            self.dt = end - time or self.dt
+            if end <= time:
+                msg = "Adaptive step cannot advance the floating-point time coordinate"
+                raise RuntimeError(msg)
+            self.dt = end - time
         return self.dt
 
     def accept(self, error_norm: float, order: int) -> None:
@@ -1618,7 +1622,7 @@ class _StepController:
         if non_finite is not None and (
             underflow
             or self._attempt_rejects >= self.adaptive.max_reject
-            or time + proposed == time
+            or proposed < math.nextafter(time, math.inf) - time
         ):
             raise NonFiniteStepError(time, self.dt, non_finite)
         if underflow:
