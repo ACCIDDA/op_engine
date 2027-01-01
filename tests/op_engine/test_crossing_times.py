@@ -125,20 +125,18 @@ def test_falling_series_mirror_rising_ones(
 def test_the_first_crossing_is_found(native: _Backend) -> None:
     """Starting on or beyond the level is no crossing, reaching it at a node is."""
     times = np.arange(6.0)
-    series = np.array(
-        [
-            [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0],  # the first of several
-            [1.0, 2.0, -1.0, 3.0, 3.0, 3.0],  # starts above and returns
-            [0.0, 1.0, 1.0, 1.0, 1.0, 1.0],  # starts at the level
-            [-1.0, -1.0, 0.0, 1.0, 1.0, 1.0],  # reaches it at an output time
-            [-1.0, -1.0, 0.0, -1.0, -1.0, -1.0],  # touches it there
-            [-1.0, -1.0, -1.0, -1.0, -1.0, 0.0],  # at the end
-            [-1.0, np.nan, 1.0, -1.0, 1.0, 1.0],  # not finite before a crossing
-            [-1.0, np.inf, -1.0, 1.0, 1.0, 1.0],
-            [-np.inf, 1.0, -1.0, 1.0, 1.0, 1.0],
-            [-1.0, 1.0, np.nan, 1.0, 1.0, 1.0],  # and after it
-        ]
-    ).T
+    series = np.array([
+        [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0],  # the first of several
+        [1.0, 2.0, -1.0, 3.0, 3.0, 3.0],  # starts above and returns
+        [0.0, 1.0, 1.0, 1.0, 1.0, 1.0],  # starts at the level
+        [-1.0, -1.0, 0.0, 1.0, 1.0, 1.0],  # reaches it at an output time
+        [-1.0, -1.0, 0.0, -1.0, -1.0, -1.0],  # touches it there
+        [-1.0, -1.0, -1.0, -1.0, -1.0, 0.0],  # at the end
+        [-1.0, np.nan, 1.0, -1.0, 1.0, 1.0],  # not finite before a crossing
+        [-1.0, np.inf, -1.0, 1.0, 1.0, 1.0],
+        [-np.inf, 1.0, -1.0, 1.0, 1.0, 1.0],
+        [-1.0, 1.0, np.nan, 1.0, 1.0, 1.0],  # and after it
+    ]).T
     result = first_crossing(times, native.convert(series), 0.0)
     np.testing.assert_array_equal(
         np.asarray(result.time), [0.5, 2.25, np.nan, 2.0, 2.0, 5.0, *[np.nan] * 3, 0.5]
@@ -363,18 +361,14 @@ def _shared_gradients(name: str, size: float) -> tuple[Any, ...]:
     Returns:
         Gradients of the sum of the times, and of the slopes.
     """
-    values = size * np.array(
-        [
-            [-1.0, -1.0, -1.0, 1.0, -np.inf],
-            [1.0, np.inf, np.nan, 2.0, 1.0],
-        ]
-    )
-    slopes = size * np.array(
-        [
-            [2.0, 2.0, np.inf, np.nan, 2.0],
-            [2.0, np.inf, 2.0, 1.0, 2.0],
-        ]
-    )
+    values = size * np.array([
+        [-1.0, -1.0, -1.0, 1.0, -np.inf],
+        [1.0, np.inf, np.nan, 2.0, 1.0],
+    ])
+    slopes = size * np.array([
+        [2.0, 2.0, np.inf, np.nan, 2.0],
+        [2.0, np.inf, 2.0, 1.0, 2.0],
+    ])
     arguments = [
         np.asarray(part, dtype=np.float32)
         for part in (0.2 * size, [0.0, 1.0], values, slopes)

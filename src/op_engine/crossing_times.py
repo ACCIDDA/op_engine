@@ -144,7 +144,7 @@ def _check_types(times: Any, values: Any, slopes: Any, direction: str) -> None: 
         raise ValueError(msg)
 
 
-def first_crossing(
+def first_crossing(  # noqa: PLR0914
     times: Array | Sequence[float] | np.ndarray,
     values: Array,
     level: Scalar,
@@ -182,14 +182,15 @@ def first_crossing(
 
     Returns:
         Crossing time, slope and whether there is a crossing. A series without one
-        gives no derivative, and so does a crossing with a slope of exactly zero.
+        gives no derivative. At a slope of zero the derivative does not exist, and the
+        returned one is zero or very large.
         The search ends at the first value or slope that is not finite, and a later
         crossing is not found, so check the solver's status first.
 
     Raises:
-        ValueError: If shapes do not agree, there are fewer than two times, or the
-            direction is unknown, or ``times`` do not increase.
-        TypeError: If ``values`` or ``slopes`` is not a real floating array.
+        ValueError: If shapes do not agree, there are fewer than two times, the
+            direction is unknown, or ``times`` do not increase. Values or slopes that
+            are not real floating arrays raise ``TypeError``.
 
     Examples:
         >>> import numpy as np
