@@ -1,7 +1,7 @@
 {
   "source_sha256": "e9ae95ae9db96e587fe40c5422070d4546cc24693136ddcb747222c907217ad5",
   "engine_sources": {
-    "__init__.py": "635f2788da859098aadd312de253ce38797c1f658d53b823d51f57f866422923",
+    "__init__.py": "0fd07d16c819429b7ef8581837446fb0cab58f8ca4284ad3c8551a5ad1c5d93d",
     "_additive_runge_kutta.py": "32d86aef5ddaddb8365ffa80b637a557aa5ceb49ab7481d67073df32dcdb6a01",
     "_array.py": "ec479ffe78c86f0de47742981e4d3935ec715c5aabe61238abbf620cb382ae2c",
     "_forcing.py": "fa6e7b4a17ac798e4107749337d158c3a5c6a06d9b457d4bc1c58f81285c6650",
@@ -14,6 +14,7 @@
     "adaptive_tau.py": "bef98848d12ff70ddeb997fd62ba6ecd7b240d8a7c26eb5b91b3702a565a6095",
     "batched_ssa.py": "915628380f9d860dd524cac7d8f18e36558f035d0ed1e1bb9b9997e8b8ed7827",
     "core_solver.py": "f3bcbcca00cb3d2ea3fd77db39be2b101a6250860f07764798ea893d6045c51a",
+    "crossing_times.py": "52b2bf8ac49891c40651ca53b9e9aa363c1cac567bcdf6759f0d567337f19f01",
     "diffrax.py": "3bbf2aa673c14aa9413ea2f21f6e55c5dda6d9ad614f9de90e2877477d4495b9",
     "equilibrium_stability.py": "aae8ea6047fa53dbd2cfa4b8e3a836b84cad18bd4a55618f2f699063127dd3c8",
     "firing.py": "e759e823b763a87c1ab468eb530d164039008b20719796b1e9efbc73c8d9aa97",
