@@ -18,6 +18,7 @@ from .core_solver import (
     NonlinearMethodConfig,
     NonlinearWorkDiagnostics,
 )
+from .crossing_times import CrossingTimes, first_crossing
 from .equilibrium_stability import (
     EquilibriumDomain,
     LocalSpectrum,
@@ -186,6 +187,7 @@ __all__ = [
     "CompiledObservableLike",
     "CompiledReactionNetwork",
     "CoreSolver",
+    "CrossingTimes",
     "DenseNewtonSolver",
     "DerivativeArtifact",
     "DerivativeMatrices",
@@ -281,6 +283,7 @@ __all__ = [
     "conserved_quantities",
     "diagnose_trajectory",
     "encode_groups",
+    "first_crossing",
     "from_compiled_replicates",
     "from_compiled_rhs",
     "generate_adaptive_grid",

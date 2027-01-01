@@ -62,6 +62,7 @@ nav:
       - Compiled Fixed Explicit Loops: guides/fixed-scan.md
       - Optional Torch Compiled Loops: guides/torch-loop.md
       - Named Observations: guides/observations.md
+      - Threshold-crossing Times: guides/crossing-times.md
       - Output-state Checks: guides/output-state-checks.md
       - Linear Multistep Methods: guides/linear-multistep-methods.md
       - Nonlinear Solvers: guides/nonlinear-solvers.md
@@ -102,6 +103,7 @@ nav:
       - Adaptive Tau: api-reference/adaptive_tau.md
       - Batched Ssa: api-reference/batched_ssa.md
       - Core Solver: api-reference/core_solver.md
+      - Crossing Times: api-reference/crossing_times.md
       - Diffrax: api-reference/diffrax.md
       - Equilibrium Stability: api-reference/equilibrium_stability.md
       - Firing: api-reference/firing.md

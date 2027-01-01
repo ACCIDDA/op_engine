@@ -158,6 +158,7 @@ def main() -> int:
                 "tests/op_engine/test_nonlinear_solver.py",
                 "tests/op_engine/test_hierarchical_ode.py",
                 "tests/op_engine/test_observations.py",
+                "tests/op_engine/test_crossing_times.py",
                 "tests/op_engine/test_observation_reductions.py",
                 "tests/op_engine/test_random_streams.py",
                 "tests/op_engine/test_state_diagnostics.py",
