@@ -250,7 +250,10 @@ jobs:
           --derivatives trajectory grad-rev --repeats 1 --timeout 180
           --require-success --output /tmp/compiled-diffrax-smoke.jsonl
   torch-compile:
-    name: 'Torch compiled sequential CPU (3.12)'
+    name: 'Torch compiled sequential CPU (${{ matrix.torch }}, 3.12)'
+    strategy:
+      matrix:
+        torch: ['2.14.1', '2.16.0']
     runs-on: 'ubuntu-latest'
     env:
       OMP_NUM_THREADS: '1'
@@ -267,7 +270,7 @@ jobs:
         run: |
           uv venv --python 3.12
           uv pip install -e . pytest
-          uv pip install 'torch==2.14.1' --index-url https://download.pytorch.org/whl/cpu
+          uv pip install 'torch==${{ matrix.torch }}' --index-url https://download.pytorch.org/whl/cpu
       - name: 'Require actual Inductor values, gradients and failures with zero skips'
         run: >-
           uv run --no-sync python scripts/qualify_backend.py torch --torch-compile

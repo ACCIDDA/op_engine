@@ -1,5 +1,11 @@
 # Required CPU backend qualification
 
+The separate `--torch-compile` qualification executes fullgraph CPU Inductor
+requested-row storage for all four fixed explicit methods in float32/float64,
+checking bitwise histories and first-gradient accuracy against the stacked adapter,
+functional row replacement, integer metadata and scan-local resource guards.
+It does not establish a total-memory or timing bound.
+
 The required CI jobs `Solver qualification (numpy|jax|torch, 3.12)` install the
 selected namespace explicitly and run `scripts/qualify_backend.py`. The runner
 fails for an absent backend, no executed cases, any selected skip, or numerical

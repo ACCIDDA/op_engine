@@ -22,15 +22,15 @@ register_loop_adapter(array_namespace(torch.ones(1)).__name__, adapter)
 
 | Property | Qualified contract |
 | --- | --- |
-| Torch | CPU 2.14.1; the factory requires >=2.14. Eager >=2.6 remains separate. |
-| Arithmetic | Homogeneous native CPU float32 or float64. No host/device transfer inside the adapter. |
+| Torch | CPU 2.14.1 and 2.16.0; the factory requires >=2.14. Eager >=2.6 remains separate. |
+| Arithmetic | One native CPU float32 or float64 numerical dtype, with optional int32/int64 metadata. At least one floating leaf is required across inputs and carry. No host/device transfer inside the adapter. |
 | Methods | Fixed Euler, Heun, RK4, Dormand–Prince; original full-step kernels and FSAL carry. |
 | Trees | Tensor/None leaves in standard tuple/list/dict carry and outputs; native tensor input leaves with a common leading dimension. Carry/output structure, shapes, dtype and device stay fixed. |
 | Body | Functional native numerical operations; no input mutation or side effects. Independent input values remain runtime values. |
-| Bounds | Positive static scan length, default/hard maximum 128; configurable input+carry+stacked-output element bound, default 65,536 and hard maximum 1,048,576. These are not process RSS or internal RHS allocation caps. |
+| Bounds | Positive static scan length, default/hard maximum 128; configurable input+carry+stacked-output element bound (including integer metadata), default 65,536 and hard maximum 1,048,576. These are not process RSS or internal RHS allocation caps. |
 | Derivatives | First reverse-mode gradients of the qualified consumers, including parameters and initial states. |
 | Checkpoint | Not supplied; explicitly requested checkpointing raises in the consumer. |
-| Output rows | No `update` row write (integer row indices are outside the floating-input contract); fixed scans stack each bounded step, then select output boundaries. |
+| Output rows | Functional `update` uses a scalar CPU int32/int64 row index. Fixed explicit scans carry only requested output rows and return `None` step outputs. Adapters exposing only `scan` retain stack-then-select behavior. |
 | Empty loops | Consumers skip an empty tail after their first bootstrap step. No generic unknown-output shape inference for zero-length scans. |
 | Device | CPU only. CuPy, Torch and JAX GPU work is separately on hold pending the workstation session. |
 
@@ -46,6 +46,11 @@ The adapter statically unrolls a **bounded** sequential loop into a native graph
 Its graph size and cold compilation grow with the step count. It does not have
 the constant-size graph property of JAX's `lax.scan`; long meshes should continue
 using the separately qualified JAX path or eager execution as appropriate.
+Requested-row retention bounds the state-sized forward output buffer by the
+save grid. Time, step-size and slot inputs remain O(N), and autograd can retain
+per-step intermediates. The element/step bounds apply to each scan invocation;
+the consumer bootstrap step and a one-step solve run outside that scan. These
+controls do not bound total process memory.
 Changing a method, body structure, shape, dtype or static grid may recompile.
 Each explicit adapter owns a distinct compiler code identity, avoiding a shared
 factory specialization budget. Torch's own compiler caches and generated code
@@ -69,13 +74,29 @@ python scripts/qualify_backend.py torch --torch-compile
 
 The dedicated hosted job uses the CPU wheel index. Tests include independently
 written stability-polynomial values/gradients for all four methods and both
-precisions, dynamic parameter changes, stored/final-only results, nested
+precisions, bitwise row-update versus stacked histories and independent discrete-map
+first-gradient controls, dynamic
+parameters and row slots, integer metadata and per-leaf dtype stability,
+fixed save-grid carry shapes and element-budget controls, functional strided/aliased
+row replacement, stored/final-only results, nested
 observation output trees, optional FSAL carry, positive-length boundaries,
 oversized output/carry errors and disabled/broken compilation. Minimum-Torch CI
 also checks that compiled support is explicitly rejected without affecting eager
 state/gradient checks.
 
+The first-gradient controls compare both implementations with an independently
+differentiated discrete Runge--Kutta stability-polynomial map, using the existing
+`rtol=3e-6` (float32) or `3e-13` (float64) and `atol=0`. The tested histories
+match bitwise. A bitwise-gradient comparison failed on both qualified versions:
+seven of sixteen parameter/method/precision pairs differed by up to four ULPs.
+The changed backward graph does not promise bitwise gradients; both paths satisfy
+the independent reference controls. No analytic tolerance was widened.
+
 ## Consumer measurements
+
+The following measurements describe the earlier stack-then-select adapter. They
+are retained with their original source and do not measure the requested-row
+implementation or establish its speed or process-memory benefit.
 
 The [complete receipt](../assets/torch-loop-cpu/workers.json.gz) retains 32 serial
 fresh workers: two consumers × 8/32 steps × float32/64 × eager/compiled × two

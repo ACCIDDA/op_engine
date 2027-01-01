@@ -35,8 +35,12 @@ derivatives agree to floating-point roundoff.
 Reverse mode still stores per-step residuals unless `fixed_checkpoint=True`.
 Scanned replay of a recorded adaptive mesh stores its output rows the same way.
 A custom `LoopAdapter` provides this through its optional functional
-`update(buffer, index, value)`; adapters without it, including the bounded Torch
-compiled adapter, still stack each step before selecting output boundaries.
+`update(buffer, index, value)`. The bounded CPU Torch compiled adapter also
+supplies this operation for its qualified fixed explicit methods, with bitwise
+value controls and first-gradient accuracy checks against its stack-then-gather path. Its statically
+unrolled graph and autograd intermediates still grow with internal step count;
+see the [Torch contract](torch-loop.md). Adapters without `update` still stack
+each step before selecting output boundaries.
 `ModelCoreOptions(store_history=False)` discards the adopted output history.
 
 Adaptive and stochastic solves do not use `fixed_loop`; unsupported selections

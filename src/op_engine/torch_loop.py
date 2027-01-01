@@ -22,8 +22,9 @@ def torch_compile_loop_adapter(
 ) -> LoopAdapter:
     """Construct an explicitly registered, bounded sequential CPU adapter.
 
-    Supports Tensor/None trees in tuples, lists and dictionaries, homogeneous
-    CPU float32/64, positive static input lengths and first-order autograd.
+    Supports Tensor/None trees in tuples, lists and dictionaries, one numerical
+    CPU float32/64 dtype with int32/64 metadata, positive static input lengths
+    and first-order autograd. Functional row updates retain requested outputs.
     The sequential loop is statically captured with fullgraph Inductor; graph
     breaks, disabled compilation and unsupported inputs raise. Checkpointing
     and GPU execution are not part of this adapter's qualified contract.
@@ -66,7 +67,7 @@ def torch_compile_loop_adapter(
         driver.check_inputs(carry, inputs)
         return cast("tuple[Any, Any]", compiled(body, carry, inputs))
 
-    return LoopAdapter(scan=cast("ScanFunction", scan))
+    return LoopAdapter(scan=cast("ScanFunction", scan), update=driver.update)
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,8 +88,10 @@ class _TorchScan:
             if leaf.device.type != "cpu" or leaf.dtype not in (  # noqa: PLR6201
                 self.torch.float32,
                 self.torch.float64,
+                self.torch.int32,
+                self.torch.int64,
             ):
-                msg = "Compiled loop tensors must be CPU float32/float64"
+                msg = "Compiled loop tensors must be CPU float32/float64 or int32/int64"
                 raise ValueError(msg)
             result.append(leaf)
         return result
@@ -106,7 +109,8 @@ class _TorchScan:
             msg = "Compiled scan inputs must share a leading step dimension"
             raise ValueError(msg)
         leaves += self.leaves(carry)
-        if any(value.dtype != leaves[0].dtype for value in leaves):
+        floating = [value for value in leaves if value.is_floating_point()]
+        if not floating or any(value.dtype != floating[0].dtype for value in floating):
             msg = "Compiled scan tensors must use one floating dtype"
             raise ValueError(msg)
         elements = sum(value.numel() for value in leaves)
@@ -115,20 +119,65 @@ class _TorchScan:
             raise ValueError(msg)
         return length, elements
 
-    def signature(self, tree: Any, reference: Any) -> tuple[Any, list[tuple[int, ...]]]:  # noqa: ANN401
+    def signature(
+        self,
+        tree: Any,  # noqa: ANN401
+        reference: Any,  # noqa: ANN401
+    ) -> tuple[Any, list[tuple[Any, tuple[int, ...]]]]:
         leaves = self.leaves(tree)
-        if any(value.dtype != reference.dtype for value in leaves):
+        if any(
+            value.is_floating_point() and value.dtype != reference.dtype
+            for value in leaves
+        ):
             msg = "Compiled scan body must preserve the floating dtype"
             raise ValueError(msg)
         _, structure = self.pytree.tree_flatten(tree)
-        return structure, [tuple(value.shape) for value in leaves]
+        return structure, [(value.dtype, tuple(value.shape)) for value in leaves]
+
+    def update(self, buffer: Any, index: Any, value: Any) -> Any:  # noqa: ANN401
+        """Replace one row functionally, with an integer scalar tensor index.
+
+        Native ``index_copy`` checks the index range without a host scalar read.
+
+        Returns:
+            A tensor with the selected row replaced, preserving input storage.
+
+        Raises:
+            TypeError: If arguments are not tensors.
+            ValueError: If device, dtype or shapes violate the row contract.
+        """
+        self.leaves((buffer, index, value))
+        if not all(
+            isinstance(leaf, self.torch.Tensor) for leaf in (buffer, index, value)
+        ):
+            msg = "Row updates require Tensor leaves"
+            raise TypeError(msg)
+        if index.ndim != 0 or index.dtype not in (  # noqa: PLR6201
+            self.torch.int32,
+            self.torch.int64,
+        ):
+            msg = "Row update index must be a scalar int32/int64 tensor"
+            raise ValueError(msg)
+        if (
+            buffer.ndim == 0
+            or tuple(value.shape) != tuple(buffer.shape[1:])
+            or not buffer.is_floating_point()
+            or value.dtype != buffer.dtype
+        ):
+            msg = "Row update requires matching floating dtype and row shape"
+            raise ValueError(msg)
+        return self.torch.index_copy(
+            buffer, 0, index.reshape(1).to(self.torch.int64), value.unsqueeze(0)
+        )
 
     def run(self, body: LoopBody, carry: Any, inputs: Any) -> tuple[Any, Any]:  # noqa: ANN401
         if not self.torch.compiler.is_compiling():
             msg = "Required Torch loop compilation is disabled"
             raise RuntimeError(msg)
         length, elements = self.check_inputs(carry, inputs)
-        reference = self.leaves(inputs)[0]
+        reference = next(
+            value for value in self.leaves((inputs, carry)) if value.is_floating_point()
+        )
         carry_signature = self.signature(carry, reference)
         outputs = []
         output_signature = None
@@ -141,7 +190,7 @@ class _TorchScan:
                 ),
             )
             if self.signature(carry, reference) != carry_signature:
-                msg = "Compiled scan body must preserve carry structure and shapes"
+                msg = "Compiled scan must preserve carry structure, shapes and dtypes"
                 raise ValueError(msg)
             signature = self.signature(output, reference)
             if index == 0:
@@ -153,7 +202,7 @@ class _TorchScan:
                     msg = "Compiled scan stacked output exceeds max_elements"
                     raise ValueError(msg)
             elif signature != output_signature:
-                msg = "Compiled scan output structure and shapes must remain fixed"
+                msg = "Compiled scan output structure/shapes/dtypes must remain fixed"
                 raise ValueError(msg)
             outputs.append(output)
         stacked = self.pytree.tree_map(

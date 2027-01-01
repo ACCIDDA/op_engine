@@ -103,6 +103,7 @@ def main() -> int:
             if args.diffrax
             else [
                 "tests/op_engine/test_torch_loop.py",
+                "tests/op_engine/test_torch_requested_rows.py",
                 "tests/op_engine/test_documented_guides.py::test_torch_registration_guide",
             ]
             if args.torch_compile

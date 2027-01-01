@@ -282,7 +282,7 @@ def test_torch_rejects_unsupported_bounds_dtypes_and_inputs() -> None:
         (torch.ones(5), "length"),
         (torch.tensor(1.0), "leading"),
         (torch.ones(4, 4), "max_elements"),
-        (torch.ones(2, dtype=torch.int64), "float32/float64"),
+        (torch.ones(2, dtype=torch.int16), "float32/float64"),
         (torch.ones(2, device="meta"), "CPU"),
         ((torch.ones(2), torch.ones(3)), "leading"),
     ):
