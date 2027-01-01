@@ -3064,13 +3064,17 @@ class CoreSolver:
             )
 
         if plan.method == "imex-euler":
-            y_full = self._imex_euler_array_once(
-                rhs_func,
-                t=t,
-                dt=dt,
-                y=y,
-                op_spec=plan.op_default,
-            )
+            # Only the error estimate uses the full step; the accepted state is the
+            # two-half-step result.
+            y_full = None
+            if estimate_error:
+                y_full = self._imex_euler_array_once(
+                    rhs_func,
+                    t=t,
+                    dt=dt,
+                    y=y,
+                    op_spec=plan.op_default,
+                )
             y_half = self._imex_euler_array_once(
                 rhs_func,
                 t=t,
@@ -3085,6 +3089,8 @@ class CoreSolver:
                 y=y_half,
                 op_spec=plan.op_default,
             )
+            if y_full is None:
+                return y_two_half, cast("Array", xp.zeros_like(y_two_half)), 1
             error = cast("Array", xp.subtract(y_two_half, y_full))
             return y_two_half, error, 1
 
@@ -3102,15 +3108,19 @@ class CoreSolver:
         if plan.method == "imex-trbdf2":
             if plan.gamma is None:
                 raise RuntimeError(_INTERNAL_ERROR_GAMMA_MSG)
-            y_full = self._imex_trbdf2_array_once(
-                rhs_func,
-                t=t,
-                dt=dt,
-                y=y,
-                operators_tr=plan.op_tr,
-                operators_bdf2=plan.op_bdf2,
-                gamma=plan.gamma,
-            )
+            # Only the error estimate uses the full step; the accepted state is the
+            # two-half-step result.
+            y_full = None
+            if estimate_error:
+                y_full = self._imex_trbdf2_array_once(
+                    rhs_func,
+                    t=t,
+                    dt=dt,
+                    y=y,
+                    operators_tr=plan.op_tr,
+                    operators_bdf2=plan.op_bdf2,
+                    gamma=plan.gamma,
+                )
             y_half = self._imex_trbdf2_array_once(
                 rhs_func,
                 t=t,
@@ -3129,19 +3139,25 @@ class CoreSolver:
                 operators_bdf2=plan.op_bdf2,
                 gamma=plan.gamma,
             )
+            if y_full is None:
+                return y_two_half, cast("Array", xp.zeros_like(y_two_half)), 2
             return y_two_half, cast("Array", xp.subtract(y_two_half, y_full)), 2
 
         if plan.jacobian is None:
             raise RuntimeError(_INTERNAL_ERROR_OP_AXIS_MSG)
 
         if plan.method == "implicit-euler":
-            y_full = self._implicit_euler_array_once(
-                rhs_func,
-                plan.jacobian,
-                t=t,
-                dt=dt,
-                y=y,
-            )
+            # Only the error estimate uses the full step; the accepted state is the
+            # two-half-step result.
+            y_full = None
+            if estimate_error:
+                y_full = self._implicit_euler_array_once(
+                    rhs_func,
+                    plan.jacobian,
+                    t=t,
+                    dt=dt,
+                    y=y,
+                )
             y_half = self._implicit_euler_array_once(
                 rhs_func,
                 plan.jacobian,
@@ -3156,6 +3172,8 @@ class CoreSolver:
                 dt=0.5 * dt,
                 y=y_half,
             )
+            if y_full is None:
+                return y_two_half, cast("Array", xp.zeros_like(y_two_half)), 1
             return y_two_half, cast("Array", xp.subtract(y_two_half, y_full)), 1
 
         if plan.method == "trapezoidal":
@@ -4397,6 +4415,7 @@ class CoreSolver:
         *,
         step: StepIO,
         op_spec: CoreOperators | StageOperatorFactory | None,
+        estimate_error: bool = True,
     ) -> int:
         """
         IMEX Euler step with step-doubling error estimate.
@@ -4405,22 +4424,25 @@ class CoreSolver:
             rhs_func: RHS function.
             step: Step bundle.
             op_spec: Implicit stage operator spec.
+            estimate_error: Whether to take the extra full step that only the
+                error estimate uses.
 
         Returns:
             Method order (1).
         """
         err_out = self._require_err_out(step)
 
-        self._imex_euler_step_once(
-            rhs_func,
-            ImexEulerOnceParams(
-                t=step.t,
-                y=step.y,
-                dt=step.dt,
-                op_spec=op_spec,
-                out=self._y_full,
-            ),
-        )
+        if estimate_error:
+            self._imex_euler_step_once(
+                rhs_func,
+                ImexEulerOnceParams(
+                    t=step.t,
+                    y=step.y,
+                    dt=step.dt,
+                    op_spec=op_spec,
+                    out=self._y_full,
+                ),
+            )
 
         dt2 = 0.5 * step.dt
         self._imex_euler_step_once(
@@ -4444,7 +4466,8 @@ class CoreSolver:
             ),
         )
 
-        np.subtract(self._y_two_half, self._y_full, out=err_out)
+        if estimate_error:
+            np.subtract(self._y_two_half, self._y_full, out=err_out)
         np.copyto(step.out, self._y_two_half)
         return 1
 
@@ -4598,7 +4621,7 @@ class CoreSolver:
             )
         )
 
-    def _step_imex_trbdf2_doubling(
+    def _step_imex_trbdf2_doubling(  # noqa: PLR0913
         self,
         rhs_func: RHSFunction,
         *,
@@ -4606,6 +4629,7 @@ class CoreSolver:
         operators_tr: CoreOperators | StageOperatorFactory | None,
         operators_bdf2: CoreOperators | StageOperatorFactory | None,
         gamma: float,
+        estimate_error: bool = True,
     ) -> int:
         """
         TR-BDF2 step with step-doubling error estimate.
@@ -4616,24 +4640,27 @@ class CoreSolver:
             operators_tr: TR stage operator spec.
             operators_bdf2: BDF2 stage operator spec.
             gamma: TR-BDF2 gamma parameter.
+            estimate_error: Whether to take the extra full step that only the
+                error estimate uses.
 
         Returns:
             Method order (2).
         """
         err_out = self._require_err_out(step)
 
-        self._trbdf2_step_once(
-            rhs_func,
-            Trbdf2OnceParams(
-                t=step.t,
-                y=step.y,
-                dt=step.dt,
-                operators_tr=operators_tr,
-                operators_bdf2=operators_bdf2,
-                gamma=float(gamma),
-                out=self._y_full,
-            ),
-        )
+        if estimate_error:
+            self._trbdf2_step_once(
+                rhs_func,
+                Trbdf2OnceParams(
+                    t=step.t,
+                    y=step.y,
+                    dt=step.dt,
+                    operators_tr=operators_tr,
+                    operators_bdf2=operators_bdf2,
+                    gamma=float(gamma),
+                    out=self._y_full,
+                ),
+            )
 
         dt2 = 0.5 * step.dt
         self._trbdf2_step_once(
@@ -4661,7 +4688,8 @@ class CoreSolver:
             ),
         )
 
-        np.subtract(self._y_two_half, self._y_full, out=err_out)
+        if estimate_error:
+            np.subtract(self._y_two_half, self._y_full, out=err_out)
         np.copyto(step.out, self._y_two_half)
         return 2
 
@@ -4700,7 +4728,7 @@ class CoreSolver:
         *,
         step: StepIO,
         jacobian: JacobianFunction,
-        estimate_error: bool = True,  # noqa: ARG002
+        estimate_error: bool = True,
     ) -> int:
         """Implicit Euler with linearization + step-doubling estimator.
 
@@ -4709,14 +4737,15 @@ class CoreSolver:
         """
         err_out = self._require_err_out(step)
 
-        self._implicit_euler_linearized_once(
-            rhs_func,
-            t=step.t,
-            y=step.y,
-            dt=step.dt,
-            jacobian=jacobian,
-            out=self._y_full,
-        )
+        if estimate_error:
+            self._implicit_euler_linearized_once(
+                rhs_func,
+                t=step.t,
+                y=step.y,
+                dt=step.dt,
+                jacobian=jacobian,
+                out=self._y_full,
+            )
 
         dt2 = 0.5 * step.dt
         self._implicit_euler_linearized_once(
@@ -4736,7 +4765,8 @@ class CoreSolver:
             out=self._y_two_half,
         )
 
-        np.subtract(self._y_two_half, self._y_full, out=err_out)
+        if estimate_error:
+            np.subtract(self._y_two_half, self._y_full, out=err_out)
         np.copyto(step.out, self._y_two_half)
         return 1
 
@@ -4962,6 +4992,7 @@ class CoreSolver:
                 rhs_func,
                 step=step,
                 op_spec=plan.op_default,
+                estimate_error=estimate_error,
             )
         if plan.method == "imex-heun-tr":
             return self._step_imex_heun_tr(
@@ -4992,6 +5023,7 @@ class CoreSolver:
             operators_tr=plan.op_tr,
             operators_bdf2=plan.op_bdf2,
             gamma=plan.gamma,
+            estimate_error=estimate_error,
         )
 
     def _advance_explicit_adaptive_to_time(  # noqa: PLR0913

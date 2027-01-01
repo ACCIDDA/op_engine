@@ -323,3 +323,129 @@ def test_adaptive_trapezoidal_still_estimates_its_error() -> None:
     assert schedule is not None
     assert schedule.rejected_attempts is not None
     assert schedule.rejected_attempts[0] > 0
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize("replay", [False, True])
+@pytest.mark.parametrize("method", ["implicit-euler", "imex-euler", "imex-trbdf2"])
+def test_doubled_steps_skip_the_unused_full_step(  # noqa: PLR0914
+    backend: str,
+    method: str,
+    *,
+    replay: bool,
+    jax: Any,  # noqa: ANN401
+) -> None:
+    """Fixed and replayed steps take two half steps and no full step (#364)."""
+    xp = jax.numpy if backend == "jax" else np
+    step_sizes: list[float] = []
+    calls = {"rhs": 0, "jacobian": 0}
+
+    def rhs(_time: float, state: Any) -> Any:  # noqa: ANN401
+        calls["rhs"] += 1
+        return -state if method == "implicit-euler" else 0.0 * state
+
+    def base(context: StageOperatorContext) -> Any:  # noqa: ANN401
+        del context
+        return xp.asarray([[-1.0]])
+
+    def factory(scheme: str) -> Any:  # noqa: ANN401
+        build = make_stage_operator_factory(base, scheme=scheme)
+
+        def recorded(dt: float, scale: float, context: StageOperatorContext) -> Any:  # noqa: ANN401
+            step_sizes.append(float(dt))
+            return build(dt, scale, context)
+
+        return recorded
+
+    def jacobian(_time: float, _state: Any) -> Any:  # noqa: ANN401
+        calls["jacobian"] += 1
+        return xp.asarray([[-1.0]])
+
+    operators = (
+        OperatorSpecs(tr=factory("trapezoidal"), bdf2=factory("implicit-euler"))
+        if method == "imex-trbdf2"
+        else OperatorSpecs(default=factory("implicit-euler"))
+    )
+    settings: dict[str, Any] = (
+        {"jacobian": jacobian}
+        if method == "implicit-euler"
+        else {"operators": operators}
+    )
+    times = np.asarray([0.0, 0.5, 1.0])
+    core = ModelCore(1, 1, times)
+    core.set_initial_state(xp.asarray([[1.0]]))
+    solver = CoreSolver(core, operator_axis="state")
+    config = RunConfig(method=cast("Any", method), adaptive=replay, **settings)
+    if replay:
+        schedule = AdaptiveStepSchedule(
+            output_times=(0.0, 0.5, 1.0), step_sizes=((0.5,), (0.5,))
+        )
+        solver.replay_adaptive_schedule(rhs, schedule, config=config)
+    else:
+        solver.run(rhs, config=config)
+
+    stages = 2 if method == "imex-trbdf2" else 1
+    if method == "implicit-euler":
+        assert calls == {"rhs": 4, "jacobian": 4}
+    else:
+        assert calls["rhs"] == (12 if method == "imex-trbdf2" else 4)
+        assert len(step_sizes) == 4 * stages
+        assert max(step_sizes) == pytest.approx(0.25)
+    # Closed-form one-step maps for y' = -y over four steps of size h = 1/4.
+    h, gamma = 0.25, 2.0 - np.sqrt(2.0)
+    middle = (1.0 - gamma * h / 2.0) / (1.0 + gamma * h / 2.0)
+    trbdf2 = (middle / (gamma * (2.0 - gamma))) - (
+        (1.0 - gamma) ** 2 / (gamma * (2.0 - gamma))
+    )
+    trbdf2 /= 1.0 + (1.0 - gamma) / (2.0 - gamma) * h
+    factor = trbdf2 if method == "imex-trbdf2" else 1.0 / (1.0 + h)
+    assert float(core.get_current_state()[0, 0]) == pytest.approx(factor**4, rel=1e-12)
+
+
+@pytest.mark.parametrize("method", ["implicit-euler", "imex-euler"])
+def test_fixed_step_ignores_a_singular_full_step(method: str) -> None:
+    """Only ``I - h A`` is singular for y' = y with h = 1; half steps give 4."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    base = np.asarray([[1.0]])
+    implicit: dict[str, Any] = (
+        {"jacobian": lambda _t, _y: base}
+        if method == "implicit-euler"
+        else {"operators": _operators(method, base)}
+    )
+    CoreSolver(core, operator_axis="state").run(
+        lambda _t, y: (1.0 if method == "implicit-euler" else 0.0) * y,
+        config=RunConfig(method=cast("Any", method), **implicit),
+    )
+    assert float(core.get_current_state()[0, 0]) == pytest.approx(4.0)
+
+
+@pytest.mark.parametrize("method", ["implicit-euler", "imex-euler", "imex-trbdf2"])
+def test_doubled_steps_still_control_live_adaptive_error(method: str) -> None:
+    """Live control keeps the full-step comparison and rejects a large step."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    solver = CoreSolver(core, operator_axis="state")
+    base = np.asarray([[-10.0]])
+    implicit: dict[str, Any] = (
+        {"jacobian": lambda _t, _y: base}
+        if method == "implicit-euler"
+        else {"operators": _operators(method, base)}
+    )
+
+    def rhs(_time: float, state: Any) -> Any:  # noqa: ANN401
+        return (-10.0 if method == "implicit-euler" else 0.0) * state
+
+    solver.run(
+        rhs,
+        config=RunConfig(
+            method=cast("Any", method),
+            adaptive=True,
+            adaptive_cfg=AdaptiveConfig(rtol=1e-4, atol=1e-6, dt_init=1.0),
+            **implicit,
+        ),
+    )
+    schedule = solver.last_adaptive_schedule
+    assert schedule is not None
+    assert schedule.rejected_attempts is not None
+    assert schedule.rejected_attempts[0] > 0
