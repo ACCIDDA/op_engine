@@ -125,26 +125,39 @@ def test_falling_series_mirror_rising_ones(
 def test_the_first_crossing_is_found(native: _Backend) -> None:
     """Starting on or beyond the level is no crossing, reaching it at a node is."""
     times = np.arange(6.0)
-    series = np.array([
-        [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0],  # the first of several
-        [1.0, 2.0, -1.0, 3.0, 3.0, 3.0],  # starts above and returns
-        [0.0, 1.0, 1.0, 1.0, 1.0, 1.0],  # starts at the level
-        [-1.0, -1.0, 0.0, 1.0, 1.0, 1.0],  # reaches it at an output time
-        [-1.0, -1.0, 0.0, -1.0, -1.0, -1.0],  # touches it there
-        [-1.0, -1.0, -1.0, -1.0, -1.0, 0.0],  # at the end
-        [-1.0, np.nan, 1.0, 1.0, 1.0, 1.0],  # not finite
-    ]).T
+    series = np.array(
+        [
+            [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0],  # the first of several
+            [1.0, 2.0, -1.0, 3.0, 3.0, 3.0],  # starts above and returns
+            [0.0, 1.0, 1.0, 1.0, 1.0, 1.0],  # starts at the level
+            [-1.0, -1.0, 0.0, 1.0, 1.0, 1.0],  # reaches it at an output time
+            [-1.0, -1.0, 0.0, -1.0, -1.0, -1.0],  # touches it there
+            [-1.0, -1.0, -1.0, -1.0, -1.0, 0.0],  # at the end
+            [-1.0, np.nan, 1.0, -1.0, 1.0, 1.0],  # not finite before a crossing
+            [-1.0, np.inf, -1.0, 1.0, 1.0, 1.0],
+            [-np.inf, 1.0, -1.0, 1.0, 1.0, 1.0],
+            [-1.0, 1.0, np.nan, 1.0, 1.0, 1.0],  # and after it
+        ]
+    ).T
     result = first_crossing(times, native.convert(series), 0.0)
     np.testing.assert_array_equal(
-        np.asarray(result.time), [0.5, 2.25, np.nan, 2.0, 2.0, 5.0, np.nan]
+        np.asarray(result.time), [0.5, 2.25, np.nan, 2.0, 2.0, 5.0, *[np.nan] * 3, 0.5]
     )
     np.testing.assert_array_equal(
-        np.asarray(result.crossed), [True, True, False, True, True, True, False]
+        np.asarray(result.crossed),
+        [True, True, False, True, True, True, False, False, False, True],
     )
     falling = first_crossing(times, native.convert(series), 0.0, direction="down")
     np.testing.assert_allclose(
-        np.asarray(falling.time), [1.5, 1 + 2 / 3, *[np.nan] * 5]
+        np.asarray(falling.time), [1.5, 1 + 2 / 3, *[np.nan] * 8]
     )
+    slopes = np.ones_like(series)
+    slopes[1, 0], slopes[2, 1] = np.nan, np.inf
+    broken = first_crossing(
+        times, native.convert(series), 0.0, slopes=native.convert(slopes)
+    )
+    assert np.asarray(broken.crossed).tolist()[:4] == [False, False, False, True]
+    assert np.isnan(np.asarray(broken.time)[:3]).all()
 
 
 def test_uneven_times_and_more_dimensions(native: _Backend) -> None:
@@ -163,6 +176,28 @@ def test_uneven_times_and_more_dimensions(native: _Backend) -> None:
     )
 
 
+@pytest.mark.parametrize(("dtype", "error"), [(np.float32, 1e-6), (np.float64, 5e-15)])
+def test_the_time_is_exact_to_rounding(
+    native: _Backend, dtype: type, error: float
+) -> None:
+    """One interval of length one shows too few bisections, at any size of values."""
+    shift = np.linspace(0.05, 0.95, 200)
+    offset = np.array([0.0, 1.0])[:, None] - shift
+    for size in (1e-30, 1.0, 1e30):
+        values, slopes = (
+            native.convert((size * part).astype(dtype))
+            for part in (offset**3 + offset, 3 * offset**2 + 1)
+        )
+        # NumPy slopes of another dtype follow the values.
+        other = np.asarray(slopes).astype(np.float64)
+        for rates in (slopes, other):
+            result = first_crossing([0.0, 1.0], values, 0.0, slopes=rates)
+            assert result.time.dtype == result.slope.dtype == values.dtype
+            np.testing.assert_allclose(
+                np.asarray(result.time), shift, rtol=0, atol=error
+            )
+
+
 def test_small_slopes_keep_the_time_within_its_interval(native: _Backend) -> None:
     """The value comes from bisection, and not from a division by the slope."""
     times = np.array([0.0, 1.0, 2.0])
@@ -170,6 +205,15 @@ def test_small_slopes_keep_the_time_within_its_interval(native: _Backend) -> Non
     slopes = native.convert(np.array([1.0, 0.0, 0.0], dtype=np.float32))
     result = first_crossing(times, values, 0.0, slopes=slopes)
     assert float(result.time) == pytest.approx(1.5)
+
+    # Near a flat crossing, rounding would let a Newton step leave the interval.
+    shift = np.random.default_rng(0).uniform(0.05, 0.95, 5000)
+    offset = np.array([0.0, 1.0])[:, None] - shift
+    values, slopes = (
+        native.convert(part.astype(np.float32)) for part in (offset**3, 3 * offset**2)
+    )
+    result = first_crossing([0.0, 1.0], values, 0.0, slopes=slopes)
+    np.testing.assert_allclose(np.asarray(result.time), shift, rtol=0, atol=0.03)
 
 
 def test_invalid_input_is_refused(native: _Backend) -> None:
@@ -186,6 +230,11 @@ def test_invalid_input_is_refused(native: _Backend) -> None:
         first_crossing(times, values, 0.5, slopes=values[:, 0])
     with pytest.raises(TypeError, match="real floating"):
         first_crossing(times, native.convert(np.array([0, 1])), 0.5)
+    with pytest.raises(TypeError, match="slopes must have a real"):
+        first_crossing(times, values, 0.5, slopes=values * 1j)
+    for grid in ([1.0, 0.0], [1.0, 1.0], [0.0, np.nan]):
+        with pytest.raises(ValueError, match="increasing"):
+            first_crossing(grid, values, 0.5)
 
 
 def _time(native: _Backend, rate: Any, level: Any) -> Any:  # noqa: ANN401
@@ -306,6 +355,86 @@ def test_crossing_guide_jax() -> None:
             )
     finally:
         jax.config.update("jax_enable_x64", before)
+
+
+def _shared_gradients(name: str, size: float) -> tuple[Any, ...]:
+    """Differentiate crossings of all series by the level, times and values.
+
+    Returns:
+        Gradients of the sum of the times, and of the slopes.
+    """
+    values = size * np.array(
+        [
+            [-1.0, -1.0, -1.0, 1.0, -np.inf],
+            [1.0, np.inf, np.nan, 2.0, 1.0],
+        ]
+    )
+    slopes = size * np.array(
+        [
+            [2.0, 2.0, np.inf, np.nan, 2.0],
+            [2.0, np.inf, 2.0, 1.0, 2.0],
+        ]
+    )
+    arguments = [
+        np.asarray(part, dtype=np.float32)
+        for part in (0.2 * size, [0.0, 1.0], values, slopes)
+    ]
+    results: list[Any] = []
+    library = pytest.importorskip(name)
+    for field in ("time", "slope"):
+        if name == "jax":
+
+            def total(*parts: Any) -> Any:  # noqa: ANN401
+                level, times, values, slopes = parts
+                result = first_crossing(times, values, level, slopes=slopes)
+                value = getattr(result, field)  # noqa: B023
+                return library.numpy.where(result.crossed, value, 9.0).sum()
+
+            results += library.grad(total, argnums=(0, 1, 2, 3))(*arguments)
+        else:
+            parts = [library.tensor(part, requires_grad=True) for part in arguments]
+            level, times, series, rates = parts
+            result = first_crossing(times, series, level, slopes=rates)
+            value = library.where(result.crossed, getattr(result, field), 9.0).sum()
+            results += library.autograd.grad(value, parts)
+    return tuple(np.asarray(result) for result in results)
+
+
+@pytest.mark.parametrize("size", [1e-20, 1.0, 1e20])
+@pytest.mark.parametrize("name", ["jax", "torch"])
+def test_failed_series_leave_the_shared_derivatives(name: str, size: float) -> None:
+    """Values that are not finite and very small ones keep the gradients finite."""
+    gradients = _shared_gradients(name, size)
+    assert all(np.isfinite(part).all() for part in gradients)
+    level, times, values, *_ = gradients
+    assert level * size == pytest.approx(0.5, rel=1e-5)
+    np.testing.assert_allclose(times, [0.352, 0.648], rtol=1e-5)
+    np.testing.assert_allclose(values[:, 1:], 0.0)
+
+
+@pytest.mark.parametrize("name", ["jax", "torch"])
+def test_a_slope_of_zero_gives_no_infinite_derivative(name: str) -> None:
+    """The cubic -(1 - t)**2 (1 + t) is flat where it reaches zero."""
+    values, slopes = (np.array(part, np.float32) for part in ([-1.0, 0.0], [1.0, 0.0]))
+
+    if name == "jax":
+        jax = pytest.importorskip("jax")
+
+        def time(level: Any) -> Any:  # noqa: ANN401
+            series, rates = jax.numpy.asarray(values), jax.numpy.asarray(slopes)
+            return first_crossing([0.0, 1.0], series, level, slopes=rates).time
+
+        value, gradient = jax.value_and_grad(time)(0.0)
+    else:
+        torch = pytest.importorskip("torch")
+        level = torch.tensor(0.0, requires_grad=True)
+        value = first_crossing(
+            [0.0, 1.0], torch.tensor(values), level, slopes=torch.tensor(slopes)
+        ).time
+        (gradient,) = torch.autograd.grad(value, level)
+    # Rounding decides whether the slope at the root is exactly zero.
+    assert float(value) == pytest.approx(1, abs=1e-2)
+    assert np.isfinite(float(gradient))
 
 
 def test_jax_uses_a_compiled_loop() -> None:

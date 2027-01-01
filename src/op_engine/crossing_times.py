@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast
 
+import numpy as np
 from array_api_compat import device, is_jax_array, is_torch_array
 
 from ._array import array_namespace
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-
-    import numpy as np
 
     from ._typing import Array, Scalar
 
@@ -91,13 +90,17 @@ def _interpolate(nodes: list[Any], fraction: Any) -> tuple[Any, Any]:  # noqa: A
     )
 
 
-def _root(nodes: list[Any], crossed: Any) -> Any:  # noqa: ANN401
+def _root(nodes: list[Any]) -> Any:  # noqa: ANN401
     """Find where the cubic leaves the negative values.
 
     Returns:
         Position between 0 and 1, with its derivatives up to second order.
     """
     xp = array_namespace(nodes[0])
+    # Derivatives of a quotient contain the square of its divisor, which would be zero
+    # in float32 for series of order 1e-20.
+    size = xp.max(xp.abs(xp.stack([_constant(node) for node in nodes])), axis=0)
+    nodes = [node / size for node in nodes]
     fixed = [_constant(node) for node in nodes]
 
     def halve(ends: Any) -> Any:  # noqa: ANN401
@@ -114,13 +117,34 @@ def _root(nodes: list[Any], crossed: Any) -> Any:  # noqa: ANN401
     moved = root
     for _ in range(2):
         residual, rate = _interpolate(nodes, moved)
-        usable = crossed & (rate != 0)
+        usable = rate != 0
         step = residual / xp.where(usable, rate, xp.ones_like(rate))
         moved = xp.where(usable, moved - step, moved)
     return root + (moved - _constant(moved))
 
 
-def first_crossing(  # noqa: PLR0914
+def _check_types(times: Any, values: Any, slopes: Any, direction: str) -> None:  # noqa: ANN401
+    """Check everything except shapes.
+
+    Raises:
+        ValueError: If the direction is unknown or host times do not increase.
+        TypeError: If values or slopes are not real floating arrays.
+    """
+    if direction not in {"up", "down"}:
+        msg = f"direction must be 'up' or 'down', got {direction!r}"
+        raise ValueError(msg)
+    for name, array in (("values", values), ("slopes", slopes)):
+        if array is not None and not array_namespace(array).isdtype(
+            array.dtype, "real floating"
+        ):
+            msg = f"crossing {name} must have a real floating dtype"
+            raise TypeError(msg)
+    if isinstance(times, (list, tuple, np.ndarray)) and not (np.diff(times) > 0).all():
+        msg = "times must be strictly increasing"
+        raise ValueError(msg)
+
+
+def first_crossing(
     times: Array | Sequence[float] | np.ndarray,
     values: Array,
     level: Scalar,
@@ -142,10 +166,11 @@ def first_crossing(  # noqa: PLR0914
     create an earlier crossing or remove this one.
 
     Args:
-        times: Strictly increasing output times, with shape (times,).
+        times: Strictly increasing output times, with shape (times,). The order of JAX
+            and PyTorch arrays is not checked.
         values: Stored series with shape (times, ...), such as a state or an
-            observation. Two crossings between neighboring times are not seen, so
-            store enough times.
+            observation. Two crossings between neighboring times are not seen, and of
+            three any one can be found, so store enough times.
         level: Level to cross. A scalar, or an array that broadcasts to the shape of
             ``values`` without times.
         slopes: Time derivatives of ``values`` at the same times, from the right-hand
@@ -158,13 +183,13 @@ def first_crossing(  # noqa: PLR0914
     Returns:
         Crossing time, slope and whether there is a crossing. A series without one
         gives no derivative, and so does a crossing with a slope of exactly zero.
-        Values that are not finite count as no crossing, so check the solver's status
-        first.
+        The search ends at the first value or slope that is not finite, and a later
+        crossing is not found, so check the solver's status first.
 
     Raises:
         ValueError: If shapes do not agree, there are fewer than two times, or the
-            direction is unknown.
-        TypeError: If ``values`` is not a real floating array.
+            direction is unknown, or ``times`` do not increase.
+        TypeError: If ``values`` or ``slopes`` is not a real floating array.
 
     Examples:
         >>> import numpy as np
@@ -178,13 +203,8 @@ def first_crossing(  # noqa: PLR0914
         >>> bool(abs(result.time[0] - np.log(10)) < 2e-4)
         True
     """
-    if direction not in {"up", "down"}:
-        msg = f"direction must be 'up' or 'down', got {direction!r}"
-        raise ValueError(msg)
+    _check_types(times, values, slopes, direction)
     xp = array_namespace(values)
-    if not xp.isdtype(values.dtype, "real floating"):
-        msg = "crossing values must have a real floating dtype"
-        raise TypeError(msg)
     data: Any = values
     grid = _like(data, times)
     if data.ndim < 1 or data.shape[0] < 2 or grid.shape != data.shape[:1]:
@@ -193,31 +213,39 @@ def first_crossing(  # noqa: PLR0914
     if slopes is not None and slopes.shape != data.shape:
         msg = f"slopes must have the shape of values, {data.shape}"
         raise ValueError(msg)
+    rates = None if slopes is None else _like(data, slopes)
     batch = data.shape[1:]
     sign = 1 if direction == "up" else -1
     height = sign * (data - xp.broadcast_to(_like(data, level), batch))
 
-    crossings = (height[:-1, ...] < 0) & (height[1:, ...] >= 0)
+    integer = xp.int32 if is_jax_array(data) else xp.int64
+    finite = xp.isfinite(height)
+    if rates is not None:
+        finite &= xp.isfinite(rates)
+    failed = xp.cumulative_sum(xp.astype(~finite, integer), axis=0) > 0
+    crossings = (height[:-1, ...] < 0) & (height[1:, ...] >= 0) & ~failed[1:, ...]
     crossed = xp.any(crossings, axis=0)
     # The number of intervals before the first crossing.
-    integer = xp.int32 if is_jax_array(data) else xp.int64
     started = xp.cumulative_sum(xp.astype(crossings, integer), axis=0) > 0
     index = xp.sum(xp.astype(~started, integer), axis=0)
     index = xp.where(crossed, index, xp.zeros_like(index))
 
-    def at(array: Any, rows: Any) -> Any:  # noqa: ANN401
-        return xp.take_along_axis(array, rows[None, ...], axis=0)[0, ...]
+    def at(array: Any, rows: Any, otherwise: float) -> Any:  # noqa: ANN401
+        # Without a crossing, a value that is not finite would spoil the derivatives
+        # that all series share.
+        found = xp.take_along_axis(array, rows[None, ...], axis=0)[0, ...]
+        return xp.where(crossed, found, xp.full_like(found, otherwise))
 
     flat = xp.reshape(index, (-1,))
     start_time = xp.reshape(xp.take(grid, flat, axis=0), batch)
     width = xp.reshape(xp.take(grid, flat + 1, axis=0), batch) - start_time
-    nodes = [at(height, index), at(height, index + 1)]
-    if slopes is None:
+    nodes = [at(height, index, -1.0), at(height, index + 1, 1.0)]
+    if rates is None:
         nodes += [nodes[1] - nodes[0]] * 2
     else:
-        nodes += [sign * width * at(slopes, rows) for rows in (index, index + 1)]
+        nodes += [sign * width * at(rates, rows, 1.0) for rows in (index, index + 1)]
 
-    fraction = _root(nodes, crossed)
+    fraction = _root(nodes)
     slope = sign * _interpolate(nodes, fraction)[1] / width
     missing = xp.full_like(width, xp.nan)
     return CrossingTimes(

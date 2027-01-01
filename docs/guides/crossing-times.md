@@ -79,8 +79,9 @@ times. A likelihood can then use the last stored time as a bound:
 bounded = jnp.where(start.crossed, start.time, times[-1])
 ```
 
-Values that are not finite also give no crossing. Check the status of the solver first,
-so that a failed solve is not taken for a series that stays on one side.
+The search ends at the first value or slope that is not finite, and a later crossing is
+not found. Check the status of the solver first, so that a failed solve is not taken for
+a series that stays on one side.
 
 ## Derivatives
 
