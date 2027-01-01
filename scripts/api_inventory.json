@@ -7210,8 +7210,7 @@
       "executed_by": [
         "flepimop2-op_engine/tests/test_config.py"
       ],
-      "reference": "api-reference/provider/index.html#flepimop2.engine.op_engine.UnknownSettingWarning",
-      "kind": "enumeration"
+      "reference": "api-reference/provider/index.html#flepimop2.engine.op_engine.UnknownSettingWarning"
     },
     {
       "import": "flepimop2.engine.op_engine.config.AdaptiveReplayMode",

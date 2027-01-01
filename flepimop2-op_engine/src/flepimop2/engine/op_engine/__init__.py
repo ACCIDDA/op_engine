@@ -72,6 +72,7 @@ from op_engine.thinning_ssa import (
 )
 
 from .config import (
+    _OPERATOR_STAGES,
     AdaptiveReplayMode,
     ExecutionMode,
     OpEngineEngineConfig,
@@ -3536,9 +3537,11 @@ def _stochastic_forcing_config(
     if not points:
         return config
     combined = tuple(sorted(set(points) | set(config.forcing_breakpoints)))
+    # Construction already warned about these, and nothing reads them.
+    unread: dict[str, Any] = dict.fromkeys(config.model_extra or {}, True)
+    unread["operators"] = set(config.operators) - set(_OPERATOR_STAGES)
     return OpEngineEngineConfig.model_validate(
-        config.model_dump(exclude=set(config.model_extra or {}))
-        | {"forcing_breakpoints": combined}
+        config.model_dump(exclude=unread) | {"forcing_breakpoints": combined}
     )
 
 

@@ -108,7 +108,7 @@ and static layout only; producers are responsible for maintaining generator,
 jump-kernel, finiteness, and non-negative diffusion-coefficient invariants in
 dynamic parameter values.
 
-Solver settings belong under `config`. A misspelled setting there, or a solver
+Solver settings belong under `config`. A misspelled setting or `operators` stage there, or a solver
 setting written beside `config`, has no effect and gives an
 `UnknownSettingWarning`. A later release will reject it.
 

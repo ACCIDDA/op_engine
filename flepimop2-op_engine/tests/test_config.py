@@ -799,6 +799,15 @@ def test_engine_warns_about_settings_outside_config() -> None:
     assert engine.config.method is SolverMethod.HEUN
 
 
+@pytest.mark.parametrize("name", ["max_step", "max_dt"])
+def test_step_size_names_suggest_step_size_settings(name: str) -> None:
+    """The step-count limit `max_steps` is not what these names mean."""
+    with pytest.warns(
+        UnknownSettingWarning, match=r"mean 'dt_max' or 'fixed_max_step'\?"
+    ):
+        OpEngineEngineConfig(**{name: 0.1})
+
+
 def test_forcing_union_does_not_repeat_the_warning() -> None:
     """Merging system forcing times revalidates only known settings."""
 
@@ -808,7 +817,7 @@ def test_forcing_union_does_not_repeat_the_warning() -> None:
             return (1.0, 2.0) if name == "forcing_breakpoints" else default
 
     with pytest.warns(UnknownSettingWarning):
-        config = OpEngineEngineConfig(rtoll=1e-9)  # type: ignore[call-arg]
+        config = OpEngineEngineConfig(rtoll=1e-9, operators={"defualt": "x"})  # type: ignore[call-arg]
     with warnings.catch_warnings():
         warnings.simplefilter("error", UnknownSettingWarning)
         merged = _stochastic_forcing_config(_System(), config)  # type: ignore[arg-type]

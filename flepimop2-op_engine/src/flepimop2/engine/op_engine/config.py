@@ -54,6 +54,11 @@ def _coerce_operator_specs(specs: object) -> OperatorSpecs | None:
     return None
 
 
+_OPERATOR_STAGES = ("default", "tr", "bdf2")
+# Close spelling alone would suggest ``max_steps``, which limits the step count.
+_STEP_SIZE_NAMES = frozenset({"max_step", "max_dt"})
+
+
 class UnknownSettingWarning(UserWarning):
     """An engine setting has no effect because its name or place is not read.
 
@@ -266,16 +271,17 @@ class OpEngineEngineConfig(BaseModel):
             The unchanged configuration.
         """
         fields = tuple(type(self).model_fields)
-        stages: tuple[str, ...] = ("default", "tr", "bdf2")
         unread = [(name, name, fields) for name in self.model_extra or {}]
         unread += [
-            (f"operators.{name}", name, stages)
+            (f"operators.{name}", name, _OPERATOR_STAGES)
             for name in self.operators
-            if name not in stages
+            if name not in _OPERATOR_STAGES
         ]
         for label, name, known in unread:
             close = get_close_matches(name, known, n=1)
-            hint = f"; did you mean {close[0]!r}?" if close else ""
+            if label in _STEP_SIZE_NAMES:
+                close = ["dt_max' or 'fixed_max_step"]
+            hint = f"; did you mean '{close[0]}'?" if close else ""
             warnings.warn(
                 f"op_engine has no setting {label!r}, so it has no effect{hint}",
                 UnknownSettingWarning,
