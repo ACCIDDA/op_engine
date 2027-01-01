@@ -2743,8 +2743,9 @@ native Inductor compilation; ordinary solver calls retain their eager defaults.<
     <div class="doc doc-contents ">
 
         <p>Construct an explicitly registered, bounded sequential CPU adapter.</p>
-<p>Supports Tensor/None trees in tuples, lists and dictionaries, homogeneous
-CPU float32/64, positive static input lengths and first-order autograd.
+<p>Supports Tensor/None trees in tuples, lists and dictionaries, one numerical
+CPU float32/64 dtype with int32/64 metadata, positive static input lengths
+and first-order autograd. Functional row updates retain requested outputs.
 The sequential loop is statically captured with fullgraph Inductor; graph
 breaks, disabled compilation and unsupported inputs raise. Checkpointing
 and GPU execution are not part of this adapter's qualified contract.</p>
@@ -2908,13 +2909,15 @@ and GPU execution are not part of this adapter's qualified contract.</p>
 <span class="normal">66</span>
 <span class="normal">67</span>
 <span class="normal">68</span>
-<span class="normal">69</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">torch_compile_loop_adapter</span><span class="p">(</span>
+<span class="normal">69</span>
+<span class="normal">70</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">torch_compile_loop_adapter</span><span class="p">(</span>
     <span class="o">*</span><span class="p">,</span> <span class="n">max_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span> <span class="n">max_elements</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">65_536</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LoopAdapter</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Construct an explicitly registered, bounded sequential CPU adapter.</span>
 
-<span class="sd">    Supports Tensor/None trees in tuples, lists and dictionaries, homogeneous</span>
-<span class="sd">    CPU float32/64, positive static input lengths and first-order autograd.</span>
+<span class="sd">    Supports Tensor/None trees in tuples, lists and dictionaries, one numerical</span>
+<span class="sd">    CPU float32/64 dtype with int32/64 metadata, positive static input lengths</span>
+<span class="sd">    and first-order autograd. Functional row updates retain requested outputs.</span>
 <span class="sd">    The sequential loop is statically captured with fullgraph Inductor; graph</span>
 <span class="sd">    breaks, disabled compilation and unsupported inputs raise. Checkpointing</span>
 <span class="sd">    and GPU execution are not part of this adapter's qualified contract.</span>
@@ -2957,7 +2960,7 @@ and GPU execution are not part of this adapter's qualified contract.</p>
         <span class="n">driver</span><span class="o">.</span><span class="n">check_inputs</span><span class="p">(</span><span class="n">carry</span><span class="p">,</span> <span class="n">inputs</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s2">"tuple[Any, Any]"</span><span class="p">,</span> <span class="n">compiled</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">carry</span><span class="p">,</span> <span class="n">inputs</span><span class="p">))</span>
 
-    <span class="k">return</span> <span class="n">LoopAdapter</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="n">cast</span><span class="p">(</span><span class="s2">"ScanFunction"</span><span class="p">,</span> <span class="n">scan</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">LoopAdapter</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="n">cast</span><span class="p">(</span><span class="s2">"ScanFunction"</span><span class="p">,</span> <span class="n">scan</span><span class="p">),</span> <span class="n">update</span><span class="o">=</span><span class="n">driver</span><span class="o">.</span><span class="n">update</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
