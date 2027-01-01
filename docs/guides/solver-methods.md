@@ -804,8 +804,11 @@ operators in any supported namespace, including traced JAX arrays and step sizes
 SciPy sparse base operators need a concrete step size, so use a dense operator inside
 a transformed solve.
 
-Fixed trapezoidal and BDF2 steps, and replay of recorded trapezoidal steps, do not
-compute the error estimate that only live adaptive runs use.
+Fixed implicit steps, and replay of recorded ones, do not compute the error
+estimate that only live adaptive runs use. `implicit-euler`, `imex-euler` and
+`imex-trbdf2` accept the result of two half steps in every mode, so a fixed step of
+size `h` takes two solves of size `h/2` per stage. The extra full step of size `h` is
+taken only when its error estimate is used.
 
 The built-in adaptive controller uses eager Python loops and scalar acceptance
 decisions. It preserves JAX arrays, and an eager `jax.grad` differentiates the

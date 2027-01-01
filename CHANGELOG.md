@@ -5,6 +5,11 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Skip the unused full step in fixed and replayed `implicit-euler`, `imex-euler` and
+  `imex-trbdf2` steps, saving one of every three right-hand sides, Jacobians and
+  linear solves. Their states come from the two half steps and are unchanged, and so
+  are live adaptive runs. Replay signatures and recorded schedules stay valid (#364).
+
 - Cross-check eager adaptive benchmark work against independently profiled solver/RHS calls, retain per-interval discovery counts in hierarchical reports, and document existing phase/work fields across the compiler, solver and statistical harnesses. Producing-mesh work remains separate from replay/AD costs; completed historical GPU receipts are distinguished from new qualification (#389).
 
 - Preserve rejected attempts and logical RHS-stage counts from compiled JAX provider discovery, including startup probes, retries, forcing segments, step doubling and FSAL reuse. Device counters reject potentially overflowing budgets before allocation; historical core schedule constructors receive only supported metadata fields. These are numerical work counts, not trace calls or kernel counts (#361).
