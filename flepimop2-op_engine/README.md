@@ -108,6 +108,10 @@ and static layout only; producers are responsible for maintaining generator,
 jump-kernel, finiteness, and non-negative diffusion-coefficient invariants in
 dynamic parameter values.
 
+Solver settings belong under `config`. A misspelled setting or `operators` stage there, or a solver
+setting written beside `config`, has no effect and gives an
+`UnknownSettingWarning`. A later release will reject it.
+
 For explicit methods, `fixed_max_step` separates integration accuracy from the
 requested output grid while retaining that compact scan:
 

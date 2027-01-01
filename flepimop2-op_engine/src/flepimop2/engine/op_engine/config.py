@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+import warnings
+from difflib import get_close_matches
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -50,6 +52,18 @@ def _coerce_operator_specs(specs: object) -> OperatorSpecs | None:
             bdf2=specs.get("bdf2"),
         )
     return None
+
+
+_OPERATOR_STAGES = ("default", "tr", "bdf2")
+# Close spelling alone would suggest ``max_steps``, which limits the step count.
+_STEP_SIZE_NAMES = frozenset({"max_step", "max_dt"})
+
+
+class UnknownSettingWarning(UserWarning):
+    """An engine setting has no effect because its name or place is not read.
+
+    A later release will reject such settings.
+    """
 
 
 class SolverMethod(StrEnum):
@@ -154,6 +168,9 @@ class OpEngineEngineConfig(BaseModel):
     eager execution on other namespaces. General scan rematerialization uses
     a boolean distinct from the legacy DOPRI5 checkpoint enum.
 
+    A setting that is not a field has no effect and gives an
+    `UnknownSettingWarning` that names the closest field.
+
     Examples:
         >>> config = OpEngineEngineConfig(
         ...     method="rk4", fixed_loop="scan", fixed_scan_checkpoint=True
@@ -245,6 +262,32 @@ class OpEngineEngineConfig(BaseModel):
     gamma: float | None = Field(default=None, gt=0.0, lt=1.0)
     operator_axis: str | int = "state"
     operators: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _warn_unknown_settings(self) -> OpEngineEngineConfig:
+        """Report settings that no execution path reads.
+
+        Returns:
+            The unchanged configuration.
+        """
+        fields = tuple(type(self).model_fields)
+        unread = [(name, name, fields) for name in self.model_extra or {}]
+        unread += [
+            (f"operators.{name}", name, _OPERATOR_STAGES)
+            for name in self.operators
+            if name not in _OPERATOR_STAGES
+        ]
+        for label, name, known in unread:
+            close = get_close_matches(name, known, n=1)
+            if label in _STEP_SIZE_NAMES:
+                close = ["dt_max' or 'fixed_max_step"]
+            hint = f"; did you mean '{close[0]}'?" if close else ""
+            warnings.warn(
+                f"op_engine has no setting {label!r}, so it has no effect{hint}",
+                UnknownSettingWarning,
+                stacklevel=3,
+            )
+        return self
 
     @field_validator("forcing_breakpoints", mode="before")
     @classmethod

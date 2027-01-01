@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import get_args
 
 import numpy as np
@@ -36,10 +37,13 @@ from flepimop2.engine.op_engine import (  # noqa: E402
     AdaptiveReplayMode,
     ExecutionMode,
     OpEngineEngineConfig,
+    OpEngineFlepimop2Engine,
     ReplayCheckpoint,
     SolverMethod,
     StateLayout,
     StochasticMethod,
+    UnknownSettingWarning,
+    _stochastic_forcing_config,  # noqa: PLC2701
 )
 
 
@@ -217,14 +221,21 @@ def test_engine_config_rejects_invalid_fixed_step_policy(
         OpEngineEngineConfig(**kwargs)  # type: ignore[arg-type]
 
 
-def test_engine_config_allows_unknown_fields() -> None:
-    """Engine config should allow unknown fields without error."""
-    cfg = OpEngineEngineConfig(  # type: ignore[call-arg]
-        method=SolverMethod.HEUN,
-        adaptive=False,
-        some_unknown_key=123,
-        nested_unknown={"a": 1},
-    )
+def test_engine_config_warns_about_unknown_fields() -> None:
+    """Unknown settings are accepted for now, with one warning each."""
+    with pytest.warns(UnknownSettingWarning) as caught:
+        cfg = OpEngineEngineConfig(  # type: ignore[call-arg]
+            method=SolverMethod.HEUN,
+            adaptive=False,
+            zzz_unrelated=123,
+            rtoll=1e-9,
+        )
+    assert [str(w.message) for w in caught] == [
+        "op_engine has no setting 'zzz_unrelated', so it has no effect",
+        "op_engine has no setting 'rtoll', so it has no effect; did you mean 'rtol'?",
+    ]
+    assert all(w.filename == __file__ for w in caught)
+    assert cfg.rtol == OpEngineEngineConfig().rtol
     run = cfg.to_run_config()
     assert run.method == "heun"
     assert run.adaptive is False
@@ -756,3 +767,58 @@ def test_fixed_loop_rejects_unsupported_or_conflicting_controls(
     """Unused, mistyped or competing execution policies fail at configuration."""
     with pytest.raises(ValidationError):
         OpEngineEngineConfig.model_validate(settings)
+
+
+def test_valid_settings_and_json_round_trip_do_not_warn() -> None:
+    """Every field is a known setting, including after serialization."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UnknownSettingWarning)
+        config = OpEngineEngineConfig(method="rk4", fixed_max_step=0.25)
+        OpEngineEngineConfig.model_validate_json(config.model_dump_json())
+        OpEngineEngineConfig.model_validate(config.model_dump())
+
+
+def test_misspelled_operator_stage_is_reported() -> None:
+    """An operator under an unread stage name would silently be dropped."""
+    with pytest.warns(UnknownSettingWarning, match=r"operators\.defualt.*'default'"):
+        OpEngineEngineConfig(operators={"defualt": "sentinel"})
+
+
+def test_engine_warns_about_settings_outside_config() -> None:
+    """A solver setting beside ``config`` is reported; other extras are not."""
+    with pytest.warns(UnknownSettingWarning) as caught:
+        engine = OpEngineFlepimop2Engine.model_validate({
+            "module": "flepimop2.engine.op_engine",
+            "state_change": "flow",
+            "method": "rk4",
+            "project_note": "kept by the framework",
+        })
+    assert [str(w.message) for w in caught] == [
+        "op_engine setting 'method' has no effect here; move it under 'config'"
+    ]
+    assert engine.config.method is SolverMethod.HEUN
+
+
+@pytest.mark.parametrize("name", ["max_step", "max_dt"])
+def test_step_size_names_suggest_step_size_settings(name: str) -> None:
+    """The step-count limit `max_steps` is not what these names mean."""
+    with pytest.warns(
+        UnknownSettingWarning, match=r"mean 'dt_max' or 'fixed_max_step'\?"
+    ):
+        OpEngineEngineConfig(**{name: 0.1})
+
+
+def test_forcing_union_does_not_repeat_the_warning() -> None:
+    """Merging system forcing times revalidates only known settings."""
+
+    class _System:
+        @staticmethod
+        def option(name: str, default: object) -> object:
+            return (1.0, 2.0) if name == "forcing_breakpoints" else default
+
+    with pytest.warns(UnknownSettingWarning):
+        config = OpEngineEngineConfig(rtoll=1e-9, operators={"defualt": "x"})  # type: ignore[call-arg]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UnknownSettingWarning)
+        merged = _stochastic_forcing_config(_System(), config)  # type: ignore[arg-type]
+    assert merged.forcing_breakpoints == (1.0, 2.0)

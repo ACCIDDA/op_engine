@@ -23,6 +23,7 @@ import importlib
 import itertools
 import json
 import math
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, is_dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, TypedDict, cast
@@ -33,7 +34,7 @@ from flepimop2.engine.abc import EngineABC
 from flepimop2.exceptions import ValidationIssue
 from flepimop2.parameter.abc import ParameterValue
 from flepimop2.typing import IdentifierString, StateChangeEnum  # noqa: TC002
-from pydantic import Field, PrivateAttr
+from pydantic import Field, PrivateAttr, model_validator
 
 from op_engine import array_namespace, core_solver
 from op_engine._forcing import _ForcingSchedule
@@ -71,6 +72,7 @@ from op_engine.thinning_ssa import (
 )
 
 from .config import (
+    _OPERATOR_STAGES,
     AdaptiveReplayMode,
     ExecutionMode,
     OpEngineEngineConfig,
@@ -78,6 +80,7 @@ from .config import (
     SolverMethod,
     StateLayout,
     StochasticMethod,
+    UnknownSettingWarning,
     _coerce_operator_specs,
     _has_operator_specs,
 )
@@ -3534,8 +3537,11 @@ def _stochastic_forcing_config(
     if not points:
         return config
     combined = tuple(sorted(set(points) | set(config.forcing_breakpoints)))
+    # Construction already warned about these, and nothing reads them.
+    unread: dict[str, Any] = dict.fromkeys(config.model_extra or {}, True)
+    unread["operators"] = set(config.operators) - set(_OPERATOR_STAGES)
     return OpEngineEngineConfig.model_validate(
-        config.model_dump() | {"forcing_breakpoints": combined}
+        config.model_dump(exclude=unread) | {"forcing_breakpoints": combined}
     )
 
 
@@ -4398,6 +4404,23 @@ class OpEngineFlepimop2Engine(EngineABC):
     _last_adaptive_schedule: ProviderAdaptiveSchedule | None = PrivateAttr(default=None)
     _prepared_cache: dict[str, PreparedExecution] = PrivateAttr(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _warn_misplaced_settings(self) -> OpEngineFlepimop2Engine:
+        """Report solver settings written beside ``config`` instead of inside it.
+
+        Returns:
+            The unchanged engine.
+        """
+        for name in self.model_extra or {}:
+            if name in OpEngineEngineConfig.model_fields:
+                warnings.warn(
+                    f"op_engine setting {name!r} has no effect here; "
+                    "move it under 'config'",
+                    UnknownSettingWarning,
+                    stacklevel=3,
+                )
+        return self
+
     @property
     def last_adaptive_schedule(self) -> ProviderAdaptiveSchedule | None:
         """Return the schedule discovered or replayed by the latest run."""
@@ -5186,4 +5209,5 @@ __all__ = [
     "SolverMethod",
     "StateLayout",
     "StochasticMethod",
+    "UnknownSettingWarning",
 ]

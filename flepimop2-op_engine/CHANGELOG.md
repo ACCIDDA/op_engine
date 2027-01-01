@@ -5,6 +5,12 @@ repository-root changelog and use an independent release lifecycle.
 
 ## [Unreleased]
 
+- Warn with `UnknownSettingWarning` when `config` contains a name that is not an
+  engine setting or `config.operators` a name that is not a stage, and when a solver setting is written beside `config` instead of
+  inside it. Both were accepted without effect, so `rtoll: 1e-9` ran at the default
+  tolerance. A later release will reject them; correct or remove such settings now
+  (#396).
+
 ## [0.11.0] - 2026-12-31
 
 Require the matching `op-engine==0.11.0` core, published separately before

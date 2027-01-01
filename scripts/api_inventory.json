@@ -7197,6 +7197,22 @@
       "kind": "enumeration"
     },
     {
+      "import": "flepimop2.engine.op_engine.UnknownSettingWarning",
+      "definition": "flepimop2.engine.op_engine.config.UnknownSettingWarning",
+      "fields": [],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "separate GPL provider; FlepiMoP/system dependencies and core exact pin; optional backends by operation",
+      "workflows": [
+        "flepimop2-op_engine/README.md",
+        "docs/guides/independent-block-schedules.md"
+      ],
+      "executed_by": [
+        "flepimop2-op_engine/tests/test_config.py"
+      ],
+      "reference": "api-reference/provider/index.html#flepimop2.engine.op_engine.UnknownSettingWarning"
+    },
+    {
       "import": "flepimop2.engine.op_engine.config.AdaptiveReplayMode",
       "definition": "flepimop2.engine.op_engine.config.AdaptiveReplayMode",
       "fields": [
