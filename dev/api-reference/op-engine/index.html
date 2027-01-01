@@ -21410,25 +21410,7 @@ declared forcing disables first-stage reuse.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4110</span>
-<span class="normal">4111</span>
-<span class="normal">4112</span>
-<span class="normal">4113</span>
-<span class="normal">4114</span>
-<span class="normal">4115</span>
-<span class="normal">4116</span>
-<span class="normal">4117</span>
-<span class="normal">4118</span>
-<span class="normal">4119</span>
-<span class="normal">4120</span>
-<span class="normal">4121</span>
-<span class="normal">4122</span>
-<span class="normal">4123</span>
-<span class="normal">4124</span>
-<span class="normal">4125</span>
-<span class="normal">4126</span>
-<span class="normal">4127</span>
-<span class="normal">4128</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4128</span>
 <span class="normal">4129</span>
 <span class="normal">4130</span>
 <span class="normal">4131</span>
@@ -21457,7 +21439,25 @@ declared forcing disables first-stage reuse.</p>
 <span class="normal">4154</span>
 <span class="normal">4155</span>
 <span class="normal">4156</span>
-<span class="normal">4157</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">adaptive_explicit_step</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913</span>
+<span class="normal">4157</span>
+<span class="normal">4158</span>
+<span class="normal">4159</span>
+<span class="normal">4160</span>
+<span class="normal">4161</span>
+<span class="normal">4162</span>
+<span class="normal">4163</span>
+<span class="normal">4164</span>
+<span class="normal">4165</span>
+<span class="normal">4166</span>
+<span class="normal">4167</span>
+<span class="normal">4168</span>
+<span class="normal">4169</span>
+<span class="normal">4170</span>
+<span class="normal">4171</span>
+<span class="normal">4172</span>
+<span class="normal">4173</span>
+<span class="normal">4174</span>
+<span class="normal">4175</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">adaptive_explicit_step</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -21743,25 +21743,7 @@ declared forcing disables first-stage reuse.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4159</span>
-<span class="normal">4160</span>
-<span class="normal">4161</span>
-<span class="normal">4162</span>
-<span class="normal">4163</span>
-<span class="normal">4164</span>
-<span class="normal">4165</span>
-<span class="normal">4166</span>
-<span class="normal">4167</span>
-<span class="normal">4168</span>
-<span class="normal">4169</span>
-<span class="normal">4170</span>
-<span class="normal">4171</span>
-<span class="normal">4172</span>
-<span class="normal">4173</span>
-<span class="normal">4174</span>
-<span class="normal">4175</span>
-<span class="normal">4176</span>
-<span class="normal">4177</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4177</span>
 <span class="normal">4178</span>
 <span class="normal">4179</span>
 <span class="normal">4180</span>
@@ -21797,7 +21779,25 @@ declared forcing disables first-stage reuse.</p>
 <span class="normal">4210</span>
 <span class="normal">4211</span>
 <span class="normal">4212</span>
-<span class="normal">4213</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_explicit_step</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913</span>
+<span class="normal">4213</span>
+<span class="normal">4214</span>
+<span class="normal">4215</span>
+<span class="normal">4216</span>
+<span class="normal">4217</span>
+<span class="normal">4218</span>
+<span class="normal">4219</span>
+<span class="normal">4220</span>
+<span class="normal">4221</span>
+<span class="normal">4222</span>
+<span class="normal">4223</span>
+<span class="normal">4224</span>
+<span class="normal">4225</span>
+<span class="normal">4226</span>
+<span class="normal">4227</span>
+<span class="normal">4228</span>
+<span class="normal">4229</span>
+<span class="normal">4230</span>
+<span class="normal">4231</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_explicit_step</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -21954,25 +21954,7 @@ guarantee.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4215</span>
-<span class="normal">4216</span>
-<span class="normal">4217</span>
-<span class="normal">4218</span>
-<span class="normal">4219</span>
-<span class="normal">4220</span>
-<span class="normal">4221</span>
-<span class="normal">4222</span>
-<span class="normal">4223</span>
-<span class="normal">4224</span>
-<span class="normal">4225</span>
-<span class="normal">4226</span>
-<span class="normal">4227</span>
-<span class="normal">4228</span>
-<span class="normal">4229</span>
-<span class="normal">4230</span>
-<span class="normal">4231</span>
-<span class="normal">4232</span>
-<span class="normal">4233</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4233</span>
 <span class="normal">4234</span>
 <span class="normal">4235</span>
 <span class="normal">4236</span>
@@ -22085,7 +22067,25 @@ guarantee.</p>
 <span class="normal">4343</span>
 <span class="normal">4344</span>
 <span class="normal">4345</span>
-<span class="normal">4346</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_explicit_step_checked</span><span class="p">(</span>  <span class="c1"># noqa: C901, PLR0913, PLR0914 - native stage monitor</span>
+<span class="normal">4346</span>
+<span class="normal">4347</span>
+<span class="normal">4348</span>
+<span class="normal">4349</span>
+<span class="normal">4350</span>
+<span class="normal">4351</span>
+<span class="normal">4352</span>
+<span class="normal">4353</span>
+<span class="normal">4354</span>
+<span class="normal">4355</span>
+<span class="normal">4356</span>
+<span class="normal">4357</span>
+<span class="normal">4358</span>
+<span class="normal">4359</span>
+<span class="normal">4360</span>
+<span class="normal">4361</span>
+<span class="normal">4362</span>
+<span class="normal">4363</span>
+<span class="normal">4364</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fixed_explicit_step_checked</span><span class="p">(</span>  <span class="c1"># noqa: C901, PLR0913, PLR0914 - native stage monitor</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -22396,39 +22396,7 @@ required provenance is absent, or structural provenance differs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">5957</span>
-<span class="normal">5958</span>
-<span class="normal">5959</span>
-<span class="normal">5960</span>
-<span class="normal">5961</span>
-<span class="normal">5962</span>
-<span class="normal">5963</span>
-<span class="normal">5964</span>
-<span class="normal">5965</span>
-<span class="normal">5966</span>
-<span class="normal">5967</span>
-<span class="normal">5968</span>
-<span class="normal">5969</span>
-<span class="normal">5970</span>
-<span class="normal">5971</span>
-<span class="normal">5972</span>
-<span class="normal">5973</span>
-<span class="normal">5974</span>
-<span class="normal">5975</span>
-<span class="normal">5976</span>
-<span class="normal">5977</span>
-<span class="normal">5978</span>
-<span class="normal">5979</span>
-<span class="normal">5980</span>
-<span class="normal">5981</span>
-<span class="normal">5982</span>
-<span class="normal">5983</span>
-<span class="normal">5984</span>
-<span class="normal">5985</span>
-<span class="normal">5986</span>
-<span class="normal">5987</span>
-<span class="normal">5988</span>
-<span class="normal">5989</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">5989</span>
 <span class="normal">5990</span>
 <span class="normal">5991</span>
 <span class="normal">5992</span>
@@ -22500,7 +22468,39 @@ required provenance is absent, or structural provenance differs.</p>
 <span class="normal">6058</span>
 <span class="normal">6059</span>
 <span class="normal">6060</span>
-<span class="normal">6061</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">replay_adaptive_schedule</span><span class="p">(</span>
+<span class="normal">6061</span>
+<span class="normal">6062</span>
+<span class="normal">6063</span>
+<span class="normal">6064</span>
+<span class="normal">6065</span>
+<span class="normal">6066</span>
+<span class="normal">6067</span>
+<span class="normal">6068</span>
+<span class="normal">6069</span>
+<span class="normal">6070</span>
+<span class="normal">6071</span>
+<span class="normal">6072</span>
+<span class="normal">6073</span>
+<span class="normal">6074</span>
+<span class="normal">6075</span>
+<span class="normal">6076</span>
+<span class="normal">6077</span>
+<span class="normal">6078</span>
+<span class="normal">6079</span>
+<span class="normal">6080</span>
+<span class="normal">6081</span>
+<span class="normal">6082</span>
+<span class="normal">6083</span>
+<span class="normal">6084</span>
+<span class="normal">6085</span>
+<span class="normal">6086</span>
+<span class="normal">6087</span>
+<span class="normal">6088</span>
+<span class="normal">6089</span>
+<span class="normal">6090</span>
+<span class="normal">6091</span>
+<span class="normal">6092</span>
+<span class="normal">6093</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">replay_adaptive_schedule</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="n">schedule</span><span class="p">:</span> <span class="n">AdaptiveStepSchedule</span><span class="p">,</span>
@@ -22772,39 +22772,7 @@ required provenance is absent, or structural provenance differs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/core_solver.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">6063</span>
-<span class="normal">6064</span>
-<span class="normal">6065</span>
-<span class="normal">6066</span>
-<span class="normal">6067</span>
-<span class="normal">6068</span>
-<span class="normal">6069</span>
-<span class="normal">6070</span>
-<span class="normal">6071</span>
-<span class="normal">6072</span>
-<span class="normal">6073</span>
-<span class="normal">6074</span>
-<span class="normal">6075</span>
-<span class="normal">6076</span>
-<span class="normal">6077</span>
-<span class="normal">6078</span>
-<span class="normal">6079</span>
-<span class="normal">6080</span>
-<span class="normal">6081</span>
-<span class="normal">6082</span>
-<span class="normal">6083</span>
-<span class="normal">6084</span>
-<span class="normal">6085</span>
-<span class="normal">6086</span>
-<span class="normal">6087</span>
-<span class="normal">6088</span>
-<span class="normal">6089</span>
-<span class="normal">6090</span>
-<span class="normal">6091</span>
-<span class="normal">6092</span>
-<span class="normal">6093</span>
-<span class="normal">6094</span>
-<span class="normal">6095</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">6095</span>
 <span class="normal">6096</span>
 <span class="normal">6097</span>
 <span class="normal">6098</span>
@@ -22891,7 +22859,39 @@ required provenance is absent, or structural provenance differs.</p>
 <span class="normal">6179</span>
 <span class="normal">6180</span>
 <span class="normal">6181</span>
-<span class="normal">6182</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>  <span class="c1"># noqa: PLR0914</span>
+<span class="normal">6182</span>
+<span class="normal">6183</span>
+<span class="normal">6184</span>
+<span class="normal">6185</span>
+<span class="normal">6186</span>
+<span class="normal">6187</span>
+<span class="normal">6188</span>
+<span class="normal">6189</span>
+<span class="normal">6190</span>
+<span class="normal">6191</span>
+<span class="normal">6192</span>
+<span class="normal">6193</span>
+<span class="normal">6194</span>
+<span class="normal">6195</span>
+<span class="normal">6196</span>
+<span class="normal">6197</span>
+<span class="normal">6198</span>
+<span class="normal">6199</span>
+<span class="normal">6200</span>
+<span class="normal">6201</span>
+<span class="normal">6202</span>
+<span class="normal">6203</span>
+<span class="normal">6204</span>
+<span class="normal">6205</span>
+<span class="normal">6206</span>
+<span class="normal">6207</span>
+<span class="normal">6208</span>
+<span class="normal">6209</span>
+<span class="normal">6210</span>
+<span class="normal">6211</span>
+<span class="normal">6212</span>
+<span class="normal">6213</span>
+<span class="normal">6214</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>  <span class="c1"># noqa: PLR0914</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">rhs_func</span><span class="p">:</span> <span class="n">RHSFunction</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>

@@ -3776,8 +3776,11 @@ implementation is selected. <code>make_stage_operator_factory</code> accepts den
 operators in any supported namespace, including traced JAX arrays and step sizes.
 SciPy sparse base operators need a concrete step size, so use a dense operator inside
 a transformed solve.</p>
-<p>Fixed trapezoidal and BDF2 steps, and replay of recorded trapezoidal steps, do not
-compute the error estimate that only live adaptive runs use.</p>
+<p>Fixed and replayed steps of <code>implicit-euler</code>, <code>imex-euler</code>, <code>imex-trbdf2</code>,
+<code>trapezoidal</code>, <code>bdf2</code> and <code>imex-heun-tr</code> do not compute the error estimate that only
+live adaptive runs use. <code>implicit-euler</code>, <code>imex-euler</code> and <code>imex-trbdf2</code> accept the result of two half steps in every mode, so a fixed step of
+size <code>h</code> takes two solves of size <code>h/2</code> per stage. The extra full step of size <code>h</code> is
+taken only when its error estimate is used.</p>
 <p>The built-in adaptive controller uses eager Python loops and scalar acceptance
 decisions. It preserves JAX arrays, and an eager <code>jax.grad</code> differentiates the
 accepted sequence of native steps, but the live controller is not itself
