@@ -5,6 +5,12 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Retain only requested output rows in opt-in bounded CPU Torch compiled fixed
+  explicit scans, using functional row updates and int32/int64 metadata. Required
+  Inductor controls compare full histories bitwise and first gradients against independent discrete
+  references and the stacked path in both precisions. Existing scan-local bounds count metadata;
+  graph size and autograd intermediates can still grow with internal steps (#373).
+
 - Skip the unused full step in fixed and replayed `implicit-euler`, `imex-euler` and
   `imex-trbdf2` steps. Eager runs make one third fewer right-hand-side calls, Jacobian
   evaluations and linear solves; compiled JAX runs already dropped that step, and now
