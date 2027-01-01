@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import partial
+from itertools import pairwise
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -17,7 +18,10 @@ from benchmarks.hierarchical_ode import (
     nominal_parameters,
     reference_rhs,
 )
-from op_engine.diffrax import compiled_diffrax_term
+from op_engine import CoreSolver, ModelCore
+from op_engine.core_solver import RunConfig
+from op_engine.diffrax import compiled_diffrax_term, compiled_forcing_times
+from op_engine.model_core import ModelCoreOptions
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -259,9 +263,9 @@ def test_native_state_parameter_contract_fails_explicitly(fault: str) -> None:
         term.vf(0.0, y, args)
 
 
-@pytest.mark.parametrize("case", ["operators", "history", "table", "missing_pytree"])
+@pytest.mark.parametrize("case", ["operators", "history", "missing_pytree"])
 def test_unsupported_compiler_contributions_are_not_silently_dropped(case: str) -> None:
-    """Actual history/table metadata and declared operators require another driver."""
+    """Actual history metadata and declared operators require another driver."""
     compiled = _compiled()
     if case == "operators":
         compiled = replace(compiled, operators=(object(),))
@@ -275,14 +279,6 @@ def test_unsupported_compiler_contributions_are_not_silently_dropped(case: str) 
                     "kernel_shape=3, kernel_scale=2)"
                 )
             },
-        })
-    elif case == "table":
-        compiled = compiler.compile_spec({
-            "kind": "expr",
-            "state": ["x"],
-            "axes": [{"name": "time", "type": "continuous", "coords": [0.0, 0.5, 1.0]}],
-            "time_interpolation": "previous",
-            "equations": {"x": "rate[time]*x"},
         })
     else:
         compiled = replace(compiled, pytree_eval_fn=None)
@@ -517,3 +513,233 @@ def test_equilibrium_recipe_retains_refusal_and_continues_planned_cases(
         assert np.isinf(raw["x"]).all()
     status = json.loads((output / "qualification.json").read_text())
     assert status == {"planned": 5, "recorded": 5, "passed": False}
+
+
+TABLE_TIMES = (0.0, 0.3, 1.0, 1.7, 2.5)
+TABLE = np.asarray([[0.0, 1.0], [2.0, -1.0], [0.5, 3.0], [1.5, 0.0], [-1.0, 2.0]])
+
+
+def _forced(mode: str) -> Any:  # noqa: ANN401 - optional compiler artifact
+    """Compile decay with one forcing table per group.
+
+    Returns:
+        Model of ``x' = -decay*x + force(t)``.
+    """
+    return compiler.compile_spec({
+        "kind": "expr",
+        "axes": [
+            {"name": "time", "type": "continuous", "coords": list(TABLE_TIMES)},
+            {"name": "group", "coords": ["left", "right"]},
+        ],
+        "time_interpolation": mode,
+        "state": ["x[group]"],
+        "equations": {"x[group]": "-decay*x[group] + force[time,group]"},
+    })
+
+
+def _forced_exact(
+    mode: str, table: np.ndarray, decay: float, start: float, end: float
+) -> np.ndarray:
+    """Solve each smooth piece in closed form, with one as the initial value.
+
+    Returns:
+        State of both groups at the end.
+    """
+    times = np.asarray(TABLE_TIMES)
+    state = np.ones(2)
+    points = [start, *(t for t in TABLE_TIMES if start < t < end), end]
+    for left, right in pairwise(points):
+        if mode == "linear":
+            ends = np.asarray([
+                [np.interp(t, times, column) for column in table.T]
+                for t in (left, right)
+            ])
+        else:
+            row = max(int(np.searchsorted(times, left, side="right")) - 1, 0)
+            ends = table[[row, row]]
+        slope = (ends[1] - ends[0]) / (right - left)
+        particular = ends / decay - slope / decay**2
+        state = particular[1] + (state - particular[0]) * np.exp(
+            -decay * (right - left)
+        )
+    return state
+
+
+def _forced_solve(
+    mode: str, table: Array, decay: Array, *, layout: str = "pytree", **options: object
+) -> Array:
+    """Solve the forced model adaptively from before a table time to after the last.
+
+    Returns:
+        Final state of both groups.
+    """
+    compiled = _forced(mode)
+    dtype = table.dtype
+    solution = d.diffeqsolve(
+        compiled_diffrax_term(compiled, state_layout=layout),
+        d.Dopri5(scan_kind="bounded"),
+        t0=jnp.asarray(0.1, dtype),
+        t1=jnp.asarray(2.9, dtype),
+        dt0=jnp.asarray(0.05, dtype),
+        y0={"x": jnp.ones(2, dtype)} if layout == "pytree" else jnp.ones(2, dtype),
+        args={"decay": decay, "force": table},
+        stepsize_controller=d.ClipStepSizeController(
+            d.PIDController(
+                rtol=1e-6 if dtype == jnp.float32 else 1e-10,
+                atol=1e-7 if dtype == jnp.float32 else 1e-12,
+            ),
+            **compiled_forcing_times(compiled, dtype=dtype),
+        ),
+        max_steps=512,
+        **options,
+    )
+    return cast("Array", solution.ys["x"] if layout == "pytree" else solution.ys)[-1]
+
+
+@pytest.mark.parametrize("mode", ["linear", "previous"])
+@pytest.mark.parametrize("layout", ["flat", "pytree"])
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+def test_tables_match_the_exact_solution(mode: str, layout: str, dtype: str) -> None:
+    """Values and table and rate gradients agree with each closed-form piece."""
+    table = jnp.asarray(TABLE, dtype)
+    decay = jnp.asarray(0.8, dtype)
+    tolerance = 2e-5 if dtype == "float32" else 1e-8
+
+    def final(values: Array, rate: Array) -> Array:
+        return _forced_solve(mode, values, rate, layout=layout)
+
+    exact = partial(_forced_exact, mode, start=0.1, end=2.9)
+    result = jax.jit(final)(table, decay)
+    assert str(result.dtype) == dtype
+    np.testing.assert_allclose(result, exact(TABLE, 0.8), rtol=tolerance)
+
+    gradient, slope = jax.jit(
+        jax.grad(lambda values, rate: final(values, rate).sum(), argnums=(0, 1))
+    )(table, decay)
+    step = 1e-5
+    expected = np.zeros_like(TABLE)
+    for index in np.ndindex(TABLE.shape):
+        change = np.zeros_like(TABLE)
+        change[index] = step
+        high, low = exact(TABLE + change, 0.8), exact(TABLE - change, 0.8)
+        expected[index] = (high - low).sum() / (2 * step)
+    np.testing.assert_allclose(gradient, expected, atol=10 * tolerance)
+    difference = exact(TABLE, 0.8 + step) - exact(TABLE, 0.8 - step)
+    np.testing.assert_allclose(
+        slope, difference.sum() / (2 * step), rtol=max(10 * tolerance, 1e-7)
+    )
+
+
+@pytest.mark.parametrize("mode", ["linear", "previous"])
+def test_batched_tables_match_separate_solves(mode: str) -> None:
+    """Each member of a batch has its own table."""
+    decay = jnp.asarray(0.8)
+    tables = jnp.stack([jnp.asarray(TABLE), -0.5 * jnp.asarray(TABLE)])
+    batch = jax.vmap(lambda table: _forced_solve(mode, table, decay))(tables)
+    for result, table in zip(batch, tables, strict=True):
+        exact = _forced_exact(mode, np.asarray(table), 0.8, 0.1, 2.9)
+        np.testing.assert_allclose(result, exact, rtol=1e-8)
+
+
+@pytest.mark.parametrize("mode", ["linear", "previous"])
+def test_tables_match_the_op_engine_solver(mode: str) -> None:
+    """Both solvers see the same forcing, also at the jumps."""
+    compiled = _forced(mode)
+    core = ModelCore(
+        2,
+        1,
+        np.asarray([0.1, *TABLE_TIMES[1:], 2.9]),
+        options=ModelCoreOptions(dtype=np.dtype("float64")),
+    )
+    core.set_initial_state(jnp.ones((2, 1)))
+    CoreSolver(core).run(
+        lambda t, state: jnp.reshape(
+            compiled.eval_fn(
+                t, jnp.reshape(state, (2,)), decay=0.8, force=jnp.asarray(TABLE)
+            ),
+            (2, 1),
+        ),
+        config=RunConfig(
+            method="dopri5",
+            fixed_max_step=0.02,
+            forcing_breakpoints=compiled.meta["forcing_breakpoints"],
+        ),
+    )
+    result = _forced_solve(mode, jnp.asarray(TABLE), jnp.asarray(0.8))
+    np.testing.assert_allclose(result, core.get_current_state()[:, 0], rtol=1e-8)
+
+
+@pytest.mark.parametrize("mode", ["linear", "previous"])
+def test_fixed_mesh_keeps_its_order_across_table_times(mode: str) -> None:
+    """A mesh with the table times has order five, and one without them has not.
+
+    For jumps the mesh also has the last time before each jump, so that no step
+    evaluates the table on both sides.
+    """
+    compiled = _forced(mode)
+    term = compiled_diffrax_term(compiled)
+    exact = _forced_exact(mode, TABLE, 0.8, 0.1, 2.9)
+    times = compiled_forcing_times(compiled, dtype="float64")
+    jumps = times["jump_ts"]
+    inside = jnp.asarray(TABLE_TIMES[1:])
+
+    def error(pieces: int, *, aligned: bool) -> float:
+        points = jnp.concatenate([jnp.asarray([0.1, 2.9]), inside[: 4 * aligned]])
+        points = jnp.sort(points)
+        mesh = jnp.concatenate([
+            jnp.linspace(a, b, pieces, endpoint=False) for a, b in pairwise(points)
+        ])
+        if aligned and jumps is not None:
+            mesh = jnp.concatenate([mesh, jnp.nextafter(jumps, -jnp.inf)])
+        mesh = jnp.append(jnp.sort(mesh), 2.9)
+        solution = d.diffeqsolve(
+            term,
+            d.Dopri5(),
+            t0=mesh[0],
+            t1=mesh[-1],
+            dt0=None,
+            y0={"x": jnp.ones(2)},
+            args={"decay": jnp.asarray(0.8), "force": jnp.asarray(TABLE)},
+            stepsize_controller=d.StepTo(mesh),
+        )
+        return float(np.abs(solution.ys["x"][-1] - exact).max())
+
+    assert np.log2(error(2, aligned=True) / error(4, aligned=True)) > 4.5
+    assert error(20, aligned=False) > 100 * error(4, aligned=True)
+
+
+def test_forcing_times_of_each_kind_of_table() -> None:
+    """Linear tables have kinks, held tables have jumps, and others have neither."""
+    linear = compiled_forcing_times(_forced("linear"), dtype="float64")
+    assert linear["jump_ts"] is None
+    np.testing.assert_array_equal(linear["step_ts"], TABLE_TIMES)
+    held = compiled_forcing_times(_forced("previous"), dtype="float32")
+    assert held["step_ts"] is None
+    assert str(held["jump_ts"].dtype) == "float32"
+    np.testing.assert_array_equal(held["jump_ts"], np.float32(TABLE_TIMES[1:]))
+    neither = {"step_ts": None, "jump_ts": None}
+    assert compiled_forcing_times(_compiled(), dtype="float64") == neither
+
+
+def test_forcing_times_refuse_unusable_precision() -> None:
+    """Times that collapse, other dtypes and unknown metadata are errors."""
+    compiled = _forced("linear")
+    close = replace(
+        compiled, meta=dict(compiled.meta) | {"time_coordinates": (1.0, 1.0 + 1e-12)}
+    )
+    assert compiled_forcing_times(close, dtype="float64")["step_ts"] is not None
+    with pytest.raises(ValueError, match="distinct in float32"):
+        compiled_forcing_times(close, dtype="float32")
+    with pytest.raises(TypeError, match="float32 or float64"):
+        compiled_forcing_times(compiled, dtype="float16")
+    meta = {k: v for k, v in compiled.meta.items() if k != "time_coordinates"}
+    with pytest.raises(NotImplementedError, match="table metadata"):
+        compiled_forcing_times(replace(compiled, meta=meta), dtype="float64")
+
+
+def test_table_without_its_time_axis_is_refused() -> None:
+    """A table has the shape of all its axes, including time."""
+    term = compiled_diffrax_term(_forced("linear"))
+    args = {"decay": jnp.asarray(0.8), "force": jnp.ones(2)}
+    with pytest.raises(ValueError, match=r"args\[force\] shape must be \(5, 2\)"):
+        term.vf(jnp.asarray(0.0), {"x": jnp.ones(2)}, args)

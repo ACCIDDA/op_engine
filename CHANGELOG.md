@@ -5,6 +5,11 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- `compiled_diffrax_term` accepts models with time-varying parameter tables, which are
+  passed in `args` with their time axis. The new `compiled_forcing_times` gives the kinks
+  of linear tables and the jumps of held tables for Diffrax's `ClipStepSizeController`.
+  Operators, history and impulses are still refused (#400).
+
 - Retain only requested output rows in opt-in bounded CPU Torch compiled fixed
   explicit scans, using functional row updates and int32/int64 metadata. Required
   Inductor controls compare full histories bitwise and first gradients against independent discrete

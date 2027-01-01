@@ -67,6 +67,16 @@
       ]
     },
     {
+      "path": "docs/guides/diffrax.md",
+      "block": 1,
+      "sha256": "32acbc7d9cadee39be9c083bc8f5ea043aece49ac6b572ea194938d98383fffa",
+      "scope": "JAX/Diffrax/op-system",
+      "classification": "complete_sequential_workflow",
+      "consumers": [
+        "tests/op_engine/test_documented_guides.py"
+      ]
+    },
+    {
       "path": "docs/guides/fitted-origin.md",
       "block": 0,
       "sha256": "2a3a7a5cc52dfb5d4286ecd95fa467ee3cabd9e4c7e74bc65442c7bf390ca8a0",

@@ -1,4 +1,4 @@
-"""Optional native CompiledRhs-to-Diffrax terms for smooth deterministic ODEs.
+"""Optional native CompiledRhs-to-Diffrax terms for deterministic ODEs.
 
 Term ownership belongs to the caller. This module creates no global solve
 cache, changes no JAX settings and imports neither optional package until the
@@ -10,7 +10,10 @@ from __future__ import annotations
 import importlib
 import math
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
+
+from ._forcing import _round_to_float32
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -70,6 +73,7 @@ class _Contract:
     parameter_shapes: tuple[tuple[str, tuple[int, ...]], ...]
     evaluate: Callable[..., object]
     n_states: int
+    has_tables: bool
 
 
 def _contract(compiled: DiffraxCompiledRhs, layout: str) -> _Contract:
@@ -91,15 +95,10 @@ def _contract(compiled: DiffraxCompiledRhs, layout: str) -> _Contract:
         meta.get("operators"),
         compiled.history_requirements,
         meta.get("op_system_may_have_history"),
-        meta.get("time_varying_params"),
-        meta.get("forcing_breakpoints"),
         getattr(compiled, "impulses", ()),
         meta.get("impulse_times"),
     )):
-        msg = (
-            "Diffrax terms require a smooth ODE without "
-            "operators/history/table forcing/impulses"
-        )
+        msg = "Diffrax terms require an ODE without operators/history/impulses"
         raise NotImplementedError(msg)
     n_states = len(compiled.state_names)
     shapes = tuple(
@@ -124,12 +123,19 @@ def _contract(compiled: DiffraxCompiledRhs, layout: str) -> _Contract:
         name: tuple(axis_sizes[axis] for axis in axes)
         for name, axes in meta.get("shaped_params", ())
     })
+    # Tables keep their time axis, which shaped_params leaves out.
+    tables = {
+        name: tuple(axis_sizes[axis] for axis in axes)
+        for name, axes in meta.get("time_varying_params", ())
+    }
+    parameters.update(tables)
     return _Contract(
         cast("Literal['flat', 'pytree']", layout),
         shapes,
         tuple(sorted(parameters.items())),
         evaluate,
         n_states,
+        bool(tables),
     )
 
 
@@ -184,6 +190,72 @@ def _state(value: object, contract: _Contract, name: str, jax: ModuleType) -> ob
     return next(iter(dtypes))
 
 
+def compiled_forcing_times(
+    compiled: DiffraxCompiledRhs, *, dtype: object
+) -> dict[str, Array | None]:
+    """Give the times at which the tables of a compiled RHS are not smooth.
+
+    A linearly interpolated table has a kink at each of its times. A table that holds
+    the previous value has a jump there, except at its first time. Pass the result to
+    the Diffrax controller, so that an adaptive solver stops at these times::
+
+        controller = diffrax.ClipStepSizeController(
+            diffrax.PIDController(rtol=1e-6, atol=1e-8),
+            **compiled_forcing_times(compiled, dtype=t0.dtype),
+        )
+
+    Args:
+        compiled: The compiled RHS of :func:`compiled_diffrax_term`.
+        dtype: Precision of the solve times ``t0`` and ``t1``, float32 or float64.
+
+    Returns:
+        ``step_ts`` with the kinks and ``jump_ts`` with the jumps, each ``None`` if
+        there are none.
+
+    Raises:
+        ImportError: The optional JAX installation is absent.
+        TypeError: ``dtype`` is not float32 or float64, or JAX does not enable it.
+        ValueError: Two times are equal in this precision, or one is not finite.
+        NotImplementedError: The compiler does not report its table times.
+    """
+    meta = compiled.meta
+    jumps = tuple(meta.get("forcing_breakpoints") or ())
+    kinks: tuple[float, ...] = ()
+    if meta.get("time_varying_params"):
+        if "time_coordinates" not in meta or "time_interpolation" not in meta:
+            msg = "Diffrax forcing times require op_system table metadata"
+            raise NotImplementedError(msg)
+        times = tuple(meta["time_coordinates"])
+        if meta["time_interpolation"] == "linear" and len(times) > 1:
+            kinks = times
+    try:
+        jnp = importlib.import_module("jax.numpy")
+    except ImportError as error:
+        msg = "Install op_engine[diffrax] to use compiled forcing times"
+        raise ImportError(msg) from error
+    name = str(jnp.dtype(dtype))
+    if name not in {"float32", "float64"}:
+        msg = f"Diffrax forcing times require float32 or float64, got {name}"
+        raise TypeError(msg)
+    result: dict[str, Array | None] = {}
+    for key, points in (("step_ts", kinks), ("jump_ts", jumps)):
+        array = jnp.asarray(points, dtype=name) if points else None
+        if array is not None and str(array.dtype) != name:
+            msg = f"Diffrax forcing times need JAX with {name} enabled"
+            raise TypeError(msg)
+        native = [
+            _round_to_float32(float(point)) if name == "float32" else float(point)
+            for point in points
+        ]
+        if not all(map(math.isfinite, native)) or any(
+            later <= earlier for earlier, later in pairwise(native)
+        ):
+            msg = f"Table times must remain finite and distinct in {name}"
+            raise ValueError(msg)
+        result[key] = array
+    return result
+
+
 def compiled_diffrax_term(
     compiled: DiffraxCompiledRhs,
     *,
@@ -197,6 +269,10 @@ def compiled_diffrax_term(
     flat state follows ``compiled.state_names``. No values are captured as
     static parameters, coerced through NumPy or placed in a global cache.
 
+    Time-varying parameter tables are passed in the same way, with their time axis.
+    The compiled model interpolates them. An adaptive solver must also stop at the
+    times of the tables; see :func:`compiled_forcing_times`.
+
     The returned object is a third-party ``diffrax.ODETerm``. Its type remains
     dynamic here so importing/checking the numerical core needs no optional
     Diffrax installation. The caller owns the solve, output policy, adjoint,
@@ -209,7 +285,7 @@ def compiled_diffrax_term(
     Raises:
         ImportError: The optional Diffrax/JAX installation is absent.
         ValueError: Layout metadata is inconsistent.
-        NotImplementedError: The RHS needs unsupported operators/history/forcing.
+        NotImplementedError: The RHS needs unsupported operators/history/impulses.
     """  # noqa: DOC502 - layout errors originate in the shared metadata validator
     contract = _contract(compiled, state_layout)
     try:
@@ -232,6 +308,9 @@ def compiled_diffrax_term(
                 msg = "Diffrax parameter and state dtypes must match"
                 raise TypeError(msg)
         result = contract.evaluate(t, y, **args)
+        if contract.has_tables:
+            # Table times are float64, so interpolation can promote float32 tables.
+            result = jax.tree_util.tree_map(lambda leaf: leaf.astype(dtype), result)
         if _state(result, contract, "RHS output", jax) != dtype:
             msg = "Diffrax RHS output dtype must match the state"
             raise TypeError(msg)
@@ -240,4 +319,8 @@ def compiled_diffrax_term(
     return diffrax.ODETerm(evaluate)
 
 
-__all__ = ["DiffraxCompiledRhs", "compiled_diffrax_term"]
+__all__ = [
+    "DiffraxCompiledRhs",
+    "compiled_diffrax_term",
+    "compiled_forcing_times",
+]
