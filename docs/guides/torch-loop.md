@@ -87,7 +87,8 @@ state/gradient checks.
 The first-gradient controls compare both implementations with an independently
 differentiated discrete Runge--Kutta stability-polynomial map, using the existing
 `rtol=3e-6` (float32) or `3e-13` (float64) and `atol=0`. The tested histories
-match bitwise. A bitwise-gradient comparison failed on both qualified versions:
+match bitwise. The initial requested-row prototype failed a bitwise-gradient
+comparison on both qualified versions:
 seven of sixteen parameter/method/precision pairs differed by up to four ULPs.
 The changed backward graph does not promise bitwise gradients; both paths satisfy
 the independent reference controls. No analytic tolerance was widened.
