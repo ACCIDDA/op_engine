@@ -2063,6 +2063,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#op_engine.diffrax.compiled_forcing_times" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compiled_forcing_times
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2882,6 +2893,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#op_engine.diffrax.compiled_forcing_times" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compiled_forcing_times
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2919,7 +2941,7 @@
 
     <div class="doc doc-contents first">
 
-        <p>Optional native CompiledRhs-to-Diffrax terms for smooth deterministic ODEs.</p>
+        <p>Optional native CompiledRhs-to-Diffrax terms for deterministic ODEs.</p>
 <p>Term ownership belongs to the caller. This module creates no global solve
 cache, changes no JAX settings and imports neither optional package until the
 factory is called. Solver, save policy and adjoint selection belong to Diffrax.</p>
@@ -3185,6 +3207,9 @@ factory is called. Solver, save policy and adjoint selection belong to Diffrax.<
 compiler's exact shapes. PyTree state is a dict of base-template arrays;
 flat state follows <code>compiled.state_names</code>. No values are captured as
 static parameters, coerced through NumPy or placed in a global cache.</p>
+<p>Time-varying parameter tables are passed in the same way, with their time axis.
+The compiled model interpolates them. An adaptive solver must also stop at the
+times of the tables; see :func:<code>compiled_forcing_times</code>.</p>
 <p>The returned object is a third-party <code>diffrax.ODETerm</code>. Its type remains
 dynamic here so importing/checking the numerical core needs no optional
 Diffrax installation. The caller owns the solve, output policy, adjoint,
@@ -3250,7 +3275,7 @@ individual derivative transforms are qualified separately.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The RHS needs unsupported operators/history/forcing.</p>
+                <p>The RHS needs unsupported operators/history/impulses.</p>
               </div>
             </td>
           </tr>
@@ -3260,27 +3285,319 @@ individual derivative transforms are qualified separately.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_engine/diffrax.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
-<span class="normal">207</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compiled_diffrax_term</span><span class="p">(</span>
+    <span class="n">compiled</span><span class="p">:</span> <span class="n">DiffraxCompiledRhs</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">state_layout</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"flat"</span><span class="p">,</span> <span class="s2">"pytree"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"pytree"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>  <span class="c1"># noqa: ANN401 - optional third-party ODETerm is the adapter boundary</span>
+<span class="w">    </span><span class="sd">"""Build one caller-owned Diffrax ODETerm from a current compiled RHS.</span>
+
+<span class="sd">    Pass a plain dict of named native JAX parameter arrays through Diffrax</span>
+<span class="sd">    ``args``. State and parameters have a common float32/float64 dtype and the</span>
+<span class="sd">    compiler's exact shapes. PyTree state is a dict of base-template arrays;</span>
+<span class="sd">    flat state follows ``compiled.state_names``. No values are captured as</span>
+<span class="sd">    static parameters, coerced through NumPy or placed in a global cache.</span>
+
+<span class="sd">    Time-varying parameter tables are passed in the same way, with their time axis.</span>
+<span class="sd">    The compiled model interpolates them. An adaptive solver must also stop at the</span>
+<span class="sd">    times of the tables; see :func:`compiled_forcing_times`.</span>
+
+<span class="sd">    The returned object is a third-party ``diffrax.ODETerm``. Its type remains</span>
+<span class="sd">    dynamic here so importing/checking the numerical core needs no optional</span>
+<span class="sd">    Diffrax installation. The caller owns the solve, output policy, adjoint,</span>
+<span class="sd">    result/failure handling and smoothness assumptions. CPU operation and</span>
+<span class="sd">    individual derivative transforms are qualified separately.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A native Diffrax ODETerm; construct it once for repeated parameter calls.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ImportError: The optional Diffrax/JAX installation is absent.</span>
+<span class="sd">        ValueError: Layout metadata is inconsistent.</span>
+<span class="sd">        NotImplementedError: The RHS needs unsupported operators/history/impulses.</span>
+<span class="sd">    """</span>  <span class="c1"># noqa: DOC502 - layout errors originate in the shared metadata validator</span>
+    <span class="n">contract</span> <span class="o">=</span> <span class="n">_contract</span><span class="p">(</span><span class="n">compiled</span><span class="p">,</span> <span class="n">state_layout</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">diffrax</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="s2">"diffrax"</span><span class="p">)</span>
+        <span class="n">jax</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="s2">"jax"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Install op_engine[diffrax] to build a compiled Diffrax term"</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span><span class="p">:</span>
+        <span class="n">dtype</span> <span class="o">=</span> <span class="n">_state</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">contract</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">,</span> <span class="n">jax</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax args must be a dict of named native parameter arrays"</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">!=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">contract</span><span class="o">.</span><span class="n">parameter_shapes</span><span class="p">)</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax args keys must match compiler parameter names"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">contract</span><span class="o">.</span><span class="n">parameter_shapes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">_array</span><span class="p">(</span><span class="n">args</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">shape</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"args[</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]"</span><span class="p">,</span> <span class="n">jax</span><span class="p">)</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="n">dtype</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax parameter and state dtypes must match"</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">contract</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">contract</span><span class="o">.</span><span class="n">has_tables</span><span class="p">:</span>
+            <span class="c1"># Table times are float64, so interpolation can promote float32 tables.</span>
+            <span class="c1"># Any other dtype is left for the check below.</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">tree_util</span><span class="o">.</span><span class="n">tree_map</span><span class="p">(</span>
+                <span class="k">lambda</span> <span class="n">leaf</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="n">leaf</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">leaf</span><span class="p">,</span> <span class="s2">"dtype"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span> <span class="o">==</span> <span class="s2">"float64"</span>
+                    <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">leaf</span><span class="p">,</span> <span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">Array</span><span class="p">,</span> <span class="n">jax</span><span class="o">.</span><span class="n">core</span><span class="o">.</span><span class="n">Tracer</span><span class="p">))</span>
+                    <span class="k">else</span> <span class="n">leaf</span>
+                <span class="p">),</span>
+                <span class="n">result</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">_state</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">contract</span><span class="p">,</span> <span class="s2">"RHS output"</span><span class="p">,</span> <span class="n">jax</span><span class="p">)</span> <span class="o">!=</span> <span class="n">dtype</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax RHS output dtype must match the state"</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="k">return</span> <span class="n">diffrax</span><span class="o">.</span><span class="n">ODETerm</span><span class="p">(</span><span class="n">evaluate</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="op_engine.diffrax.compiled_forcing_times" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">compiled_forcing_times</span><span class="p">(</span><span class="n">compiled</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="p">)</span></code>
+
+<a href="#op_engine.diffrax.compiled_forcing_times" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Give the times at which the tables of a compiled RHS are not smooth.</p>
+<p>A linearly interpolated table has a kink at each of its times. A table that holds
+the previous value has a jump there, except at its first time. Pass the result to
+the Diffrax controller, so that an adaptive solver stops at these times::</p>
+<pre><code>controller = diffrax.ClipStepSizeController(
+    diffrax.PIDController(rtol=1e-6, atol=1e-8),
+    **compiled_forcing_times(compiled, dtype=t0.dtype),
+)
+</code></pre>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>compiled</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="DiffraxCompiledRhs (op_engine.diffrax.DiffraxCompiledRhs)" href="#op_engine.diffrax.DiffraxCompiledRhs">DiffraxCompiledRhs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The compiled RHS of :func:<code>compiled_diffrax_term</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>dtype</code>
+            </td>
+            <td>
+                  <code><span title="object">object</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Precision of the solve times <code>t0</code> and <code>t1</code>, float32 or float64.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a> | None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>step_ts</code> with the kinks and <code>jump_ts</code> with the jumps, each <code>None</code> if</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a> | None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>there are none. Each jump is the first time in this precision at which the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <a class="autorefs autorefs-internal" title="Array (op_engine._typing.Array)" href="../op-engine/#op_engine.Array">Array</a> | None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>compiled model uses the new value.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImportError">ImportError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The optional JAX installation is absent.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>dtype</code> is not float32 or float64, or JAX does not enable it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Two times are equal in this precision, or one is not finite.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="NotImplementedError">NotImplementedError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The compiler does not report its table times.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/op_engine/diffrax.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">207</span>
 <span class="normal">208</span>
 <span class="normal">209</span>
 <span class="normal">210</span>
@@ -3313,60 +3630,106 @@ individual derivative transforms are qualified separately.</p>
 <span class="normal">237</span>
 <span class="normal">238</span>
 <span class="normal">239</span>
-<span class="normal">240</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compiled_diffrax_term</span><span class="p">(</span>
-    <span class="n">compiled</span><span class="p">:</span> <span class="n">DiffraxCompiledRhs</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">state_layout</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"flat"</span><span class="p">,</span> <span class="s2">"pytree"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"pytree"</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>  <span class="c1"># noqa: ANN401 - optional third-party ODETerm is the adapter boundary</span>
-<span class="w">    </span><span class="sd">"""Build one caller-owned Diffrax ODETerm from a current compiled RHS.</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compiled_forcing_times</span><span class="p">(</span>
+    <span class="n">compiled</span><span class="p">:</span> <span class="n">DiffraxCompiledRhs</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="p">:</span> <span class="nb">object</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Array</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Give the times at which the tables of a compiled RHS are not smooth.</span>
 
-<span class="sd">    Pass a plain dict of named native JAX parameter arrays through Diffrax</span>
-<span class="sd">    ``args``. State and parameters have a common float32/float64 dtype and the</span>
-<span class="sd">    compiler's exact shapes. PyTree state is a dict of base-template arrays;</span>
-<span class="sd">    flat state follows ``compiled.state_names``. No values are captured as</span>
-<span class="sd">    static parameters, coerced through NumPy or placed in a global cache.</span>
+<span class="sd">    A linearly interpolated table has a kink at each of its times. A table that holds</span>
+<span class="sd">    the previous value has a jump there, except at its first time. Pass the result to</span>
+<span class="sd">    the Diffrax controller, so that an adaptive solver stops at these times::</span>
 
-<span class="sd">    The returned object is a third-party ``diffrax.ODETerm``. Its type remains</span>
-<span class="sd">    dynamic here so importing/checking the numerical core needs no optional</span>
-<span class="sd">    Diffrax installation. The caller owns the solve, output policy, adjoint,</span>
-<span class="sd">    result/failure handling and smoothness assumptions. CPU operation and</span>
-<span class="sd">    individual derivative transforms are qualified separately.</span>
+<span class="sd">        controller = diffrax.ClipStepSizeController(</span>
+<span class="sd">            diffrax.PIDController(rtol=1e-6, atol=1e-8),</span>
+<span class="sd">            **compiled_forcing_times(compiled, dtype=t0.dtype),</span>
+<span class="sd">        )</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        compiled: The compiled RHS of :func:`compiled_diffrax_term`.</span>
+<span class="sd">        dtype: Precision of the solve times ``t0`` and ``t1``, float32 or float64.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        A native Diffrax ODETerm; construct it once for repeated parameter calls.</span>
+<span class="sd">        ``step_ts`` with the kinks and ``jump_ts`` with the jumps, each ``None`` if</span>
+<span class="sd">        there are none. Each jump is the first time in this precision at which the</span>
+<span class="sd">        compiled model uses the new value.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ImportError: The optional Diffrax/JAX installation is absent.</span>
-<span class="sd">        ValueError: Layout metadata is inconsistent.</span>
-<span class="sd">        NotImplementedError: The RHS needs unsupported operators/history/forcing.</span>
-<span class="sd">    """</span>  <span class="c1"># noqa: DOC502 - layout errors originate in the shared metadata validator</span>
-    <span class="n">contract</span> <span class="o">=</span> <span class="n">_contract</span><span class="p">(</span><span class="n">compiled</span><span class="p">,</span> <span class="n">state_layout</span><span class="p">)</span>
+<span class="sd">        ImportError: The optional JAX installation is absent.</span>
+<span class="sd">        TypeError: ``dtype`` is not float32 or float64, or JAX does not enable it.</span>
+<span class="sd">        ValueError: Two times are equal in this precision, or one is not finite.</span>
+<span class="sd">        NotImplementedError: The compiler does not report its table times.</span>
+<span class="sd">    """</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">compiled</span><span class="o">.</span><span class="n">meta</span>
+    <span class="n">jumps</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"forcing_breakpoints"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">())</span>
+    <span class="n">kinks</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"time_varying_params"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="s2">"time_coordinates"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">meta</span> <span class="ow">or</span> <span class="s2">"time_interpolation"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">meta</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax forcing times require op_system table metadata"</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"time_coordinates"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"time_interpolation"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"linear"</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">times</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">kinks</span> <span class="o">=</span> <span class="n">times</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">diffrax</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="s2">"diffrax"</span><span class="p">)</span>
         <span class="n">jax</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="s2">"jax"</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Install op_engine[diffrax] to build a compiled Diffrax term"</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Install op_engine[diffrax] to use compiled forcing times"</span>
         <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span><span class="p">:</span>
-        <span class="n">dtype</span> <span class="o">=</span> <span class="n">_state</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">contract</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">,</span> <span class="n">jax</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax args must be a dict of named native parameter arrays"</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">!=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">contract</span><span class="o">.</span><span class="n">parameter_shapes</span><span class="p">)</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax args keys must match compiler parameter names"</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"None"</span> <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"float32"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">}:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Diffrax forcing times require float32 or float64, got </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">has_x64</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">jax_enable_x64</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"float64"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_x64</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax forcing times need JAX with float64 enabled"</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Array</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">points</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"step_ts"</span><span class="p">,</span> <span class="n">kinks</span><span class="p">),</span> <span class="p">(</span><span class="s2">"jump_ts"</span><span class="p">,</span> <span class="n">jumps</span><span class="p">)):</span>
+        <span class="n">native</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">point</span><span class="p">)</span> <span class="k">for</span> <span class="n">point</span> <span class="ow">in</span> <span class="n">points</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"float32"</span><span class="p">:</span>
+            <span class="c1"># With x64 the model compares a float32 time with the float64 table</span>
+            <span class="c1"># time, so the nearest float32 can still be on the old side of a jump.</span>
+            <span class="n">round_up</span> <span class="o">=</span> <span class="n">has_x64</span> <span class="ow">and</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"jump_ts"</span>
+            <span class="n">native</span> <span class="o">=</span> <span class="p">[</span><span class="n">_to_float32</span><span class="p">(</span><span class="n">point</span><span class="p">,</span> <span class="n">round_up</span><span class="o">=</span><span class="n">round_up</span><span class="p">)</span> <span class="k">for</span> <span class="n">point</span> <span class="ow">in</span> <span class="n">native</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">,</span> <span class="n">native</span><span class="p">))</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="n">later</span> <span class="o">&lt;=</span> <span class="n">earlier</span> <span class="k">for</span> <span class="n">earlier</span><span class="p">,</span> <span class="n">later</span> <span class="ow">in</span> <span class="n">pairwise</span><span class="p">(</span><span class="n">native</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Table times must remain finite and distinct in </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">contract</span><span class="o">.</span><span class="n">parameter_shapes</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">_array</span><span class="p">(</span><span class="n">args</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">shape</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"args[</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]"</span><span class="p">,</span> <span class="n">jax</span><span class="p">)</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="n">dtype</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax parameter and state dtypes must match"</span>
-                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">contract</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">_state</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">contract</span><span class="p">,</span> <span class="s2">"RHS output"</span><span class="p">,</span> <span class="n">jax</span><span class="p">)</span> <span class="o">!=</span> <span class="n">dtype</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diffrax RHS output dtype must match the state"</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">result</span>
-
-    <span class="k">return</span> <span class="n">diffrax</span><span class="o">.</span><span class="n">ODETerm</span><span class="p">(</span><span class="n">evaluate</span><span class="p">)</span>
+        <span class="n">result</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">name</span><span class="p">)</span> <span class="k">if</span> <span class="n">native</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
