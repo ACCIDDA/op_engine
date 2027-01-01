@@ -166,9 +166,12 @@ class _TorchScan:
         ):
             msg = "Row update requires matching floating dtype and row shape"
             raise ValueError(msg)
-        return self.torch.index_copy(
-            buffer, 0, index.reshape(1).to(self.torch.int64), value.unsqueeze(0)
-        )
+        # Inductor decomposes index_copy through advanced indexing, which can
+        # wrap negative indices. Map them to a positive out-of-range row so the
+        # native bounds check rejects them in both eager and compiled execution.
+        index64 = index.to(self.torch.int64)
+        indices = self.torch.where(index64 < 0, buffer.shape[0], index64).reshape(1)
+        return self.torch.index_copy(buffer, 0, indices, value.unsqueeze(0))
 
     def run(self, body: LoopBody, carry: Any, inputs: Any) -> tuple[Any, Any]:  # noqa: ANN401
         if not self.torch.compiler.is_compiling():

@@ -29,7 +29,7 @@ def _assert_bits(actual: Any, expected: Any) -> None:  # noqa: ANN401
 
 
 def _affine_reference(  # noqa: PLR0914 - independent augmented-map oracle
-    method: str, values: np.ndarray
+    method: str, values: np.ndarray, saved_steps: tuple[int, int] = (4, 8)
 ) -> tuple[np.ndarray, np.ndarray]:
     """Differentiate the discrete RK map via an independent augmented matrix.
 
@@ -81,7 +81,7 @@ def _affine_reference(  # noqa: PLR0914 - independent augmented-map oracle
         for parameter, derivative in enumerate(derivatives):
             updated[:, parameter] += derivative @ state
         state, tangent = advance @ state, updated
-        if index in {3, 7}:
+        if index + 1 in saved_steps:
             history.append(state[:2].copy())
             tangents.append(tangent[:2].copy())
     weights = np.arange(1, 7).reshape(3, 2)
@@ -90,11 +90,12 @@ def _affine_reference(  # noqa: PLR0914 - independent augmented-map oracle
     )
 
 
-@pytest.mark.parametrize("dtype", ["float32", "float64"])
-@pytest.mark.parametrize("method", ["euler", "heun", "rk4", "dopri5"])
-@pytest.mark.parametrize("values", [(-0.7, 0.2, 1.0, 2.0), (-0.3, -0.1, 0.5, 1.2)])
-def test_torch_requested_rows_match_stacked_values_and_gradients(
-    method: str, dtype: str, values: tuple[float, ...], monkeypatch: pytest.MonkeyPatch
+def _check_requested_rows(
+    method: str,
+    dtype: str,
+    values: tuple[float, ...],
+    monkeypatch: pytest.MonkeyPatch,
+    save_times: tuple[float, float, float],
 ) -> None:
     """Histories match bitwise; gradients match the independent discrete map."""
     torch = _torch()
@@ -110,7 +111,7 @@ def test_torch_requested_rows_match_stacked_values_and_gradients(
         core = ModelCore(
             2,
             1,
-            np.array([0.0, 0.5, 1.0]),
+            np.array(save_times),
             options=ModelCoreOptions(dtype=getattr(np, dtype)),
         )
         core.set_initial_state(parameters[2:].reshape(2, 1))
@@ -127,7 +128,7 @@ def test_torch_requested_rows_match_stacked_values_and_gradients(
         results.append((history, gradient))
     _assert_bits(results[0][0], results[1][0])
     reference_history, reference_gradient = _affine_reference(
-        method, np.asarray(values, dtype=dtype)
+        method, np.asarray(values, dtype=dtype), (round(save_times[1] * 8), 8)
     )
     tolerance = 3e-6 if dtype == "float32" else 3e-13
     # A changed backward graph may round differently. Preserve the existing
@@ -144,6 +145,29 @@ def test_torch_requested_rows_match_stacked_values_and_gradients(
         results[1][1].detach().numpy(),
         rtol=tolerance,
         atol=0,
+    )
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("method", ["euler", "heun", "rk4", "dopri5"])
+@pytest.mark.parametrize("values", [(-0.7, 0.2, 1.0, 2.0), (-0.3, -0.1, 0.5, 1.2)])
+def test_torch_requested_rows_match_stacked_values_and_gradients(
+    method: str, dtype: str, values: tuple[float, ...], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Qualify all four methods, both precisions and runtime parameter changes."""
+    _check_requested_rows(method, dtype, values, monkeypatch, (0.0, 0.5, 1.0))
+
+
+def test_torch_uneven_save_grid_values_and_gradients(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Unequal output intervals select the intended internal states and gradients."""
+    _check_requested_rows(
+        "rk4",
+        "float64",
+        (-0.3, -0.1, 0.5, 1.2),
+        monkeypatch,
+        save_times=(0.0, 0.25, 1.0),
     )
 
 
@@ -296,7 +320,10 @@ def test_torch_metadata_bounds_and_leaf_dtype_stability() -> None:
     assert output.dtype == torch.int32
 
 
-def test_torch_invalid_runtime_slots_and_integer_output_budget() -> None:
+@pytest.mark.parametrize("index_dtype", ["int32", "int64"])
+def test_torch_invalid_runtime_slots_and_integer_output_budget(
+    index_dtype: str,
+) -> None:
     """Compiled row indices fail outside the buffer; stacked metadata count too."""
     torch = _torch()
     adapter = torch_compile_loop_adapter()
@@ -306,13 +333,32 @@ def test_torch_invalid_runtime_slots_and_integer_output_budget() -> None:
         return adapter.update(buffer, slot, torch.ones(1)), None
 
     buffer = torch.zeros((2, 1))
-    adapter.scan(body, buffer, torch.tensor([0, 1], dtype=torch.int32))
-    for slots in ([0, 2], [0, -1]):
+    native_dtype = getattr(torch, index_dtype)
+    adapter.scan(body, buffer, torch.tensor([0, 1], dtype=native_dtype))
+    for slots in ([0, 2], [0, 3], [0, -1], [0, torch.iinfo(native_dtype).min]):
         with pytest.raises((IndexError, RuntimeError)):
-            adapter.scan(body, buffer, torch.tensor(slots, dtype=torch.int32))
+            adapter.scan(body, buffer, torch.tensor(slots, dtype=native_dtype))
     with pytest.raises(Exception, match=r"Observed exception|max_elements"):
         torch_compile_loop_adapter(max_elements=4).scan(
             lambda carry, step: (carry, step),
             torch.ones(1),
             torch.ones(2, dtype=torch.int64),
         )
+
+
+def test_torch_metadata_exact_element_boundary() -> None:
+    """Floating carry1+integer inputs2+integer carry1 exactly fills budget4."""
+    torch = _torch()
+
+    def body(carry: Any, step: Any) -> tuple[Any, None]:  # noqa: ANN401
+        return (carry[0] + step.to(carry[0].dtype), carry[1]), None
+
+    (value, metadata), unused = torch_compile_loop_adapter(max_elements=4).scan(
+        body,
+        (torch.tensor(1.0), torch.tensor(7, dtype=torch.int64)),
+        torch.tensor([1, 2], dtype=torch.int32),
+    )
+    assert value.item() == 4.0
+    assert metadata.item() == 7
+    assert metadata.dtype == torch.int64
+    assert unused is None
