@@ -23,9 +23,10 @@ python -m pip install 'op-system==0.13.0'
 | PyTree state, the default | Plain dict of native JAX arrays, keyed and shaped exactly as `compiled.template_shapes`; scalar templates use zero-dimensional leaves. Requires `pytree_eval_fn`. |
 | Flat state | Select `state_layout="flat"`; shape `(len(compiled.state_names),)` in that expanded compiler ordering, using `eval_fn`. |
 | Parameters | A plain dict passed as Diffrax `args`. Include scalar `param_names` **and** shaped parameters declared in metadata. Shaped leaves use declared axis sizes, including repeated axes. |
-| Precision | Homogeneous float32 or float64 state and parameter leaves. Shapes, keys, namespace and output dtype are checked without host transfer or coercion. Choose compatible native time precision in the solve. |
+| Precision | Homogeneous float32 or float64 state and parameter leaves. Shapes, keys, namespace and output dtype are checked without host transfer or coercion. One exception: a model with tables may return float64 for a float32 state, because its table times are float64, and this output is converted to float32. Choose compatible native time precision in the solve. |
 | RHS output | The same state structure, shapes and dtype; malformed producer output raises. |
-| Unsupported contributions | Declared operators, history, time-varying parameter tables and forcing breakpoints raise `NotImplementedError` before term construction. The caller declares any further smoothness assumptions. |
+| Time-varying tables | Pass each table in `args` with its time axis. An adaptive solve must stop at the table times; see [Time-varying tables](#time-varying-tables). |
+| Unsupported contributions | Declared operators, history and impulses raise `NotImplementedError` before term construction. The caller declares any further smoothness assumptions. |
 | Devices | Required CPU evidence below. GPU execution and additional device qualification remain on maintainer hold. |
 
 The adapter snapshots static layout metadata and the selected compiler evaluator.
@@ -85,6 +86,89 @@ For an unknown start time, pass it as a differentiable `t0` and clamp the save t
 to it. [Fitting an unknown start time](fitted-origin.md) gives the convention for
 outputs before the origin and a tested example.
 
+## Time-varying tables
+
+A parameter with a time axis is a table, and the compiled model interpolates it. Between
+its times the right-hand side is smooth. At its times a linear table has a kink, and a
+table with `time_interpolation: previous` has a jump. A solver that steps across them
+loses its order, and its error estimate can miss a short pulse between two stages.
+`compiled_forcing_times` gives these times in the form that `ClipStepSizeController` takes:
+
+```python
+from op_engine.diffrax import compiled_forcing_times
+
+forced = compile_spec({
+    "kind": "expr",
+    "axes": [{"name": "time", "type": "continuous", "coords": [0.0, 1.0, 2.0]}],
+    "time_interpolation": "previous",
+    "state": ["x"],
+    "equations": {"x": "-rate*x + dose[time]"},
+})
+forced_term = compiled_diffrax_term(forced)
+controller = d.ClipStepSizeController(
+    d.PIDController(rtol=1e-5, atol=1e-7),
+    **compiled_forcing_times(forced, dtype=dtype),
+)
+
+def forced_x(dose):
+    solution = d.diffeqsolve(
+        forced_term, d.Dopri5(), t0=t0, t1=jnp.asarray(3.0, dtype=dtype), dt0=dt0,
+        y0={"x": jnp.asarray(0.0, dtype=dtype)}, args={"rate": rate, "dose": dose},
+        stepsize_controller=controller, max_steps=256,
+    )
+    return solution.ys["x"][-1]
+
+dose = jnp.asarray([1.0, 0.0, 2.0], dtype=dtype)
+pulse = (1 - np.exp(-0.7)) / 0.7  # effect of a unit dose during one time unit
+np.testing.assert_allclose(
+    jax.grad(forced_x)(dose), pulse * np.exp([-1.4, -0.7, 0.0]), rtol=3e-4
+)
+```
+
+- `step_ts` holds the kinks: every time of a linear table, because the table is constant
+  before its first and after its last time.
+- `jump_ts` holds the jumps: every time of a held table except the first. The new value
+  applies from the jump on, as in the op_engine drivers. Diffrax steps to the last
+  floating-point number before the jump and continues after it, so a step between two
+  jumps uses one value only.
+- A solve that ends on a jump is different. Diffrax moves the end of its last step onto
+  `t1`, and the last stages then use the new value. Many steps are rejected, the error can
+  exceed the tolerance if the jump is large, and the new row gets a small false gradient. End at
+  `jnp.nextafter(t1, -jnp.inf)` instead.
+- In float32, `jump_ts` can be one floating-point number above the nearest float32: with
+  x64 enabled, the model compares the time with the float64 table time. To start at a jump,
+  take `t0` from `jump_ts`.
+- Use the precision of `t0` and `t1` for `dtype`. Times that become equal in float32 are
+  refused.
+
+The table times are fixed when the model is compiled. They have no derivative. The caller
+still owns the tolerances, `dt0`, `max_steps` and the save times, and must pass these times
+to the controller: the term alone cannot stop a solver. `StepTo` has no such option. Put
+`step_ts` or `jump_ts` into its mesh, and for each jump also the last time before it:
+
+```python
+jumps = compiled_forcing_times(forced, dtype=dtype)["jump_ts"]
+before = jnp.where(
+    jumps == 0, -jnp.finfo(dtype).tiny, jnp.nextafter(jumps, -jnp.inf)
+)
+mesh = jnp.sort(jnp.concatenate([
+    jnp.asarray([0.0, 0.5, 1.5, 2.5, 3.0], dtype=dtype), jumps, before
+]))
+fixed = d.diffeqsolve(
+    forced_term, d.Dopri5(), t0=mesh[0], t1=mesh[-1], dt0=None,
+    y0={"x": jnp.asarray(0.0, dtype=dtype)}, args={"rate": rate, "dose": dose},
+    stepsize_controller=d.StepTo(mesh),
+)
+np.testing.assert_allclose(fixed.ys["x"][-1], forced_x(dose), rtol=1e-4)
+```
+
+The special case at zero is needed because JAX treats the number just below zero as zero.
+
+The tests compare values and gradients for table entries and the rate with a closed-form
+solution for both kinds of tables, in float32 and float64 and for both state layouts. They
+also cover `jit`, `vmap` over tables, agreement with the op_engine DOPRI5 driver, and order
+five of a fixed mesh across the table times.
+
 ## Adjoint and mesh choices
 
 [Diffrax's adjoint contracts](https://docs.kidger.site/diffrax/api/adjoints/) require
@@ -107,7 +191,7 @@ The factory does not accept or silently translate an OP Engine `RunConfig`.
 The two dedicated hosted jobs require current JAX 0.12.0 / NumPy 2.5.4 /
 array-api-compat 1.15.0 and minimum JAX 0.4.38 / NumPy 2.0.2 /
 array-api-compat 1.12.0, both with Diffrax 0.7.2 and released op-system 0.13.0.
-Run `python scripts/qualify_backend.py jax --diffrax`; 48 selected cases must
+Run `python scripts/qualify_backend.py jax --diffrax`; 89 selected cases must
 execute with zero skips. Baseline optional skips do not qualify this contract.
 The base suite separately tests a fresh import with JAX, Diffrax and the compiler
 blocked, including an actionable missing-extra error.

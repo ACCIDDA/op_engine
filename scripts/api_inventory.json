@@ -3780,6 +3780,22 @@
       "reference": "api-reference/diffrax/index.html#op_engine.diffrax.compiled_diffrax_term"
     },
     {
+      "import": "op_engine.diffrax.compiled_forcing_times",
+      "definition": "op_engine.diffrax.compiled_forcing_times",
+      "fields": [],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "optional diffrax/JAX",
+      "workflows": [
+        "docs/guides/diffrax.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_jax_diffrax.py",
+        "tests/op_engine/test_documented_guides.py"
+      ],
+      "reference": "api-reference/diffrax/index.html#op_engine.diffrax.compiled_forcing_times"
+    },
+    {
       "import": "op_engine.equilibrium_stability.EquilibriumDomain",
       "definition": "op_engine.equilibrium_stability.EquilibriumDomain",
       "fields": [
