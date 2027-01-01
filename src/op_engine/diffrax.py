@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
+import numpy as np
+
 from ._forcing import _round_to_float32
 
 if TYPE_CHECKING:
@@ -190,6 +192,18 @@ def _state(value: object, contract: _Contract, name: str, jax: ModuleType) -> ob
     return next(iter(dtypes))
 
 
+def _to_float32(point: float, *, round_up: bool) -> float:
+    """Give the nearest float32, or the first one that is not below the point.
+
+    Returns:
+        The float32 value as a Python float.
+    """
+    value = _round_to_float32(point)
+    if round_up and value < point:
+        value = float(np.nextafter(np.float32(value), np.float32(np.inf)))
+    return value
+
+
 def compiled_forcing_times(
     compiled: DiffraxCompiledRhs, *, dtype: object
 ) -> dict[str, Array | None]:
@@ -210,7 +224,8 @@ def compiled_forcing_times(
 
     Returns:
         ``step_ts`` with the kinks and ``jump_ts`` with the jumps, each ``None`` if
-        there are none.
+        there are none. Each jump is the first time in this precision at which the
+        compiled model uses the new value.
 
     Raises:
         ImportError: The optional JAX installation is absent.
@@ -229,30 +244,32 @@ def compiled_forcing_times(
         if meta["time_interpolation"] == "linear" and len(times) > 1:
             kinks = times
     try:
-        jnp = importlib.import_module("jax.numpy")
+        jax = importlib.import_module("jax")
     except ImportError as error:
         msg = "Install op_engine[diffrax] to use compiled forcing times"
         raise ImportError(msg) from error
-    name = str(jnp.dtype(dtype))
+    name = "None" if dtype is None else str(jax.numpy.dtype(dtype))
     if name not in {"float32", "float64"}:
         msg = f"Diffrax forcing times require float32 or float64, got {name}"
         raise TypeError(msg)
+    has_x64 = bool(jax.config.jax_enable_x64)
+    if name == "float64" and not has_x64:
+        msg = "Diffrax forcing times need JAX with float64 enabled"
+        raise TypeError(msg)
     result: dict[str, Array | None] = {}
     for key, points in (("step_ts", kinks), ("jump_ts", jumps)):
-        array = jnp.asarray(points, dtype=name) if points else None
-        if array is not None and str(array.dtype) != name:
-            msg = f"Diffrax forcing times need JAX with {name} enabled"
-            raise TypeError(msg)
-        native = [
-            _round_to_float32(float(point)) if name == "float32" else float(point)
-            for point in points
-        ]
+        native = [float(point) for point in points]
+        if name == "float32":
+            # With x64 the model compares a float32 time with the float64 table
+            # time, so the nearest float32 can still be on the old side of a jump.
+            round_up = has_x64 and key == "jump_ts"
+            native = [_to_float32(point, round_up=round_up) for point in native]
         if not all(map(math.isfinite, native)) or any(
             later <= earlier for earlier, later in pairwise(native)
         ):
             msg = f"Table times must remain finite and distinct in {name}"
             raise ValueError(msg)
-        result[key] = array
+        result[key] = jax.numpy.asarray(native, dtype=name) if native else None
     return result
 
 
@@ -310,7 +327,16 @@ def compiled_diffrax_term(
         result = contract.evaluate(t, y, **args)
         if contract.has_tables:
             # Table times are float64, so interpolation can promote float32 tables.
-            result = jax.tree_util.tree_map(lambda leaf: leaf.astype(dtype), result)
+            # Any other dtype is left for the check below.
+            result = jax.tree_util.tree_map(
+                lambda leaf: (
+                    leaf.astype(dtype)
+                    if str(getattr(leaf, "dtype", None)) == "float64"
+                    and isinstance(leaf, (jax.Array, jax.core.Tracer))
+                    else leaf
+                ),
+                result,
+            )
         if _state(result, contract, "RHS output", jax) != dtype:
             msg = "Diffrax RHS output dtype must match the state"
             raise TypeError(msg)

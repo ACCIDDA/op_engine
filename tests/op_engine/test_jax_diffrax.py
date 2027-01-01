@@ -35,13 +35,20 @@ d = pytest.importorskip("diffrax")
 compiler = pytest.importorskip("op_system")
 
 
+def _x64_setting() -> Any:  # noqa: ANN401 - JAX context manager
+    """Find the float64 switch of old and new JAX versions.
+
+    Returns:
+        The context manager factory.
+    """
+    enable = getattr(jax, "enable_x64", None)
+    return jax.experimental.enable_x64 if enable is None else enable
+
+
 @pytest.fixture(autouse=True)
 def _native_precision() -> Iterator[None]:
     """Enable float64 inside each test and restore the caller's JAX settings."""
-    enable = getattr(jax, "enable_x64", None)
-    if enable is None:
-        enable = jax.experimental.enable_x64
-    with enable():
+    with _x64_setting()(True):  # noqa: FBT003 - JAX setting
         yield
 
 
@@ -730,8 +737,9 @@ def test_forcing_times_refuse_unusable_precision() -> None:
     assert compiled_forcing_times(close, dtype="float64")["step_ts"] is not None
     with pytest.raises(ValueError, match="distinct in float32"):
         compiled_forcing_times(close, dtype="float32")
-    with pytest.raises(TypeError, match="float32 or float64"):
-        compiled_forcing_times(compiled, dtype="float16")
+    for dtype in ("float16", None):
+        with pytest.raises(TypeError, match="float32 or float64"):
+            compiled_forcing_times(compiled, dtype=dtype)
     meta = {k: v for k, v in compiled.meta.items() if k != "time_coordinates"}
     with pytest.raises(NotImplementedError, match="table metadata"):
         compiled_forcing_times(replace(compiled, meta=meta), dtype="float64")
@@ -743,3 +751,98 @@ def test_table_without_its_time_axis_is_refused() -> None:
     args = {"decay": jnp.asarray(0.8), "force": jnp.ones(2)}
     with pytest.raises(ValueError, match=r"args\[force\] shape must be \(5, 2\)"):
         term.vf(jnp.asarray(0.0), {"x": jnp.ones(2)}, args)
+
+
+def _held(*times: float) -> Any:  # noqa: ANN401 - optional compiler artifact
+    """Compile ``x' = f(t)`` with a held table, so that x is the exact integral.
+
+    Returns:
+        The compiled model.
+    """
+    return compiler.compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "time", "type": "continuous", "coords": list(times)}],
+        "time_interpolation": "previous",
+        "state": ["x"],
+        "equations": {"x": "0*x + f[time]"},
+    })
+
+
+@pytest.mark.parametrize(
+    ("dtype", "x64"), [("float32", True), ("float32", False), ("float64", True)]
+)
+@pytest.mark.parametrize("jump", [0.7, 0.3, 0.0, -0.7, 1.1])
+def test_times_around_a_jump_use_one_side_each(
+    jump: float, dtype: str, *, x64: bool
+) -> None:
+    """A single Euler step on each side is exact, also if float32 rounds down."""
+    with _x64_setting()(x64):
+        compiled = _held(-3.0, jump)
+        term = compiled_diffrax_term(compiled)
+        jumps = compiled_forcing_times(compiled, dtype=dtype)["jump_ts"]
+        before = jnp.where(
+            jumps == 0, -jnp.finfo(dtype).tiny, jnp.nextafter(jumps, -jnp.inf)
+        )
+        args = {"f": jnp.asarray([0.0, 1.0], dtype)}
+        y0 = {"x": jnp.asarray(0.0, dtype)}
+        assert float(term.vf(before[0], y0, args)["x"]) == 0
+        assert float(term.vf(jumps[0], y0, args)["x"]) == 1
+        ends = jnp.asarray([-2.0, jump + 1.0], dtype)
+        mesh = jnp.sort(jnp.concatenate([ends, jumps, before]))
+        solution = d.diffeqsolve(
+            term,
+            d.Euler(),
+            t0=mesh[0],
+            t1=mesh[-1],
+            dt0=None,
+            y0=y0,
+            args=args,
+            stepsize_controller=d.StepTo(mesh),
+        )
+        np.testing.assert_allclose(solution.ys["x"][-1], 1.0, rtol=5e-7)
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+def test_ending_before_a_jump_leaves_its_row_unused(dtype: str) -> None:
+    """The advice to end just before a jump avoids rejected steps."""
+    compiled = _held(0.0, 1.0, 2.0)
+    args = {"f": jnp.asarray([1.0, 0.0, 2.0], dtype)}
+    controller = d.ClipStepSizeController(
+        d.PIDController(rtol=1e-5, atol=1e-7),
+        **compiled_forcing_times(compiled, dtype=dtype),
+    )
+
+    def solve(table: Array) -> Any:  # noqa: ANN401 - Diffrax solution
+        return d.diffeqsolve(
+            compiled_diffrax_term(compiled),
+            d.Dopri5(),
+            t0=jnp.asarray(0.0, dtype),
+            t1=jnp.nextafter(jnp.asarray(2.0, dtype), -jnp.inf),
+            dt0=jnp.asarray(0.1, dtype),
+            y0={"x": jnp.asarray(0.0, dtype)},
+            args={"f": table},
+            stepsize_controller=controller,
+            max_steps=64,
+        )
+
+    solution = solve(args["f"])
+    assert int(solution.stats["num_rejected_steps"]) == 0
+    np.testing.assert_allclose(solution.ys["x"][-1], 1.0, rtol=5e-7)
+    gradient = jax.grad(lambda table: solve(table).ys["x"][-1])(args["f"])
+    np.testing.assert_allclose(gradient, [1.0, 1.0, 0.0], atol=1e-6)
+    assert float(gradient[2]) == 0
+
+
+@pytest.mark.parametrize(
+    "output", [1, 1.0, True, np.float64(1.0), "int32", "bool", "float16", "complex64"]
+)
+def test_table_models_still_refuse_malformed_output(output: object) -> None:
+    """Only float64 is converted; other producer output is an error."""
+    value = jnp.ones((), output) if isinstance(output, str) else output
+    compiled = replace(_held(0.0, 1.0), pytree_eval_fn=lambda *_, **__: {"x": value})
+    with pytest.raises(TypeError, match="RHS output"):
+        compiled_diffrax_term(compiled).vf(
+            jnp.float32(0.0),
+            {"x": jnp.float32(0.0)},
+            {"f": jnp.zeros(2, "float32")},
+        )
