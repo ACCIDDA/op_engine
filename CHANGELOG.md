@@ -6,9 +6,11 @@ versioning while the project remains pre-1.0.
 ## [Unreleased]
 
 - Skip the unused full step in fixed and replayed `implicit-euler`, `imex-euler` and
-  `imex-trbdf2` steps, saving one of every three right-hand sides, Jacobians and
-  linear solves. Their states come from the two half steps and are unchanged, and so
-  are live adaptive runs. Replay signatures and recorded schedules stay valid (#364).
+  `imex-trbdf2` steps. Eager runs make one third fewer right-hand-side calls, Jacobian
+  evaluations and linear solves; compiled JAX runs already dropped that step, and now
+  trace less. States come from the two half steps and are unchanged, as are live
+  adaptive runs, replay signatures and recorded schedules. A fixed step no longer fails
+  when only the unused full-step matrix is singular (#364).
 
 - Cross-check eager adaptive benchmark work against independently profiled solver/RHS calls, retain per-interval discovery counts in hierarchical reports, and document existing phase/work fields across the compiler, solver and statistical harnesses. Producing-mesh work remains separate from replay/AD costs; completed historical GPU receipts are distinguished from new qualification (#389).
 

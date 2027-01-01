@@ -338,7 +338,7 @@ def test_doubled_steps_skip_the_unused_full_step(  # noqa: PLR0914
     """Fixed and replayed steps take two half steps and no full step (#364)."""
     xp = jax.numpy if backend == "jax" else np
     step_sizes: list[float] = []
-    calls = {"rhs": 0}
+    calls = {"rhs": 0, "jacobian": 0}
 
     def rhs(_time: float, state: Any) -> Any:  # noqa: ANN401
         calls["rhs"] += 1
@@ -358,6 +358,7 @@ def test_doubled_steps_skip_the_unused_full_step(  # noqa: PLR0914
         return recorded
 
     def jacobian(_time: float, _state: Any) -> Any:  # noqa: ANN401
+        calls["jacobian"] += 1
         return xp.asarray([[-1.0]])
 
     operators = (
@@ -385,8 +386,9 @@ def test_doubled_steps_skip_the_unused_full_step(  # noqa: PLR0914
 
     stages = 2 if method == "imex-trbdf2" else 1
     if method == "implicit-euler":
-        assert calls["rhs"] == 4
+        assert calls == {"rhs": 4, "jacobian": 4}
     else:
+        assert calls["rhs"] == (12 if method == "imex-trbdf2" else 4)
         assert len(step_sizes) == 4 * stages
         assert max(step_sizes) == pytest.approx(0.25)
     # Closed-form one-step maps for y' = -y over four steps of size h = 1/4.
@@ -398,6 +400,24 @@ def test_doubled_steps_skip_the_unused_full_step(  # noqa: PLR0914
     trbdf2 /= 1.0 + (1.0 - gamma) / (2.0 - gamma) * h
     factor = trbdf2 if method == "imex-trbdf2" else 1.0 / (1.0 + h)
     assert float(core.get_current_state()[0, 0]) == pytest.approx(factor**4, rel=1e-12)
+
+
+@pytest.mark.parametrize("method", ["implicit-euler", "imex-euler"])
+def test_fixed_step_ignores_a_singular_full_step(method: str) -> None:
+    """Only ``I - h A`` is singular for y' = y with h = 1; half steps give 4."""
+    core = ModelCore(1, 1, np.asarray([0.0, 1.0]))
+    core.set_initial_state(np.asarray([[1.0]]))
+    base = np.asarray([[1.0]])
+    implicit: dict[str, Any] = (
+        {"jacobian": lambda _t, _y: base}
+        if method == "implicit-euler"
+        else {"operators": _operators(method, base)}
+    )
+    CoreSolver(core, operator_axis="state").run(
+        lambda _t, y: (1.0 if method == "implicit-euler" else 0.0) * y,
+        config=RunConfig(method=cast("Any", method), **implicit),
+    )
+    assert float(core.get_current_state()[0, 0]) == pytest.approx(4.0)
 
 
 @pytest.mark.parametrize("method", ["implicit-euler", "imex-euler", "imex-trbdf2"])
