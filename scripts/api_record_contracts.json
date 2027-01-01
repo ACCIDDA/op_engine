@@ -628,6 +628,14 @@
         "change": "Native final-minus-initial output, in instantaneous output units; appropriate for a declared cumulative counter, not an inferred event history.",
         "integral": "Native composite-trapezoid integral of sampled outputs, in output units multiplied by producer time units; no dense output or independent error estimate is supplied."
       }
+    },
+    "op_engine.crossing_times.CrossingTimes": {
+      "reference": "api-reference/crossing_times/index.html#fields-op_engine-crossing_times-crossingtimes",
+      "fields": {
+        "time": "Crossing time in the unit of the stored times and the dtype of the values, or NaN where crossed is false.",
+        "crossed": "Boolean array; false if the level is not crossed within the stored times, or not before the first value or slope that is not finite.",
+        "slope": "Derivative of the series at the crossing, per unit of time, or NaN where crossed is false. A small magnitude means a sensitive time."
+      }
     }
   }
 }

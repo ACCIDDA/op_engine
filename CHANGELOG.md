@@ -5,6 +5,10 @@ versioning while the project remains pre-1.0.
 
 ## [Unreleased]
 
+- Add `first_crossing`, which finds when stored series first cross a level, from above or
+  below. The time has first and second derivatives in JAX and PyTorch. With the
+  right-hand side as slopes its error is of order four in the output interval. The solution
+  is not changed: resets and switches at a crossing are still unsupported (#291).
 - `compiled_diffrax_term` accepts models with time-varying parameter tables, which are
   passed in `args` with their time axis. The new `compiled_forcing_times` gives the kinks
   of linear tables and the jumps of held tables for Diffrax's `ClipStepSizeController`.

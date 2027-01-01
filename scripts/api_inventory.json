@@ -313,6 +313,26 @@
       "field_contract": "api-reference/core_solver/index.html#fields-op_engine-core_solver-coresolver"
     },
     {
+      "import": "op_engine.CrossingTimes",
+      "definition": "op_engine.crossing_times.CrossingTimes",
+      "fields": [
+        "crossed",
+        "slope",
+        "time"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core NumPy/JAX/CPU Torch",
+      "workflows": [
+        "docs/guides/crossing-times.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_crossing_times.py"
+      ],
+      "reference": "api-reference/crossing_times/index.html#op_engine.crossing_times.CrossingTimes",
+      "field_contract": "api-reference/crossing_times/index.html#fields-op_engine-crossing_times-crossingtimes"
+    },
+    {
       "import": "op_engine.DenseNewtonSolver",
       "definition": "op_engine.nonlinear_solver.DenseNewtonSolver",
       "fields": [
@@ -2344,6 +2364,21 @@
       "reference": "api-reference/matrix_ops/index.html#op_engine.matrix_ops.encode_groups"
     },
     {
+      "import": "op_engine.first_crossing",
+      "definition": "op_engine.crossing_times.first_crossing",
+      "fields": [],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core NumPy/JAX/CPU Torch",
+      "workflows": [
+        "docs/guides/crossing-times.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_crossing_times.py"
+      ],
+      "reference": "api-reference/crossing_times/index.html#op_engine.crossing_times.first_crossing"
+    },
+    {
       "import": "op_engine.from_compiled_replicates",
       "definition": "op_engine.replicate_network.from_compiled_replicates",
       "fields": [],
@@ -3737,6 +3772,41 @@
         "tests/op_engine/test_replay_provenance.py"
       ],
       "reference": "api-reference/core_solver/index.html#op_engine.core_solver.scaled_error_norm"
+    },
+    {
+      "import": "op_engine.crossing_times.CrossingTimes",
+      "definition": "op_engine.crossing_times.CrossingTimes",
+      "fields": [
+        "crossed",
+        "slope",
+        "time"
+      ],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core NumPy/JAX/CPU Torch",
+      "workflows": [
+        "docs/guides/crossing-times.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_crossing_times.py"
+      ],
+      "reference": "api-reference/crossing_times/index.html#op_engine.crossing_times.CrossingTimes",
+      "field_contract": "api-reference/crossing_times/index.html#fields-op_engine-crossing_times-crossingtimes"
+    },
+    {
+      "import": "op_engine.crossing_times.first_crossing",
+      "definition": "op_engine.crossing_times.first_crossing",
+      "fields": [],
+      "owned_methods": [],
+      "supported": true,
+      "scope": "core NumPy/JAX/CPU Torch",
+      "workflows": [
+        "docs/guides/crossing-times.md"
+      ],
+      "executed_by": [
+        "tests/op_engine/test_crossing_times.py"
+      ],
+      "reference": "api-reference/crossing_times/index.html#op_engine.crossing_times.first_crossing"
     },
     {
       "import": "op_engine.diffrax.DiffraxCompiledRhs",
